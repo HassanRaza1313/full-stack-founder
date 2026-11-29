@@ -130,3 +130,37 @@ test('read-guard hook: the plugin\'s own scripts are run, not read; the refusal 
   assert.equal(hook('read-guard.mjs', { tool_input: { file_path: script, limit: 20 } }, s.env).stdout, '', 'a partial read still goes through');
   assert.equal(hook('read-guard.mjs', { tool_input: { file_path: join(plugin, 'references', 'journey.md') } }, s.env).stdout, '');
 });
+
+test('done.mjs: a stage is finished only when its files say so; the design critique can\'t be skipped', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop', { 'DESIGN.md': '# Design\n\n## Tokens\n\nx\n\n## Components\n\nx\n\n## Screens\n\nx\n' });
+  const check = () => json(s.run('done.mjs', ['design', '--dir', repo]));
+  let out = check();
+  assert.equal(out.ok, false);
+  assert.ok(out.missing.some((m) => /critique was written/.test(m.what) && /brief C/.test(m.do)));
+  mkdirSync(join(repo, '.artifacts', 'design'), { recursive: true });
+  mkdirSync(join(repo, '.artifacts', '2026-11-30', 'shots'), { recursive: true });
+  writeFileSync(join(repo, '.artifacts', '2026-11-30', 'shots', 'home-390x844.png'), 'png');
+  writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\n');
+  out = check();
+  assert.deepEqual(out.missing.map((m) => m.do), ['design brief B, "apply the fix list"']);
+  writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items\n');
+  assert.equal(check().ok, true);
+  const build = json(s.run('done.mjs', ['build', '--dir', repo]));
+  assert.ok(build.missing.some((m) => /context pack/.test(m.what)) && build.missing.some((m) => /stage: building/.test(m.what)));
+});
+
+test('stage cards are short and point at their briefs; the briefs exist and are only for agents', () => {
+  for (const [stage, briefs] of Object.entries({ design: ['contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
+    const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8');
+    assert.ok(card.length < 3500, `${stage} card is ${card.length} bytes`);
+    assert.match(card, new RegExp(`done\.mjs" ${stage}`), `${stage} card ends with its done check`);
+    assert.match(card, /never reads the briefs|never reads? the briefs|only their summaries|never reads/i);
+    for (const b of briefs) {
+      assert.ok(card.includes(`\`${b}.md\``), `${stage} card hands out ${b}.md`);
+      const brief = readFileSync(join(plugin, 'skills', stage, 'briefs', `${b}.md`), 'utf8');
+      assert.match(brief, /in one turn/i, `${b}.md says to read in one turn`);
+      assert.match(brief, /Stop\.\s*$/m, `${b}.md ends by stopping`);
+    }
+  }
+});
