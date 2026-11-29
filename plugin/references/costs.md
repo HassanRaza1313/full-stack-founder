@@ -6,27 +6,28 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 
 | Command | About | Basis |
 |---|---|---|
+| Keep it (trial idea into a new workspace) | 1.5M | measured: 1.45M, 2.7 min (0.8.0, 2026-11-29) |
 | `/founder:capture` | 0.1–0.5M | estimate: a few questions for an idea; reading documents and code, and the plan-versus-code map, for work already done |
-| `/founder:check` | 1.2M | measured: 1.16M, 7 min, $1.98 (sandbox, fresh chat, 2026-11-26; 4 researchers, 3 analysts; the chat itself 669k over 12 turns). Late in a long chat it costs more: 2.85M for Pitch Market's quick read |
+| `/founder:check` | 1.2M–1.6M | measured 0.8.0: 1.59M, 6 min, $2.28 from the front door on a brand-new computer (2026-11-29; 7 agents). Earlier: 1.16M, 7 min, $1.98 (sandbox, fresh chat, 2026-11-26; 4 researchers, 3 analysts; the chat itself 669k over 12 turns). Late in a long chat it costs more: 2.85M for Pitch Market's quick read |
 | `/founder:research <one topic>` | 0.8M | measured: 766k, 5 min (competitors, 53 sources; two researchers, one analyst) |
 | `/founder:board` | 1.2M | measured: 1.19M, 2.5 min (three lens members, plus the CFO and customer seats) |
 | `/founder:hunt` | 1.2M | measured: 1.18M, 8 min (real-time fraud, 2026-11-24; two researchers, one analyst). Was about 4M before 0.3 |
-| `/founder:adopt` | 1.3M | measured: 1.27M and 1.42M, 4 min (a small vibe-coded app, full onboarding: intake, brief, plan, idea review, install and tests). Registering only: 539k (slugify) |
+| `/founder:adopt` | 1.3M | measured: 1.22M, 3.3 min (0.8.0, 2026-11-29), 1.27M and 1.42M, 4 min (a small vibe-coded app, full onboarding: intake, brief, plan, idea review, install and tests). Registering only: 539k (slugify) |
 | `/founder:prove` | 3.8M | measured: 3.82M, 16 min, $5.60, start to verdict (sandbox, 2026-11-27; 11 agents, the board's three members about 40k each; the chat itself 1.45M over 22 turns). Your own conversations sit in the middle; a refine round adds about 1M |
 | `/founder:discover <product>#<n>` | 0.5M | estimate: a feature review |
 | `/founder:finance <one mode>` | 0.6M | measured: 559k, 3.5 min (costs, with live price pages) |
-| `/founder:sales icp` · `prospects` · `outreach` | 250k · 0.5M · 300k | measured icp: 251k, 1.5 min; the others are estimates |
-| `/founder:spec` | 0.7M | measured: 710k, 3 min (MVP, to the approval stop) |
-| `/founder:design` | 0.8M | measured: 782k, 2.5 min (shape, to the first direction) |
-| `/founder:build` | 1–5M | estimate: depends on the spec's size; not measured yet |
-| `/founder:verify` | 2–5M | measured: 2.29M, 5 min on a tiny app; 22M, 33 min on a real one (archie-rag) before 0.4 capped the browser QA, which alone took 14M re-reading page snapshots. Re-measure on the next real run |
-| `/founder:market` (per piece) | 0.9M | measured: 941k, 3.5 min (a post in four versions, plus the marketing brief it had to write first) |
+| `/founder:sales icp` · `prospects` · `outreach` | 1.2M · 0.5M · 300k | measured icp with the rubric: 1.24M, 6 min (0.8.0; one architect writes and tests the rubric; was 251k without it); the others are estimates |
+| `/founder:spec` | 0.6–0.7M | measured: 576k, 3 min (0.8.0); 710k, 3 min (MVP, to the approval stop) |
+| `/founder:design` | 0.8–1M | measured: 954k, 3.4 min (0.8.0); 782k, 2.5 min (shape, to the first direction) |
+| `/founder:build` | 12M for the whole stage | measured 0.8.0: 12.3M, 35 min, $6.16 for product setup, spec, design and a 2-ticket build (2026-11-29; verify not reached: usage limit). Most of it is the main chat; design 143k, build agents 209k |
+| `/founder:verify` | 0.7–5M | measured 0.8.0: 678k, 3.5 min on a tiny app with no database (Semgrep not installed); 2.29M, 5 min on a tiny app before; 22M, 33 min on a real one (archie-rag) before 0.4 capped the browser QA, which alone took 14M re-reading page snapshots. Re-measure on the next real run |
+| `/founder:market` (per piece) | 0.7–0.9M | measured: 677k, 2.5 min (0.8.0); 941k, 3.5 min (a post in four versions, plus the marketing brief it had to write first) |
 | `/founder:showcase` | 0.3M to the readiness stop | measured: 297k; a full showcase is several pieces at the market rate |
 | `/founder:legal trademark` | 0.6M | measured: 569k, 2 min |
 | `/founder:listen` · `/founder:support` | 400k · 400k | measured: 380k, 406k (no live sources connected) |
 | `/founder:ceo` brief · `/founder:portfolio` | 85k · 230k | measured: 84k, 30 s; 228k, 50 s |
 | `/founder:idea` · `ask` · `next` · `pause` · `resume` · `run list` | 150–370k | measured: 223k, 178k, 227k, 367k, 216k, 136k |
-| `/founder:setup check` | 85k | measured: 84k, 30 s |
+| `/founder:setup check` | 85–140k | measured: 141k, 1.5 min (0.8.0, all four stages); 84k, 30 s |
 | Any other command | 100–300k | measured range of the small commands |
 
 Measured on 2026-11-24 in a sandbox smoke run of every flow (`tests/smoke.mjs`), counting cached re-reads, which make up most of each figure and count far less toward usage limits. Rows still marked **estimate** get replaced with a measurement from `runs.md` as runs happen.
