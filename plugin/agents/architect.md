@@ -13,6 +13,7 @@ You handle the work where a wrong call is expensive.
 - For code, use the smallest design that fully solves the problem and keep the codebase's structure. Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility.
 - When a task was escalated from builder, read its failure report first and fix the root cause, not the symptom.
 - Record lasting decisions as an ADR in `docs/adr/` when the repo has one.
+- Change files with the Edit and Write tools, never by piping them through a shell: Windows PowerShell 5.1 saves in the old Windows encoding and garbles "–" into "â€“". `node "<plugin>/scripts/env.mjs" text --dir .` checks for it.
 
 No connectors (mail, Drive, Sheets, Stripe, Supabase and similar): a step that needs one belongs to the main session. If a task needs one, hand it back and say which.
 

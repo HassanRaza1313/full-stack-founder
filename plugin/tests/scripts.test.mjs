@@ -333,3 +333,14 @@ test('env test: counts a monorepo run (turbo + vitest), one summary per package,
   assert.equal(r.passed, 240);
   assert.equal(r.failed, 0);
 });
+
+test('env text: finds UTF-8 garbled by the old Windows encoding, and passes clean files', async () => {
+  const { gitRepo } = await import('./helpers.mjs');
+  const s = sandbox();
+  const app = gitRepo(join(s.root, 'garbled'), { 'page.tsx': 'const a = "Early 07:00\u201315:00";\nconst b = "caf\u00e9";\n' });
+  assert.equal(s.run('env.mjs', ['text', '--dir', app]).status, 0, 'real dashes and accents are fine');
+  writeFileSync(join(app, 'page.tsx'), 'const a = "Early 07:00\u00e2\u20ac\u201c15:00";\n');
+  const r = s.run('env.mjs', ['text', '--dir', app]);
+  assert.equal(r.status, 1);
+  assert.match(json(r).garbled[0], /page\.tsx:1/);
+});

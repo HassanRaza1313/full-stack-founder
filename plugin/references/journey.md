@@ -49,6 +49,7 @@
 - Note or make a commit before changing files.
 - Commit only the files this step wrote (`git add <those paths>`), never everything: other work may be in progress in the same repo, the workspace especially.
 - Never handle secrets in chat.
+- Change files with the Edit and Write tools, not by piping them through a shell: Windows PowerShell 5.1 saves in the old Windows encoding and garbles "–" into "â€“". `env.mjs text --dir .` finds it; build runs it before the pull request.
 - On failure: what failed, what was kept, and the one way forward. Never delete half-made work without asking.
 
 **Save** knowledge per `knowledge.md`. Work items are issues.

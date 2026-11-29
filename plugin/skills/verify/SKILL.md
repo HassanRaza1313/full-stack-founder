@@ -12,7 +12,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder 
 
 Raw output (screenshots, Lighthouse, logs, scanner JSON) goes in the repo's `.artifacts/<date>/`, which git ignores. Only the summaries in `audits/` are committed.
 
-1. **Baseline:** the product's own `commands` from `services.json` (`check`, `typecheck`, `build`), and the tests with `node "${CLAUDE_PLUGIN_ROOT}/scripts/env.mjs" test --dir .` (it saves the full log and prints only counts and failures). Plus its end-to-end tests if it has them, and `gitleaks detect --redact` across the full history. Skip a command the product doesn't have, and name it in the report.
+1. **Baseline:** the product's own `commands` from `services.json` (`check`, `typecheck`, `build`), and the tests with `node "${CLAUDE_PLUGIN_ROOT}/scripts/env.mjs" test --dir .` (it saves the full log and prints only counts and failures), and `env.mjs text --dir .` for garbled characters (a P2 per file, since users see them). Plus its end-to-end tests if it has them, and `gitleaks detect --redact` across the full history. Skip a command the product doesn't have, and name it in the report.
 2. **Scanners (free, no tokens):**
    - `semgrep scan --config p/owasp-top-ten --config p/secrets --metrics=off --json -o .artifacts/<date>/semgrep.json`, plus the framework's set where there is one (`p/nextjs`, `p/react`, `p/django`, `p/flask`, `p/express`). Not installed: say so and carry on (`doctor.mjs --stage build` lists it).
    - **Who sees what** (products with a Supabase database): `supabase test db` runs `supabase/tests/access.test.sql`. Every table has row-level security on, signed-out visitors see no private rows, and no user sees another's. Any failure is a P1.

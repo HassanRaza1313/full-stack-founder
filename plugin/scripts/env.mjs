@@ -6,6 +6,7 @@
 //        node env.mjs check   --dir <code>                 what's missing or broken on this computer
 //        node env.mjs install --dir <code>                 runs the install commands (and the fixes from check)
 //        node env.mjs test    --dir <code>                 runs the test command once and reports the result
+//        node env.mjs text    --dir <code>                 finds garbled characters (UTF-8 saved as the old Windows encoding)
 //        add --write <services.json> to detect to save `commands` (and found services) there; existing values are kept
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,22 @@ import { fail, isWin, loadConfig, parseArgs } from './lib.mjs';
 const args = parseArgs();
 const [cmd] = args._;
 const dir = resolve(args.dir ?? '.');
-if (!['detect', 'check', 'install', 'test'].includes(cmd) || !existsSync(dir)) fail('Usage: env.mjs detect|check|install|test --dir <code> [--write <services.json>]');
+if (!['detect', 'check', 'install', 'test', 'text'].includes(cmd) || !existsSync(dir)) fail('Usage: env.mjs detect|check|install|test|text --dir <code> [--write <services.json>]');
+
+// text: garbled characters in the repo's files, the mark of UTF-8 read or written as the old Windows encoding
+// ("–" becomes "â€“", "é" becomes "Ã©"). Windows PowerShell 5.1 does this by default.
+if (cmd === 'text') {
+  const files = spawnSync('git', ['-C', dir, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split(/\r?\n/)
+    .filter((f) => f && /\.(tsx?|jsx?|mjs|cjs|css|html|mdx?|json|ya?ml|py|sql|txt|svelte|vue)$/i.test(f));
+  const bad = /â€[\u0080-™]|Ã[\u0080-¿]|Â[ -¿]/;
+  const found = [];
+  for (const f of files) {
+    let text; try { text = readFileSync(join(dir, f), 'utf8'); } catch { continue; }
+    text.split(/\r?\n/).forEach((l, i) => { if (bad.test(l)) found.push(`${f}:${i + 1}: ${l.trim().slice(0, 100)}`); });
+  }
+  console.log(JSON.stringify({ ok: found.length === 0, garbled: found.slice(0, 20), count: found.length, fix: found.length ? 'Rewrite those lines with the Edit tool, or re-save the files as UTF-8.' : undefined }, null, 1));
+  process.exit(found.length ? 1 : 0);
+}
 const has = (...p) => existsSync(join(dir, ...p));
 const read = (...p) => (has(...p) ? readFileSync(join(dir, ...p), 'utf8') : '');
 const json = (...p) => { try { return JSON.parse(read(...p)); } catch { return null; } };

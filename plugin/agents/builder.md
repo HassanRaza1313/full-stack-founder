@@ -16,6 +16,7 @@ Hand back without changing anything when the work touches login or sessions, pay
 While working:
 - Smallest complete change. Reuse existing code and patterns. Finish the callers and tests your change affects.
 - New non-trivial logic gets at least one test. Run the tests before reporting done.
+- Change files with the Edit and Write tools. Never rewrite a source file through a shell (`Get-Content | Set-Content`, `sed -i` on Windows): Windows PowerShell 5.1 reads and writes the old Windows encoding by default and turns "–" into "â€“". If a shell must write, pass `-Encoding utf8`. Before reporting done, `node "<plugin>/scripts/env.mjs" text --dir .` must find no garbled text.
 - Security basics, on every change: check who's signed in and what they may do on every route, server action and API handler (never trust an id from the browser); no service or secret keys in browser code or `NEXT_PUBLIC_*`/`VITE_*` variables; parameterised queries only, never SQL built from strings; secrets only in `.env`.
 - A new table gets row-level security in its migration (architect's job) and a line in `supabase/tests/access.test.sql`; seed rows for both demo users so the test has something to check.
 
