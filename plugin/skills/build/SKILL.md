@@ -3,14 +3,13 @@ name: build
 description: Build an approved spec with Matt Pocock's implement-spec (parallel, test-first, one PR) under the repo's studio rules. Starts only the services tickets need; ends with /founder:pause.
 argument-hint: "[spec#<n>] | <idea>"
 disable-model-invocation: true
-model: sonnet
 ---
 
 # /founder:build
 
 Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` and the engineering rules (the repo's `docs/engineering.md`, or `engineering.md` in the knowledge folder). Gate: `build --product .`.
 
-Runs on Sonnet: following a spec is routine work, and Opus is kept for the tickets that need it (`complexity:high` and `risk:*` go to `architect`). The build stage is **four chats**, each ending with the words for the next one, so no chat carries the others' history: (1) set up and spec, (2) design, (3) build, (4) verify.
+**Who thinks, who types.** Opus (this chat, and `architect`) does the thinking: the plan, the product's core logic, the data model, APIs, state, anything risky, and the review. Sonnet (`builder`) does what the spec and design already decide: screens from the approved design, wiring, copy, config, and tests for behaviour the spec states. The build stage is **four chats**, each ending with the words for the next one, so no chat carries the others' history: (1) set up and spec, (2) design, (3) build, (4) verify.
 
 1. **Target:** an `approved` spec, by default the newest one.
    - **Not in a product repo yet** (an idea, or a folder with no knowledge folder): chat 1. Run playbook `idea-to-launch` steps 4 and 5 (how it's built, name and repo, the spec) and stop at their **Stop:** points. Then close: "Set up and specced. In a new chat in the product folder, say **design it**."

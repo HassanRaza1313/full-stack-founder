@@ -22,7 +22,7 @@ Tickets get `complexity:low|medium|high`, `area:*` and `risk:*`. Track-2-only wo
 
 ## Build: `/founder:build` (Pocock's implement-spec)
 
-- **Implementer subagents:** `builder` by default. A `complexity:high` or `risk:*` ticket, or one that failed twice, goes to `architect`. Security and payment code never goes to a cheaper model.
+- **Implementer subagents:** the product's core logic goes to `architect` (Opus): domain rules, the data model and migrations, APIs and server actions, state, anything `complexity:high` or `risk:*`, and any ticket that failed twice. Work the spec and `DESIGN.md` already decide goes to `builder` (Sonnet): screens from the approved design, wiring, copy, config, tests for stated behaviour. Security and payment code never goes to a cheaper model.
 - **Services:** start only what a ticket needs (`/founder:resume up <id>`).
 - **Migrations:** `supabase/migrations/<ts>_<name>.sql`, with row-level security on every table, expand then contract, then `pnpm db:types`. Each new table goes into `supabase/tests/access.test.sql` (`owned_tables` or, rarely, `public_tables`), and the seed has rows for two demo users.
 - **Security on every change:** check who's signed in and what they may do on every route, server action and API handler; no service keys in browser code or public env variables; parameterised queries only. A `git commit` or `git push` with something that looks like a key in it is stopped by the plugin's gitleaks check.

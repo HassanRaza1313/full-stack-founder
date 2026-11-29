@@ -21,10 +21,13 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` and the "Design" section of
 3. **Pages:** assembled from those components.
 4. **Polish:** hover, focus and pressed states, motion (with a reduced-motion fallback), empty and error states, and a check at 390 px wide.
 
-**Who does it:** this chat talks to the founder and picks; `builder` agents (Sonnet) do the work, one per part, each in a fresh context so none re-reads the others' history:
-- **A: direction and tokens** (steps 1 and the founder's pick), **B: components and pages** (steps 2 and 3), **C: polish** (step 4). Each gets the spec, `DESIGN.md` and the files to change, and reads only the Impeccable files its part needs (its `SKILL.md` and the one reference that command names), never the whole reference folder.
-- **About 25 actions each.** Screenshots are saved to `.artifacts/` and at most two are looked at per agent; the rest are listed by path. Each replies in at most 10 lines.
-- Why: in a measured run, one agent doing all four parts on Opus grew to 146k tokens a turn and used 5.5M, more than the build itself.
+**Who does it:** Opus decides how it looks and judges the result; Sonnet builds what was decided. One agent per part, each in a fresh context so none re-reads the others' history:
+- **A: direction and tokens** (`architect`, Opus): Impeccable's `shape`, the options for the founder to pick from, then the tokens in `DESIGN.md` and the theme.
+- **B: components and pages** (`builder`, Sonnet): built from the tokens and the picked direction only.
+- **C: polish** (`architect`, Opus, then `builder`): the architect runs `critique` and `audit` on the screenshots and writes a short fix list; the builder applies it.
+- Each gets the spec, `DESIGN.md` and the files to change, and reads only the Impeccable files its part needs (its `SKILL.md` and the one reference that command names), never the whole reference folder.
+- **About 25 actions each** (15 for the critique). Screenshots are saved to `.artifacts/` and at most two are looked at per agent; the rest are listed by path. Each replies in at most 10 lines.
+- Why split: in a measured run, one Opus agent doing all four parts grew to 146k tokens a turn and used 5.5M, more than the build itself. Split, Opus still makes every design decision, without re-reading the building of it.
 
 Then apply the studio rules:
 - tokens live at `paths.tokens` in `services.json`; with none, keep them in `DESIGN.md` and the app's own theme file
