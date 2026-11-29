@@ -2,7 +2,7 @@
 // Updates a product's STATE.md lines, refreshes its index and commits only the named files, in one call, so a step's
 // bookkeeping is one turn instead of four.
 //   node state.mjs set stage=building "next=say: verify it" [--dir .] [--commit "<message>"] [--add path,path]
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fail, parseArgs, productDir, run } from './lib.mjs';
@@ -31,7 +31,9 @@ for (const p of pairs) {
 writeFileSync(file, lines.join('\n'), 'utf8');
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repoOf = (p) => run('git', ['-C', p, 'rev-parse', '--show-toplevel'], { capture: true, allowFail: true }).out.trim();
+// Real paths on both sides: temp folders have two spellings on macOS (/var, /private/var) and Windows (short names).
+const real = (p) => (p && existsSync(p) ? realpathSync.native(p) : p);
+const repoOf = (p) => real(run('git', ['-C', p, 'rev-parse', '--show-toplevel'], { capture: true, allowFail: true }).out.trim());
 const top = repoOf(dirname(file));
 if (top) run('node', [join(here, 'index.mjs'), existsSync(join(dir, 'product')) ? dir : top], { capture: true, allowFail: true });
 
@@ -39,7 +41,7 @@ let commit = null;
 if (args.commit && top) {
   const extra = typeof args.add === 'string' ? args.add.split(',').map((s) => resolve(dir, s.trim())) : [];
   const index = join(knowledge, 'INDEX.md');
-  const paths = [file, ...(existsSync(index) ? [index] : []), ...extra].map((p) => relative(top, p).replace(/\\/g, '/'));
+  const paths = [file, ...(existsSync(index) ? [index] : []), ...extra].map((p) => relative(top, real(p)).replace(/\\/g, '/'));
   run('git', ['-C', top, 'add', '--', ...paths], { capture: true });
   const staged = run('git', ['-C', top, 'diff', '--cached', '--name-only'], { capture: true }).out.trim();
   if (staged) { run('git', ['-C', top, 'commit', '-q', '-m', String(args.commit)], { capture: true }); commit = run('git', ['-C', top, 'rev-parse', '--short', 'HEAD'], { capture: true }).out.trim(); }

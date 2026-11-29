@@ -2,16 +2,19 @@
 // PreToolUse hook for Read in product repos: refuses files that would fill the context for nothing (installed
 // packages, build output, raw logs and scanner reports, anything over 300 KB) and says what to use instead.
 // Images under 2 MB are allowed: screenshots are meant to be looked at. Silent outside product repos.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { productDir } from '../lib.mjs';
 
 let input = {};
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { process.exit(0); }
-const file = input.tool_input?.file_path;
-if (!file || !existsSync(file)) process.exit(0);
-const top = spawnSync('git', ['-C', dirname(file), 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout?.trim();
+const given = input.tool_input?.file_path;
+if (!given || !existsSync(given)) process.exit(0);
+// Real paths on both sides: temp folders have two spellings on macOS (/var, /private/var) and Windows (short names).
+const file = realpathSync.native(given);
+const found = spawnSync('git', ['-C', dirname(file), 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout?.trim();
+const top = found && realpathSync.native(found);
 if (!top || !existsSync(join(productDir(top), 'services.json'))) process.exit(0);
 
 const rel = relative(top, file).replace(/\\/g, '/');
