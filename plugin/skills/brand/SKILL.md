@@ -20,9 +20,11 @@ Show one checklist, two groups, with what's already decided marked done (the nam
 - **Launch:** landing page words · launch posts · a demo video · a case study · a dated launch plan · emails (waitlist and launch) · a 90-day marketing plan · a sales one-pager
 
 **Ticked by default:**
-- Sold through conversations (B2B): positioning, landing page words, the sales one-pager, a case study, launch posts.
-- Sold online to consumers: all of the above, plus logo, colours, the brand guide, social kit and the demo video.
-- Portfolio piece: positioning, case study, demo video, launch posts.
+- Sold through conversations (B2B): positioning, voice, landing page words, the sales one-pager, a case study, launch posts.
+- Sold online to consumers: all of the above, plus colours, type, logo, the brand guide, social kit and the demo video.
+- Portfolio piece: positioning, voice, case study, demo video, launch posts.
+
+Voice is always ticked: every post, email and page is written in it.
 
 ## 2. Each picked item, in order
 

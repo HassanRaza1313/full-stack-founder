@@ -18,7 +18,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. Usually off
    ```
    If it fails, report the step and stop. Never delete half-made work without asking.
 3. **Finish in the new repo:**
-   0. **Custom stack only:** one `architect` scaffolds the stack from `docs/adr/0001-architecture.md` (its **Scaffold** section, with each part's official starter), then fills `product/services.json` (`services`, `commands`, `paths`), adds a CI workflow that runs its check and tests, and rewrites the stack-specific parts of `CLAUDE.md` and `docs/engineering.md` for it. Tests pass before the first commit.
+   0. **Custom stack only:** one `architect` scaffolds the stack from `docs/adr/0001-architecture.md` (its **Scaffold** section, with each part's official starter), then fills `product/services.json` (`services`, `commands`, `paths`), adds a CI workflow that runs its check and tests, and rewrites the stack-specific parts of `CLAUDE.md` and `docs/engineering.md` for it. Tests pass before the first commit. Then carry straight on with 1 to 8 below: they're part of setup, not a separate step.
    1. **Brief:** the `product-marketing` skill, on `product/discovery/` → `.agents/product-marketing.md`.
    2. **Roadmap:** `product/roadmap.md` from `mvp-definition.md` and `feature-prioritization.md`: Now (MVP), Next, Later.
    3. **Backlog** (show the list once before creating anything):

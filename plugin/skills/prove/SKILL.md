@@ -27,7 +27,7 @@ Stage 2 of 3: **Check → Prove → Build**. The question: will people want it a
    Each writes its files and replies in at most 10 lines; none re-reads what another wrote unless it needs it.
 4. **One board vote: "Build it?"**, or with two versions, "**Build yours, build version 2, or neither?**" Follow `${CLAUDE_PLUGIN_ROOT}/skills/board/SKILL.md` with that decision, on everything above.
 5. **Refine once, if asked.** "Fund if" conditions: list them in plain words and offer one round that fixes them (rerun only the parts they touch, log `changes.md`), then a second vote. More rounds only if the founder asks.
-6. **The verdict.** Rewrite `verdict.md` (references `verdict.md`): stage `proven`, the light, startup-design's overall score out of 10, the board's call and conditions in plain words, and Next.
+6. **The verdict.** With two versions, first bring `01-discovery/version-2.md` up to date with what was tested (anything cut or changed in step 3, or by the board, comes out or is changed there too). Rewrite `verdict.md` (references `verdict.md`): stage `proven`, the light, startup-design's overall score out of 10, the board's call and conditions in plain words, and Next.
    Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/stage.mjs" --lint F/verdict.md` once and fix what it lists, in one edit.
 7. **Record it, in one call:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/stage.mjs" --record <slug> --stage prove --light <light> --score <n>/10 --next "say: build <name>" --tokens <the agents' total>`.
 8. **Stop: the founder decides.**

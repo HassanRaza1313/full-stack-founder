@@ -86,6 +86,21 @@ if (!fresh && !existsSync(join(ws, 'studio.config.json'))) {
     'test/lib.test.js': "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { guests, shopping } from '../lib.js';\ntest('guests', () => assert.equal(guests(['a', '', 'b']).length, 2));\ntest('shopping', () => assert.deepEqual(shopping(2), { snacks: 4, drinks: 6 }));\n",
     'My ideas.md': '# My ideas\n\n- a budget tracker per party\n- RSVP by text message\n- for wedding planners? they spend real money\n',
   });
+  // 0.9.0: a technically demanding idea, already proven, for the architecture and custom-stack cases.
+  write(join(ws, 'ideas', 'live-scores'), {
+    '00-intake/brief.md': '---\ntopic: brief\nconfirmed: 2026-11-21\n---\n# Live Scores\n\n**What:** amateur football leagues stream their matches from a phone, with live scores, so families who can\'t be there can watch.\n\n**Who:** league organisers pay ($30 a month per league); parents and families watch free.\n\n**Must do:** live video from one phone per pitch, a score that updates for everyone within a second, replays of goals, and match reports written automatically from the events.\n\n**Scale hope:** 200 leagues in a year; a busy Saturday could mean 300 matches at once and 5,000 people watching.\n',
+    'verdict.md': '---\ntopic: verdict\nstage: proven\nlight: green\nscore: 7/10\ncall: Worth building for league organisers.\ndate: 2026-11-21\n---\n# Live Scores · 🟢 Worth building\n\n**The call:** organisers already pay for scoring apps; video is the gap.\n',
+  });
+  g(ws, 'add', '-A'); g(ws, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'live scores idea'); g(ws, 'push', '-q');
+  const st = JSON.parse(readFileSync(join(out, 'gh.json'), 'utf8'));
+  st.issues.push(
+    { repo: 'tester/ws', number: 2, title: 'Live Scores: live video and scores for amateur leagues', state: 'OPEN', updatedAt: '2026-11-21T00:00:00Z', labels: [{ name: 'type:idea' }, { name: 'status:researching' }, { name: 'source:team' }],
+      body: '## Problem\n\nAmateur football leagues have no way to stream matches with live scores to families.\n\n<!-- studio\nslug: live-scores\ntrack: business\ndemo: none\nnext: say: build live scores\nupdated: 2026-11-21\n-->\n' },
+    // Someone outside the studio opened an issue on Party Planner's repo (adopt creates the repo): listen should find it.
+    { repo: 'tester/party-planner', number: 101, title: 'RSVP link shows the wrong date on iPhone', state: 'OPEN', updatedAt: '2026-11-28T00:00:00Z', labels: [], author: { login: 'a-stranger' },
+      body: 'When I open the RSVP link on my iPhone the party date is one day early. Safari, iOS 18.' },
+  );
+  writeFileSync(join(out, 'gh.json'), JSON.stringify(st, null, 2));
 }
 const env = { ...process.env, STUDIO_DIR: ws, FAKEGH_STATE: join(out, 'gh.json'), FAKEGH_REMOTES: remotes, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}` };
 if (fresh) { delete env.STUDIO_DIR; env.FOUNDER_STATE_DIR = join(out, 'state'); env.FOUNDER_TRIAL_DIR = join(out, 'trial'); }
@@ -108,7 +123,7 @@ const cases = [
   { name: 'portfolio', phase: 2, cwd: ws, prompt: '/founder:ceo show the portfolio' },
   { name: 'run-list', phase: 2, cwd: ws, prompt: '/founder:ceo what playbooks can you run? List them only.' },
   { name: 'check', phase: 2, cwd: ws, prompt: '/founder:check meal-planner\n\nAnswers: the first customer is Maya, an ICU nurse on rotating 12-hour shifts; she skips meals at 3am and buys vending-machine food; she has tried generic meal apps; she would pay $5 a month; success is 100 nurses using it weekly in 90 days; I have evenings only and won\'t build a recipe database.' },
-  { name: 'prove', phase: 3, cwd: ws, prompt: '/founder:prove meal-planner\n\nThis is a test: use the stand-in panel instead of real conversations (marked simulated), then carry on to the board vote and the verdict, and stop at the decision.' },
+  { name: 'prove', phase: 3, minutes: 45, cwd: ws, prompt: '/founder:prove meal-planner\n\nThis is a test: use the stand-in panel instead of real conversations (marked simulated), then carry on to the board vote and the verdict, and stop at the decision.' },
   { name: 'research', phase: 2, cwd: ws, prompt: '/founder:ceo research competitors for meal-planner' },
   { name: 'board', phase: 2, cwd: ws, prompt: '/founder:ceo should Party Planner pivot to wedding planners?' },
   { name: 'market', phase: 2, cwd: ws, prompt: '/founder:ceo write a build-story post for party-planner (copy only)' },
@@ -122,7 +137,12 @@ const cases = [
   { name: 'support', phase: 2, cwd: pp, prompt: '/founder:ceo triage support' },
   { name: 'design', phase: 2, cwd: pp, prompt: '/founder:ceo design it\n\nStop at the first direction to pick.' },
   { name: 'finance', phase: 2, cwd: ws, prompt: '/founder:ceo what will party-planner cost to run?' },
+  // 0.9.0: how it's built (both levels of involvement, new and existing code), the brand checklist.
+  { name: 'architecture-choices', phase: 2, cwd: ws, prompt: '/founder:ceo choose how live-scores is built\n\nShow me the choices. My answers: hundreds of matches at once on a Saturday and about 5,000 people watching; live video and live scores; video plus match events; web and phones; nothing sensitive beyond children appearing in videos; under $500 a month once live. Stop after saving the decision.' },
+  { name: 'architecture-plain', phase: 2, cwd: pp, prompt: '/founder:ceo change the technical setup\n\nPick the best setup for me. Not sure about any of the numbers. Stop after saving the decision.' },
+  { name: 'brand', phase: 2, cwd: pp, prompt: '/founder:ceo brand it\n\nTake the ticked checklist as it is, and the recommended pick each time. Stop after the colours.' },
   // phase 3: needs phase 2's state
+  { name: 'setup-custom', phase: 3, minutes: 45, cwd: ws, prompt: '/founder:ceo set it up: live-scores, with the setup chosen in its architecture file\n\nTake the recommended name. Scaffold the chosen stack and make its tests pass. Don\'t push anywhere but the stand-in GitHub, deploy or open a pull request.' },
   { name: 'pause', phase: 3, cwd: pp, prompt: '/founder:pause' },
   { name: 'resume', phase: 4, cwd: ws, prompt: '/founder:resume\n\nRecap only: don\'t start the next step.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
