@@ -128,7 +128,7 @@ You get a short report:
 
 **For more detail, say:**
 ```
-/founder:portfolio
+/founder:ceo show the portfolio
 ```
 
 **On GitHub:** open your private workspace (usually `github.com/<your name>/studio-workspace`) and click **Issues**. Each idea has a card at the top showing:
@@ -152,7 +152,7 @@ It shows where you left off and starts only what's needed.
 
 **Not sure what to do next? Say:**
 ```
-/founder:next <product name>
+/founder:ceo what next on <product name>?
 ```
 It tells you the next step and why, and can start it.
 
@@ -184,8 +184,8 @@ It checks whether the feature is worth it, plans it, builds it and gets it ready
 |---|---|
 | A case study, demo, posts and video | `/founder:ceo launch <product name>` |
 | People to sell to, and messages to send | `/founder:ceo find customers for <product name>` |
-| What users are saying, every week | `/founder:listen <product name>` |
-| Help with customer questions | `/founder:support` |
+| What users are saying, every week | `/founder:ceo how are users reacting to <product name>?` |
+| Help with customer questions | `/founder:ceo triage support for <product name>` |
 
 **You always post and send things yourself.** It only writes the drafts.
 
@@ -207,7 +207,7 @@ You get the pricing, what it costs to run, and when it pays for itself. Every nu
 
 **Say:**
 ```
-/founder:board should <product name> <your question>?
+/founder:ceo should <product name> <your question>?
 ```
 Three advisors look at it from different angles and vote. You make the final call.
 
@@ -217,7 +217,7 @@ Three advisors look at it from different angles and vote. You make the final cal
 
 **Say:**
 ```
-/founder:hunt <a topic, for example: tools for small restaurants>
+/founder:ceo find me ideas in <a topic, for example: tools for small restaurants>
 ```
 It finds real complaints and gaps people would pay to fix, then offers to check the best one.
 

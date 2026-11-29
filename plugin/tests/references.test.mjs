@@ -120,3 +120,10 @@ test('one front door: welcome asks what you bring, setup happens just in time an
   const ideas = req.items.filter((i) => i.stage === 'ideas').map((i) => i.id);
   for (const id of ['pnpm', 'python']) assert.ok(!ideas.includes(id), `${id} isn't needed to save an idea`);
 });
+
+test('the / menu shows only the seven front-door commands; everything else is reached in plain words', () => {
+
+  const dir = join(plugin, 'skills');
+  const visible = readdirSync(dir).filter((s) => !/^user-invocable:\s*false\s*$/m.test(readFileSync(join(dir, s, 'SKILL.md'), 'utf8').split(/^---$/m)[1]));
+  assert.deepEqual(visible.sort(), ['ask', 'build', 'ceo', 'check', 'pause', 'prove', 'resume']);
+});

@@ -1,6 +1,7 @@
 ---
 name: update
 description: Use when the user says "update founder", asks to update Full Stack Founder, or asks whether a newer version is out. Installs the latest release and says what's new.
+user-invocable: false
 ---
 
 # /founder:update

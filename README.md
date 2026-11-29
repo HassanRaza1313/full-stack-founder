@@ -114,21 +114,18 @@ Just talk to `/founder:ceo`. These words work:
 **Staying current:** a session tells you when a new version is out. Say "update founder".
 
 <details>
-<summary>Every command, for direct control</summary>
+<summary>The seven commands in the / menu</summary>
 
 | | |
 |---|---|
 | `/founder:ceo` | The front door: a brief, or any request in plain words |
-| `/founder:capture` · `/founder:check` · `/founder:prove` | Your idea as it stands; is it worth a look; will people pay |
-| `/founder:hunt` | Find ideas from real complaints, reviews and competitor gaps |
-| `/founder:board` | Three advisors vote on any big decision |
+| `/founder:check` · `/founder:prove` · `/founder:build` | The three stages: is it worth a look; will people pay; build it |
 | `/founder:ask` | Answers from everything already researched and decided |
-| `/founder:adopt` | Shortcut for bringing in code |
-| `/founder:run <playbook>` | A whole journey: validate, idea-to-launch, feature, customer-test, finance-check, first-customers, showcase, health, weekly, monthly-review, raise, graduate |
-| `/founder:idea` · `/founder:portfolio` · `/founder:next` | Save ideas and features; the detailed portfolio; the next step for one product |
-| `/founder:research` · `/founder:finance` · `/founder:discover` · `/founder:market` · `/founder:sales` · `/founder:listen` · `/founder:support` · `/founder:legal` | The departments, each runnable on its own |
-| `/founder:setup-product` · `/founder:spec` · `/founder:design` · `/founder:build` · `/founder:verify` · `/founder:release` · `/founder:showcase` | Engineering and the showcase |
-| `/founder:setup` · `/founder:pause` · `/founder:resume` · `/founder:update` | Setup, stop, start, update |
+| `/founder:pause` · `/founder:resume` | Save and stop; pick up where you left off |
+
+Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "release it", "showcase it", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder".
+
+**More or less detail:** say "show me the technical detail" (or "keep it plain") to switch. Technical adds file paths, commands, test counts and the reasons behind decisions.
 
 </details>
 

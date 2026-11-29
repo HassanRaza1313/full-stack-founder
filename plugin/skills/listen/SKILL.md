@@ -3,6 +3,7 @@ name: listen
 description: Weekly signals for a product (or all). Customer vs portfolio signals, distance to graduation, whether shipped features moved their metric, and requests turned into evidence and ideas.
 argument-hint: "[product | all]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:listen

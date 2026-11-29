@@ -3,6 +3,7 @@ name: setup-product
 description: Turn a ready idea into a product repo. Scaffold, template, GitHub repo, labels, media folders, research moved in; then brief, roadmap, starting backlog, Pocock setup, Content log.
 argument-hint: "<slug> \"<Product Name>\""
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:setup-product

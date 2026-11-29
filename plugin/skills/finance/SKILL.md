@@ -3,6 +3,7 @@ name: finance
 description: Finance department for any idea or product. Pricing and offer, cost to serve, unit economics (founder-cfo), a full financial model, or a monthly pulse for live products. Every number sourced or marked as an assumption.
 argument-hint: "pricing | costs | unit-economics | model | pulse   [target]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:finance

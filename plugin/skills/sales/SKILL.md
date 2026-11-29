@@ -3,6 +3,7 @@ name: sales
 description: Founder-led sales for any idea or product. ICP, qualified prospects or problem-holders to talk to, outreach drafts you send, sales assets, pipeline, call prep and summaries. Personal data stays in the media folder.
 argument-hint: "icp | prospects [--signal] | import <csv> | outreach | assets | pipeline | call <prep|summary>   [target]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:sales

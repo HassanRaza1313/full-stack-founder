@@ -2,6 +2,7 @@
 name: capture
 description: "The first step for anything new, whatever it is: asks what you're bringing (any mix of an idea, goals, notes and documents, and code), takes it in, brings code in properly, interviews you only about what's still open, and writes \"your idea, as it stands\" for you to confirm. Nothing is judged here. Check and adopt run it first."
 argument-hint: "<idea, in your words> | <saved idea> | <files, folder or repo>"
+user-invocable: false
 ---
 
 # /founder:capture

@@ -3,6 +3,7 @@ name: setup
 description: "Get this computer ready for what you're about to do, and nothing more: saving ideas (ideas), building (build), launching (showcase) or running a paid product (graduate). Flows call it just in time; say \"set everything up\" to do it all now. What it can install, it does in one approved batch; accounts and sign-ins are one at a time, with exact steps. Resumable."
 argument-hint: "[ideas|build|showcase|graduate] | check"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:setup

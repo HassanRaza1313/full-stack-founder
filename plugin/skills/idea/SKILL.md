@@ -3,6 +3,7 @@ name: idea
 description: Capture and manage ideas, either new products or enhancements to existing ones. Add (detects which, de-duplicates), list (portfolio or a product backlog), show, note, move.
 argument-hint: "add <text> | list [stage] [--product <p>] | show <idea> | note <idea> <text> | move <idea> <stage> [reason]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:idea

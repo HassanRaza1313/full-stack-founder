@@ -1,6 +1,6 @@
 ---
 name: ceo
-description: The front door to Full Stack Founder. Use when the user asks how their products or ideas are doing, what needs their attention, or gives a direction in plain words ("take my fraud idea to launch", "how's Fraud Guard doing financially?", "add device checks to Fraud Guard", "will customers pay for this?"). Gives a CEO brief, or runs the matching end-to-end flow and stops only for their decisions.
+description: The front door to Full Stack Founder. Use when the user asks how their products or ideas are doing, what needs their attention, or gives a direction in plain words ("take my fraud idea to launch", "how's Fraud Guard doing financially?", "add device checks to Fraud Guard", "will customers pay for this?", "write the marketing plan", "verify it", "set everything up"). Gives a CEO brief, or runs the matching end-to-end flow and stops only for their decisions.
 argument-hint: "[a direction in plain words]"
 ---
 
@@ -20,19 +20,20 @@ With no direction, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"` once, wi
 
 1. **Gather** in one call: `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"`. It returns JSON in a few seconds. Use only this: no agent, no searching, no other reads. Open a file only when a decision needs a detail the JSON doesn't have.
    - **Products** are the catalog's ideas with `repo:`. Their status always comes from GitHub (`source: github`), so every computer gives the same brief.
-   - **`sync`** compares the copy on this computer with GitHub. Mention it only when it's off, in one line per product: "<n> changes on this computer not pushed: `/founder:pause` saves them", or "<n> commits on GitHub not on this computer: `/founder:resume` pulls them".
+   - **`sync`** compares the copy on this computer with GitHub. Mention it only when it's off, in one line per product: "<n> changes on this computer not pushed: say **pause** to save them", or "<n> commits on GitHub not on this computer: say **resume** to pull them".
    - **`source` isn't `github`:** say "offline: showing this computer's copy" or "couldn't read <repo>".
    - **Nothing yet** (0 products, 0 ideas): skip the template and reply in three lines: the workspace is ready, then the two ways to start (`/founder:ceo is <idea> worth building?`, or "find me ideas in <space>").
    - `ghOk: false`: the catalog couldn't be read (GitHub offline or signed out). Say so in one line, with `gh auth status` as the check, and list only the unfinished idea runs.
 2. **Write it in at most 15 lines:**
    ```
    <date> · <n> products · <n> ideas in play
-   ▸ <Product>: <stage> · <one-line state> · <key number: signups, MRR or score>
+   ▸ <Product or idea> · <stage> <light> · <key number: signups, MRR or score> · say: <the exact next words>
    Decisions for you:
      1. <decision> → recommend <option> (<why, in a few words>)
    Watch: <risks: stale research, paused demo, low runway, failing build>
    Best next moves: <3, each a plain-words direction>
    ```
+   Every ▸ row ends with the words to say back, from its `next:` (or the next stage): `pitch-market · checked 🟡 · say: prove pitch market`. Ideas in play get a row too, after the products.
 3. Offer to act on decision 1 or move 1 now. Offer a weekly brief on a schedule, with the `schedule` skill.
 
 ## Plan only
@@ -62,6 +63,8 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
    | Raising money | playbook `raise` |
    | "How did this month go?" | playbook `monthly-review` |
    | Something already decided or researched | `/founder:ask` |
+   | One job by name: "set everything up", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "release it", "showcase it", "how are users reacting?", "triage support", "check the terms", "what will it cost?", "research competitors", "add an idea", "park it", "show the portfolio", "bring in my code", "update founder" | That skill, by its file (`skills/<setup, market, sales, spec, design, verify, release, showcase, listen, support, legal, finance, research, idea, portfolio, adopt, update>/SKILL.md`), with what they said as its arguments |
+   | "Show me the technical detail" / "keep it plain" | `node "${CLAUDE_PLUGIN_ROOT}/scripts/workspace.mjs" set detail technical --local` (or `plain`), then one line saying what changes |
    | Anything else | `/founder:next` on the product in question |
 
    If two fit, or the target is unclear, ask one question with options. Otherwise just say "Running <flow> on <target>: about <tokens> and <time>, stopping for you at <the Stop points>.", using `${CLAUDE_PLUGIN_ROOT}/references/costs.md`. Over 1M tokens, the go-ahead is your one question ("Run it all, or stop after step 1?"): don't add others, decide them or ask them later, at the step that needs them.

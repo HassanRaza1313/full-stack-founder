@@ -3,6 +3,7 @@ name: market
 description: Marketing department for any product, no code changes. Copy, posts, carousels, videos, emails, case study, announcements, plan, calendar. Drafts you approve and post; every asset logged.
 argument-hint: "copy | post | carousel | video | email | case-study | announce <what> | launch | plan | calendar   [product]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:market

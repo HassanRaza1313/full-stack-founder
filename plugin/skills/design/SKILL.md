@@ -3,6 +3,7 @@ name: design
 description: Design with Impeccable under the repo's studio rules. shape, build screens, generate variants to pick from, critique, audit, polish, document DESIGN.md.
 argument-hint: "[shape | critique | audit | polish | document | generate <n> <element> | <any impeccable command>]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:design

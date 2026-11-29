@@ -3,6 +3,7 @@ name: release
 description: Cut a release. Semver, changelog, GitHub release notes, ideas marked shipped; plus backup, migrations, promote, smoke and Sentry once deployed. Offers an announcement.
 argument-hint: "[patch | minor | major]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:release

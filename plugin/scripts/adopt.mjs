@@ -53,7 +53,7 @@ if (!['repo', 'workspace'].includes(knowledge)) fail('--knowledge must be repo o
 if (localOnly && knowledge === 'repo' && !args['create-repo']) fail('A folder with no GitHub repo keeps its knowledge in the workspace (or use --create-repo).');
 
 // 2. Every copy of this code on this computer. The home is <productsDir>/<name>.
-if (!config.productsDir) fail('No products folder is set. Run /founder:setup first.');
+if (!config.productsDir) fail('No products folder is set. Say "set everything up" first.');
 const home = join(config.productsDir, folderName);
 const skipDirs = new Set(['node_modules', '.venv', 'venv', '$RECYCLE.BIN', 'System Volume Information', 'AppData', 'Library', '.cache', 'site-packages', 'dist', 'build', '.git']);
 function findCopies() {

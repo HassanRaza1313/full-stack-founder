@@ -3,6 +3,7 @@ name: support
 description: Customer support and retention for a live product. Triage the support inbox into answers, bugs and ideas; draft replies you send; turn repeat questions into help articles; plan retention and win-back. Feeds /founder:listen.
 argument-hint: "triage | reply | help-docs | retention   [product]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:support

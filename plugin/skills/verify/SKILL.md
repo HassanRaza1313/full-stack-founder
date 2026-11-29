@@ -3,6 +3,7 @@ name: verify
 description: Release-candidate check, run locally. Exploratory QA in a real browser, Lighthouse, free security scanners (gitleaks, Semgrep, a who-sees-what test), security and dependency audits; every finding filed. (Per-PR checks are CI plus implement-spec's code review.)
 argument-hint: "[product]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:verify

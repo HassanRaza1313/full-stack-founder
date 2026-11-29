@@ -3,6 +3,7 @@ name: showcase
 description: Turn a built product into a portfolio piece. Case study with early-access form, videos, carousel, posts, public repo, optional free demo. You approve and post everything.
 argument-hint: "[product] | <product> demo on|off"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:showcase

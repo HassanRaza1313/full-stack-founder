@@ -27,7 +27,7 @@ export function workspaceDir({ required = true } = {}) {
   const candidates = [process.env.STUDIO_DIR, readState('state.json').workspace, isWin && !isolated ? readUserEnv('STUDIO_DIR') : ''];
   const dir = candidates.find((d) => d && existsSync(join(d, 'studio.config.json')));
   if (dir) return dir;
-  if (required) fail('No workspace found. Run /founder:setup in Claude Code first.');
+  if (required) fail('No workspace found. In Claude Code, say "set everything up" first.');
   return '';
 }
 

@@ -3,6 +3,7 @@ name: adopt
 description: Bring code you already have into Full Stack Founder and get it ready to build on, from a GitHub repo or a folder on this computer (vibe-coded or not). Captures your idea as it stands (your answers, your documents and what the code really does, and where they disagree), sets it up and runs the tests, checks it like any idea, then makes the plan forward. The code itself is never changed without a yes.
 argument-hint: "[owner/repo | GitHub address | folder] [--from-idea <slug>]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:adopt

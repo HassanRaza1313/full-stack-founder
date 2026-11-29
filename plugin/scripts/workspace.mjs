@@ -26,10 +26,12 @@ function setPath(obj, key, value) {
 if (command === 'show') {
   // No workspace yet is a normal first run, not an error: say so, with where a trial idea is kept.
   const dir = workspaceDir({ required: false });
-  console.log(JSON.stringify(dir ? { workspace: dir, trialDir, ...loadConfig(dir) } : { workspace: null, trialDir, next: 'Check an idea now, with nothing to set up; setup comes when you keep it.' }, null, 2));
+  // detail: how much each step shows (journey.md). plain is the default; technical adds paths, commands and test counts.
+  console.log(JSON.stringify(dir ? { workspace: dir, trialDir, detail: 'plain', ...loadConfig(dir) } : { workspace: null, trialDir, detail: 'plain', next: 'Check an idea now, with nothing to set up; setup comes when you keep it.' }, null, 2));
 } else if (command === 'set') {
   const [key, value] = rest;
   if (!key || value === undefined) fail('Usage: workspace.mjs set <key> <value> [--local]');
+  if (key === 'detail' && !['plain', 'technical'].includes(value)) fail('detail is plain or technical.');
   const file = join(workspaceDir(), args.local ? 'studio.config.local.json' : 'studio.config.json');
   const cfg = readJson(file);
   setPath(cfg, key, value);
@@ -92,7 +94,7 @@ if (command === 'show') {
       moved.push(n);
     }
   }
-  if (moved.length) console.log(`Moved your first quick read(s) into ideas/: ${moved.join(', ')}. Track them with /founder:idea add.`);
+  if (moved.length) console.log(`Moved your first quick read(s) into ideas/: ${moved.join(', ')}. Say "add an idea" to track more.`);
   console.log(`\nWorkspace ready: ${dir}${getPath(loadConfig(dir), 'studioRepo') ? ` (${args.repo})` : ''}`);
 } else {
   fail('Usage: workspace.mjs show | init ... | set <key> <value> [--local]');

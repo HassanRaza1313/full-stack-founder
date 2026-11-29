@@ -3,6 +3,7 @@ name: discover
 description: The review for a feature or change to an existing product (who it's for, the evidence, fit, metric impact, approach, risk) and a score. New product ideas go to /founder:check, then /founder:prove.
 argument-hint: "<product>#<n>"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:discover

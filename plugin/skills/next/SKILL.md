@@ -3,6 +3,7 @@ name: next
 description: Work out and run the next right step for an idea, product or feature, with a one-line reason.
 argument-hint: "[<idea> | <product> | <product>#<n>]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:next

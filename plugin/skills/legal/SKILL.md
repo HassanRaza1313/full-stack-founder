@@ -3,6 +3,7 @@ name: legal
 description: Legal and compliance for any product (not legal advice). Launch check (privacy, cookies, GDPR/CCPA, email law, accessibility, AI disclosure, app stores), privacy policy and terms from the product's real data flows, contract and NDA review, trademark check.
 argument-hint: "check | docs | contract <file> | trademark <name>   [product]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:legal

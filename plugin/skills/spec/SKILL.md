@@ -3,6 +3,7 @@ name: spec
 description: Validated feature or MVP → approved spec and routed tickets, via Matt Pocock's grill-with-docs, to-spec and to-tickets, under studio's spec rules. Can stop at "specced".
 argument-hint: "[<product>#<n> | mvp]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:spec

@@ -3,6 +3,7 @@ name: portfolio
 description: Home screen. Every idea and product with stage, score, signals and demos, what's waiting on you, stale results, and the best next moves. Regenerates PORTFOLIO.md.
 argument-hint: "[waiting | demos | learnings | help]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:portfolio

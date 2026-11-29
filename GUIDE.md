@@ -51,7 +51,7 @@ Then type `/exit` and start `claude` again.
 ## 3. Set up
 
 ```
-/founder:setup
+/founder:ceo set everything up
 ```
 
 - **You rarely need to run it.** Each step sets up what it needs, when it needs it, says why and how long, then carries on. Run it yourself to get everything ready up front ("set everything up").
@@ -61,7 +61,7 @@ Then type `/exit` and start `claude` again.
 - Setup never asks for passwords, keys or tokens in chat.
 - You can stop at any point and run it again later. It picks up where it stopped.
 
-**See what's missing, and change nothing:** `/founder:setup check`
+**See what's missing, and change nothing:** `/founder:ceo set everything up: just check`
 
 ### Set up only what you need
 
@@ -69,9 +69,9 @@ Each stage includes the ones before it. Start with **ideas** and add the rest wh
 
 | Stage | Run | For |
 |---|---|---|
-| Ideas | `/founder:setup ideas` | Save and research ideas privately (Git, GitHub, your workspace) |
-| Build | `/founder:setup build` | Build products on your machine (adds Node packages, Python, Docker, testing tools) |
-| Showcase | `/founder:setup showcase` | Case studies, demos, videos and posts |
+| Ideas | `/founder:ceo set up for ideas` | Save and research ideas privately (Git, GitHub, your workspace) |
+| Build | `/founder:ceo set up for building` | Build products on your machine (adds Node packages, Python, Docker, testing tools) |
+| Showcase | `/founder:ceo set up for the showcase` | Case studies, demos, videos and posts |
 | Graduate | coming later | Running a product with paying customers |
 
 ### Ideas stage (free, about 10 minutes)
@@ -128,7 +128,7 @@ Each stage includes the ones before it. Start with **ideas** and add the rest wh
 | **Media folder** (videos, images, slides) | Any local folder | Google Drive for desktop, if you want to share or back up media |
 | **Bot protection** on forms | Cloudflare Turnstile, which is free | |
 
-- You can start free and add a domain later. Run `/founder:setup showcase` again when you're ready.
+- You can start free and add a domain later. Run `/founder:ceo set up for the showcase` again when you're ready.
 - Vercel's free plan is for non-commercial use. That fits showcases and demos. Paid products move to paid hosting when they graduate.
 
 ---
@@ -204,7 +204,7 @@ Everything here feeds the build: the spec, design and marketing read it instead 
 
 ### Step 5: Listen
 
-- `/founder:listen` weekly: signups, what customers said, and how close the product is to real demand.
+- "How are users reacting?" weekly: signups, what customers said, and how close the product is to real demand.
 - When customers start paying, the product moves to paid infrastructure.
 
 ---
@@ -213,17 +213,17 @@ Everything here feeds the build: the spec, design and marketing read it instead 
 
 | You want | Type |
 |---|---|
-| Ideas from real complaints, reviews and gaps | `/founder:hunt fintech` |
-| Save an idea for later | `/founder:idea add <idea>` |
+| Ideas from real complaints, reviews and gaps | `/founder:ceo find me ideas in fintech` |
+| Save an idea for later | `/founder:ceo add an idea: <idea>` |
 | A feature for a product | `/founder:ceo add dark mode to <product>` |
 | Answers from past research | `/founder:ask what did we find about pricing?` |
-| Bring in code you already have | `/founder:adopt you/my-app`, or a folder |
+| Bring in code you already have | `/founder:ceo bring in my code: you/my-app`, or a folder |
 
 ### Bring in code you already have
 
 ```
-/founder:adopt you/my-app
-/founder:adopt "C:\Users\you\Desktop\My App"
+/founder:ceo bring in my code: you/my-app
+/founder:ceo bring in my code: "C:\Users\you\Desktop\My App"
 ```
 
 Or just tell `/founder:ceo` "I built an app, it's in this folder", or paste the GitHub link. It's the same front door as an idea: it notices the code and brings it in.
@@ -262,7 +262,7 @@ Or just tell `/founder:ceo` "I built an app, it's in this folder", or paste the 
   - the decisions waiting for you, each with a recommendation
   - what's at risk
   - the three best next moves
-- **Weekly:** `/founder:run weekly` checks what customers said, chases follow-ups and drafts next week's posts.
+- **Weekly:** `/founder:ceo run the weekly` checks what customers said, chases follow-ups and drafts next week's posts.
 - What one project teaches, the next one starts with.
 
 ---
@@ -285,5 +285,5 @@ Or just tell `/founder:ceo` "I built an app, it's in this folder", or paste the 
 | `Plugin not found in marketplace` | `claude plugin marketplace update full-stack-founder`, then install again |
 | `already on disk` when adding | It's already added. Go straight to `claude plugin install` |
 | `/founder:...` commands don't appear | Start a new session. Commands need the `founder:` prefix |
-| A setup step failed | `/founder:setup check` shows what's still missing |
+| A setup step failed | `/founder:ceo set everything up: just check` shows what's still missing |
 | Anything else | [Open an issue](https://github.com/HassanRaza1313/full-stack-founder/issues) |

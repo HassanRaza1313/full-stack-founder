@@ -3,6 +3,7 @@ name: research
 description: Research department for any idea, product or feature. Customers, segments, competitors, market, positioning, or customer voice. Reuses fresh results; saves dated, indexed files.
 argument-hint: "customers | segments | competitors [--pricing] | market | positioning | voice   [target]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:research

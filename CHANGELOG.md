@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.0 · not released yet
+
+- **A short menu.** The `/` menu shows seven commands: ceo, check, prove, build, ask, pause and resume. Everything else is one sentence to `/founder:ceo` ("verify it", "write the marketing plan", "set everything up"), and every step now ends with the words to say, not a command to type.
+- **Lighter chats.** Big expert skills (marketing, sales, legal, security: 15–30 KB each) are now read by the agent doing the job, not loaded into your chat. `skill.mjs` flags them.
+- **Safer code, for free:**
+  - A secret check before every `git commit` and `git push` in product repos (gitleaks). It does nothing anywhere else.
+  - Semgrep (OWASP Top 10) in verify.
+  - A who-sees-what test in new products: every table locked by default, signed-out visitors see nothing private, and no user sees another's rows.
+  - Security basics for the builder on every change: permissions on every route, no secret keys in the browser, safe database queries.
+- **Design in order:** colours, type and spacing first, then components, then pages, then a polish pass that includes a phone-width check.
+- **Sales bookkeeping by script.** After Prove, "write the sales rubric" sets who to look for, what rules a lead out and the follow-up rhythm, for your yes. `pipeline.mjs` imports leads from any CSV, removes duplicates, scores and tracks them, and lists today's follow-ups, with a cap on new sends. It never sends anything.
+- **Knows what's there before asking.** `inventory.mjs` lists code, tests, documents, deploy settings, research and the verdict, and marks each stage done, partial or missing, with no tokens spent.
+- **Stage contracts** (`references/stages.md`): what each stage reads and writes, so an expert skill can be swapped without touching the others.
+- **Tidier repos:** new products start with no empty folders, and screenshots, Lighthouse reports and test logs go to a `.artifacts/` folder that git ignores. Test runs save the full log there and show only the counts and what failed.
+- **Demos on Cloudflare Workers.** Its free plan allows commercial use (Vercel's free plan doesn't). The showcase checks the demo fits the free limits first, and says so plainly if it doesn't.
+- **The board's verdict, in one line at build.** If it wasn't a green, the build says so and carries on. It's still your call.
+- **Detail level:** say "show me the technical detail" to see file paths, commands and test counts; "keep it plain" to go back.
+- **Fixes:**
+  - Prove's money step now runs on an agent that can run the finance model's Python.
+  - The two first-run evals match today's front door and verdict lights.
+  - The brief no longer reads old "/40" scorecards as the score.
+- **New smoke cases:** a full build (product setup, spec, design, build, verify) and "keep it".
+
 ## 0.7.1 · 2026-11-27
 
 - **Bring any mix.** "What are you bringing?" is no longer a pick-one: the idea in your head, your goals, notes or documents, and code can all come together. Capture brings the code in, reads every source you name (a separate notes folder as well as the code), and always asks once for what's only in your head. Tested on a fresh computer with code, a separate plans folder and a wish only in the founder's head: the brief and the plan-versus-code map used all three and caught two contradictions (0.75M tokens, $0.63).

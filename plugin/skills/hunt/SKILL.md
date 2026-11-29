@@ -3,6 +3,7 @@ name: hunt
 description: Find new product ideas from real evidence. Pain points and complaints on Reddit, Hacker News, review sites and communities; competitors' weak spots; manual work people pay for; what's newly possible or required. Returns ranked opportunities with sources; you pick which become ideas.
 argument-hint: "[space or audience | \"surprise me\"] [--b2b | --b2c] [--count <n>]"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:hunt

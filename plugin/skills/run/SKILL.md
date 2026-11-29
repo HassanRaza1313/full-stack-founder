@@ -3,6 +3,7 @@ name: run
 description: Run a playbook, a named chain of studio steps, on a product, idea or feature. Stops at your decisions, skips fresh work, resumes half-done runs. Built-in or your own.
 argument-hint: "<playbook> <target> | list | status <target>"
 disable-model-invocation: true
+user-invocable: false
 ---
 
 # /founder:run
