@@ -3,7 +3,7 @@
 // --quiet is for flow gates: one line, and items that passed in the last 7 days aren't re-checked (--fresh re-checks all).
 // --json lists only what's missing, for /founder:setup. Plain output is the full checklist.
 // Exit code 0 when every required item for the stage is in place, 2 otherwise.
-import { exec } from 'node:child_process';
+import { exec, spawnSync } from 'node:child_process';
 import { promises as dns } from 'node:dns';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
 import { homedir, totalmem } from 'node:os';
@@ -205,7 +205,14 @@ async function evaluate(item) {
   };
   if (!scope.applies) return { ...base, status: 'n/a', note: scope.note };
   if (!item.check) return { ...base, status: 'reminder', note: scope.note };
-  if (useCache && cache[item.id] > Date.now() - CACHE_MS) return { ...base, status: 'ok', note: scope.note, cached: true };
+  // A cached pass is trusted only while its command still resolves (a fast lookup, not a run): a tool can leave the
+  // PATH after it passed, as Semgrep did when only one run's PATH had its folder.
+  const stillThere = () => {
+    if (item.check.fn && item.check.fn !== 'cmd') return true;
+    const tools = String(item.check.cmd ?? '').split('||').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean);
+    return !tools.length || tools.some((t) => spawnSync(isWin ? 'where' : 'sh', isWin ? [t] : ['-c', `command -v ${t}`], { stdio: 'ignore' }).status === 0);
+  };
+  if (useCache && cache[item.id] > Date.now() - CACHE_MS && stillThere()) return { ...base, status: 'ok', note: scope.note, cached: true };
   const c = renderObj(item.check);
   let r;
   const t0 = Date.now();

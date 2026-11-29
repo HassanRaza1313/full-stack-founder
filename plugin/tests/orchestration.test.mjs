@@ -119,3 +119,14 @@ test('agent-log hook: records each agent\'s turns, tokens and model from its own
   assert.deepEqual([line.agent, line.calls, line.tokens, line.maxTurn, line.model], ['founder:architect', 2, 4030, 3010, 'claude-opus-5-5']);
   assert.ok(existsSync(join(repo, '.artifacts')));
 });
+
+test('read-guard hook: the plugin\'s own scripts are run, not read; the refusal carries their usage', () => {
+  const s = sandbox();
+  const script = join(plugin, 'scripts', 'setup-product.mjs');
+  const r = hook('read-guard.mjs', { tool_input: { file_path: script } }, s.env);
+  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.equal(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /Usage: node setup-product\.mjs/);
+  assert.equal(hook('read-guard.mjs', { tool_input: { file_path: script, limit: 20 } }, s.env).stdout, '', 'a partial read still goes through');
+  assert.equal(hook('read-guard.mjs', { tool_input: { file_path: join(plugin, 'references', 'journey.md') } }, s.env).stdout, '');
+});

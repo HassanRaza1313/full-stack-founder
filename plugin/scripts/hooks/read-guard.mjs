@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { productDir } from '../lib.mjs';
 
 let input = {};
@@ -13,6 +14,17 @@ const given = input.tool_input?.file_path;
 if (!given || !existsSync(given)) process.exit(0);
 // Real paths on both sides: temp folders have two spellings on macOS (/var, /private/var) and Windows (short names).
 const file = realpathSync.native(given);
+const deny = (reason) => { console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } })); process.exit(0); };
+
+// The plugin's own scripts are run, not read: hand back their usage (the comment at the top) instead of the source.
+// A partial read (offset or limit) still goes through, for anyone working on the plugin itself.
+const pluginScripts = realpathSync.native(join(dirname(fileURLToPath(import.meta.url)), '..'));
+const partialRead = input.tool_input?.offset !== undefined || input.tool_input?.limit !== undefined;
+if (!partialRead && /\.mjs$/.test(file) && dirname(file) === pluginScripts) {
+  const usage = readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('//')).slice(0, 12).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
+  deny(`Run this script rather than reading its source. Its usage:\n${usage}`);
+}
+
 const found = spawnSync('git', ['-C', dirname(file), 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout?.trim();
 const top = found && realpathSync.native(found);
 if (!top || !existsSync(join(productDir(top), 'services.json'))) process.exit(0);

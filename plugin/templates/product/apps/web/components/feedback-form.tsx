@@ -26,7 +26,7 @@ export function FeedbackForm() {
     setState("error");
   }
 
-  if (state === "sent") return <p role="status">Thank you. We read every message.</p>;
+  if (state === "sent") return <output className="block">Thank you. We read every message.</output>;
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">

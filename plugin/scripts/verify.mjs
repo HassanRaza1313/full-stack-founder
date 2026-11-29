@@ -23,12 +23,28 @@ const skip = list(args.skip) ?? new Set(); const only = list(args.only);
 const has = (cmd) => spawnSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { stdio: 'ignore' }).status === 0;
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 
+// Extra folders to put first on PATH for the checks (Semgrep's scripts folder, when it isn't on PATH already).
+const extraPath = [];
 function sh(line, { timeoutMin = 15 } = {}) {
   const t = Date.now();
-  const r = spawnSync(line, { cwd: dir, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMin * 60 * 1000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1' } });
+  const key = Object.keys(process.env).find((k) => k.toLowerCase() === 'path') ?? 'PATH';
+  const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', [key]: [...extraPath, process.env[key]].filter(Boolean).join(process.platform === 'win32' ? ';' : ':') };
+  const r = spawnSync(line, { cwd: dir, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMin * 60 * 1000, env });
   return { status: r.status ?? 1, all: strip(`${r.stdout ?? ''}${r.stderr ?? ''}`), ms: Date.now() - t, timedOut: r.error?.code === 'ETIMEDOUT' };
 }
 const tail = (s, n = 4) => s.trim().split(/\r?\n/).filter(Boolean).slice(-n).map((l) => l.slice(0, 160));
+// Semgrep installed with pip --user lands in a scripts folder that is often not on PATH: look there too.
+function semgrepCmd() {
+  if (has('semgrep')) return 'semgrep';
+  for (const py of ['python', 'python3', 'py']) {
+    const r = spawnSync(py, ['-c', "import sysconfig, os; print(sysconfig.get_path('scripts', os.name + '_user'))"], { encoding: 'utf8' });
+    const scripts = r.status === 0 ? r.stdout.trim() : '';
+    const exe = scripts && [join(scripts, 'semgrep.exe'), join(scripts, 'semgrep')].find((f) => existsSync(f));
+    // semgrep starts its helper (pysemgrep) by name, so its folder goes on PATH as well.
+    if (exe) { extraPath.push(scripts); return `"${exe}"`; }
+  }
+  return null;
+}
 
 const steps = [
   ['check', () => commands.check],
@@ -39,11 +55,12 @@ const steps = [
   ['gitleaks', () => (has('gitleaks') ? `gitleaks detect --redact --no-banner --report-format json --report-path "${join(out, 'gitleaks.json')}"` : null),
     () => { try { return { findings: JSON.parse(readFileSync(join(out, 'gitleaks.json'), 'utf8')).length }; } catch { return {}; } }],
   ['semgrep', () => {
-    if (!has('semgrep')) return null;
+    const semgrep = semgrepCmd();
+    if (!semgrep) return null;
     const pkg = (() => { try { return readFileSync(join(dir, 'package.json'), 'utf8') + (existsSync(join(dir, 'apps', 'web', 'package.json')) ? readFileSync(join(dir, 'apps', 'web', 'package.json'), 'utf8') : ''); } catch { return ''; } })();
     const extra = [/"next"/.test(pkg) && 'p/nextjs', /"react"/.test(pkg) && 'p/react', /"express"/.test(pkg) && 'p/express',
       existsSync(join(dir, 'manage.py')) && 'p/django', /flask/i.test(existsSync(join(dir, 'requirements.txt')) ? readFileSync(join(dir, 'requirements.txt'), 'utf8') : '') && 'p/flask'].filter(Boolean);
-    return `semgrep scan --config p/owasp-top-ten --config p/secrets ${extra.map((c) => `--config ${c}`).join(' ')} --metrics=off --quiet --json -o "${join(out, 'semgrep.json')}"`;
+    return `${semgrep} scan --config p/owasp-top-ten --config p/secrets ${extra.map((c) => `--config ${c}`).join(' ')} --metrics=off --quiet --json -o "${join(out, 'semgrep.json')}"`;
   }, () => { try { const j = JSON.parse(readFileSync(join(out, 'semgrep.json'), 'utf8')); const by = {}; for (const f of j.results ?? []) by[f.extra?.severity ?? 'INFO'] = (by[f.extra?.severity ?? 'INFO'] ?? 0) + 1; return { findings: (j.results ?? []).length, bySeverity: by }; } catch { return {}; } }],
   ['audit', () => commands.audit],
 ];
@@ -58,7 +75,8 @@ for (const [name, cmd, parse] of steps) {
   writeFileSync(log, r.all);
   // Semgrep and gitleaks exit non-zero when they find something; the findings decide, not the exit code.
   const extra = parse ? parse(r) : {};
-  const ok = name === 'semgrep' ? true : name === 'gitleaks' ? (extra.findings ?? 0) === 0 : r.status === 0;
+  // Semgrep ran only if it wrote its report: a crash before scanning is a failure, not a clean result.
+  const ok = name === 'semgrep' ? extra.findings !== undefined : name === 'gitleaks' ? (extra.findings ?? 0) === 0 : r.status === 0;
   results.push({ name, ran: true, ok, seconds: Math.round(r.ms / 1000), ...(r.timedOut && { timedOut: true }), ...extra, ...(!ok && { tail: tail(r.all) }), log: log.slice(dir.length + 1) });
 }
 const failed = results.filter((r) => r.ran && !r.ok).map((r) => r.name);

@@ -36,6 +36,10 @@ const topics: { title: string; steps: string[] }[] = [
   },
 ];
 
+// The form needs somewhere to save messages: without the database settings it would fail on every message, so the
+// section then offers the contact line alone.
+const feedbackOn = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+
 export default function HelpPage() {
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -54,9 +58,11 @@ export default function HelpPage() {
       <section id="feedback" className="mt-12 border-t pt-8">
         <h2 className="text-lg font-semibold">Send feedback</h2>
         <p className="mt-2 text-neutral-600">A problem, an idea or a question. To reach us directly, {contactLine}.</p>
-        <div className="mt-4">
-          <FeedbackForm />
-        </div>
+        {feedbackOn && (
+          <div className="mt-4">
+            <FeedbackForm />
+          </div>
+        )}
       </section>
     </main>
   );
