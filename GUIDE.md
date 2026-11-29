@@ -42,7 +42,7 @@ Then type `/exit` and start `claude` again.
 ```
 
 - **It asks one thing first: what are you bringing?** Any mix of the idea in your head, your goals, notes or documents, and code (a folder or a GitHub link). Most people have more than one. Or just tell it.
-- **Nothing to set up for an idea or documents.** You get the verdict in about 10 minutes: what's promising, what's risky, and better versions.
+- **Nothing to set up for an idea or documents.** You get the verdict in about 10 minutes: what's promising, what's risky, and a stronger version of your idea if the research finds one.
 - **Want to keep it?** Say "keep it". It sets up a private place on GitHub then (about 5 minutes) and moves the idea in.
 - **Code?** It brings it in properly on the way: one home, a private backup, and a check that it runs.
 
@@ -152,7 +152,7 @@ check my idea: <your idea, in a sentence or two>
 - **You get** one screen: 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then what's promising, what's risky, what would change the verdict, and a stronger version of your idea if the research finds one: what changes, its selling point, and its own light beside yours.
 - **You decide:** prove it (your idea and the stronger version are tested together), build it anyway, or park it. The verdict is advice: building anyway is your call, and it's recorded.
 
-### Step 2: Prove it (a few hours, plus your conversations)
+### Step 2: Prove it (about 20 minutes of work, plus your conversations)
 
 Start it in a new chat; everything is saved.
 

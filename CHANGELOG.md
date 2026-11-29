@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 · not released yet
+## 0.9.0 · 2026-11-29
 
 - **Architecture fitted to the product.** Before setup, a new step asks how involved you want to be ("pick the best setup for me" or "show me the choices"), then up to six plain questions (how many people at once, anything live, what it handles, where it is used, anything sensitive, a monthly limit), where "not sure" takes the safe default. It recommends one setup, or compares two or three, each with a free test version and the expected production cost, and saves `04-product/architecture.md`. `references/architecture.md` maps each need to proven parts, from Postgres to WebSocket services, event streams, vector search and Python services.
 - **Any stack.** Product setup reads the architecture: the studio's web template when it fits, or (`--stack custom`) only the studio's files (docs, the secret check, knowledge folder), with the chosen stack scaffolded from its official starters and its own CI and commands.
@@ -10,6 +10,9 @@
 - **The brand and launch checklist.** After the first version, one screen of everything marketing can make, already ticked for how the product sells. Each picked item comes as three ranked options (five for names) with a recommended pick, in order: positioning, name, voice, colours, type, logo (drawn as SVG, or prompts for an image tool), a one-page brand guide, social images, then the launch pieces.
 - **In-app feedback.** New products get a quiet "Feedback" link in the footer and one box at the bottom of the help page. Messages are rate-limited, stored in a server-only table with the page, time and status, and read with `feedback.mjs`. Listen and support sort them, and issues outside people open on GitHub, into bugs, ideas and questions for your yes.
 - **Semgrep installs after Python** in the build setup, and verify installs it instead of skipping it.
+- **Tested in the sandbox** (2026-11-29), all eight cases passing: Check produced a stronger version (yours 🔴, version 2 🟡; 1.8M tokens, 6 min); Prove tested both and the board chose between them (4.0M, 20 min, simulated panel); the architecture step compared three setups for a live-video product with prices checked that day (0.4M, 2 min) and picked the standard setup for a small app (0.5M); setup built that custom stack, a web app, phone app and video relay, with 16 tests passing (3.0M, 17 min); the brand checklist reached the colours (0.9M, 3 min); listen found an issue opened by an outside person (0.6M).
+- **Fixes from those runs:** Prove keeps `version-2.md` in step with what was tested; a custom setup carries on to the roadmap and backlog; every promise in an architecture (how long data is kept, how fast it updates) is checked against the provider's own documentation; voice is always ticked on the brand checklist, and type for consumer products.
+- **Not yet tested:** the feedback table on a real database (the form and `feedback.mjs` have unit tests).
 
 ## 0.8.0 · 2026-11-29
 

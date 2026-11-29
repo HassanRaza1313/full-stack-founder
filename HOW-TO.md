@@ -65,11 +65,11 @@ prove <idea name>
 **What happens:**
 - It researches who your customers are and how to reach them.
 - It gives you 10 to 15 people to talk to, a short interview script, and two messages to send.
-- **You talk to 3 to 5 of them**, then tell it what you heard, in any form.
+- **You talk to 3 to 5 of them**, then tell it what you heard, in any form. Each talk ends with one free ask, like joining the waitlist at the price: a yes means more than praise.
 - It works out the first version, the price and the money.
-- A "board" of three advisors votes: build it, or not yet.
+- A "board" of three advisors votes: build it, or not yet. If Check found a stronger version, it's tested in the same talks, and the board says which one to build.
 
-**Then say:** build it, change it, build it anyway, park it, or drop it.
+**Then say:** build it (or "build version 2"), change it, build it anyway, park it, or drop it.
 
 ---
 
@@ -86,11 +86,13 @@ build <idea name>
 
 | It does | You decide |
 |---|---|
-| Picks a name and makes a private home for the code | Yes to the name |
+| Asks a few simple questions about how big and how live it needs to be ("not sure" is fine), then recommends how to build it, with a free test version and the cost for real customers | Yes, or "show me the choices" |
+| Suggests 5 names, best first, and makes a private home for the code | Yes to the name |
 | Writes the plan for the first version | Approve the plan |
 | Shows design options | Pick one |
 | Builds it and tests it | Look it over and say yes |
-| Checks it in a real browser, for speed and safety | Fix anything serious first |
+| Checks it in a real browser, for speed, safety and how many people it can handle | Fix anything serious first |
+| Shows a checklist for the brand and launch, already ticked for you, then 3 options for each thing | Tick what you want, then pick |
 
 ---
 
@@ -186,6 +188,9 @@ It checks whether the feature is worth it, plans it, builds it and gets it ready
 | People to sell to, and messages to send | `/founder:ceo find customers for <product name>` |
 | What users are saying, every week | `/founder:ceo how are users reacting to <product name>?` |
 | Help with customer questions | `/founder:ceo triage support for <product name>` |
+| A name, colours, a logo or a brand guide | `/founder:ceo brand <product name>` |
+
+**Feedback from your users:** every product has a small "Feedback" link at the bottom of each page. What people send, and issues they open on GitHub, show up when you ask how users are reacting.
 
 **You always post and send things yourself.** It only writes the drafts.
 

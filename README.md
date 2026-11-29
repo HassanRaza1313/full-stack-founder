@@ -153,14 +153,14 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **It does not act in public for you.** You send every post and message.
 - **It does not replace a lawyer, an accountant or real customers.** Legal output is not legal advice. Simulated customers never count as evidence.
 - **It does not scrape or sign in anywhere.** Sites that block automated reading are read through your own browser, read-only, and only if you have connected it.
-- **Large jobs have a cost.** A Check measured 1.2M tokens and Prove 3.8M, mostly cached re-reads, which count far less toward usage limits. The full build stage measured 14.9M tokens over 53 minutes in one chat. Per-flow figures: [costs.md](plugin/references/costs.md).
+- **Large jobs have a cost.** A Check measured 1.8M tokens and Prove 4.0M (testing two versions), mostly cached re-reads, which count far less toward usage limits. The full build stage measured 14.9M tokens over 53 minutes in one chat. Per-flow figures: [costs.md](plugin/references/costs.md).
 - **It does not run on a server.** It runs in your Claude Code, with your files and your GitHub account.
 - **It does not speak for the skills' authors.** Their open-source skills ship with credit and licences; they have not endorsed this plugin.
 - **Paid production is not yet covered.** Billing and monitoring for paying customers are planned for a later release.
 
 ## Testing
 
-- **Every flow, headless, before each release,** in a sandbox with a stand-in GitHub. This includes a brand-new computer starting from an idea, notes, a code folder, a GitHub link and a mix of all of them, and a full build stage from product setup to verify.
+- **Every flow, headless, before each release,** in a sandbox with a stand-in GitHub. This includes a brand-new computer starting from an idea, notes, a code folder, a GitHub link and a mix of all of them; a full build stage from product setup to verify; and, in 0.9.0, the architecture choice, a custom-stack product (a web app, phone app and video relay, 16 tests passing), the brand checklist and Prove with two versions.
 - **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`plugin/tests/`](plugin/tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
 - **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.
