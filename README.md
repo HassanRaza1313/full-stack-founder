@@ -6,7 +6,7 @@
 
 **Your one-person product agency, inside Claude Code.**
 
-You can build it. Full Stack Founder runs the other half of a startup: research, pricing, design, marketing and selling, all from one command. Each job goes to the specialist skill builders already trust, and it adds only about 700 tokens to a session.
+You can build it. Full Stack Founder runs the other half of a startup: research, pricing, design, marketing and selling, all from one command. Each job goes to the specialist skill builders already trust, and it adds about 1,500 tokens to a session.
 
 ```
 /plugin marketplace add https://github.com/HassanRaza1313/full-stack-founder.git
@@ -23,7 +23,7 @@ Then say what you're bringing. An idea, notes, a folder of code, a GitHub link, 
 - **The whole company, one command.** Research, product, design, engineering, marketing, sales, support and legal, each run by the specialist skill for that job.
 - **An honest answer before you spend a month.** What's promising and what's risky, written separately, then a plain 🟢 🟡 🔴 verdict with sources. Your call either way.
 - **Software built the way good teams build it.** A spec first, tests first, one reviewed change at a time, then a security, speed and real-browser check before anything ships.
-- **Something to show, not just code.** A case study, a live demo on free hosting, launch posts and a video, ready for customers, partners or investors.
+- **Something to show, not just code.** A case study, a live demo (on free hosting when it fits the free limits), launch posts and a video, ready for customers, partners or investors.
 - **Customers, not just a product.** The people who have the problem, the messages to send them, and weekly signals on what's working.
 - **Every decision on record.** Research, prices and verdicts are saved with their sources, so you never redo work or wonder why you chose something.
 
@@ -55,10 +55,10 @@ Then say what you're bringing. An idea, notes, a folder of code, a GitHub link, 
    - It asks what you're bringing: the idea in your head, your goals, notes and documents, code, or any mix.
    - It reads what you brought first, then asks only about what you want, not about markets or numbers.
    - "Not sure" is a fine answer. The research fills it in.
-2. **Check: is it worth a closer look?** (about 10 minutes)
+2. **Check: is it worth a closer look?** (5 to 10 minutes in testing)
    - Market, rules and competitors researched, then one screen: what's promising, what's risky, better versions.
    - For code, it also shows where your plan and your code disagree.
-3. **Prove: will people pay?** (a few hours, plus your conversations)
+3. **Prove: will people pay?** (about 20 minutes of work, plus your own conversations with customers)
    - Customers, how to reach them, the first version and the money.
    - You talk to 3 to 5 real people, then a board of three advisors votes.
 4. **Build:** a name and a private home, then the spec, design options, a tested build, and a final check in a real browser.
@@ -96,7 +96,7 @@ Just talk to `/founder:ceo`. These words work:
 
 | Say | You get |
 |---|---|
-| "check my idea: …" | The verdict, in about 10 minutes |
+| "check my idea: …" | The verdict, in 5 to 10 minutes |
 | "prove <idea>" | Customers, pricing, your conversations, the board's vote |
 | "build <idea>" | Spec, design, tested build, final checks |
 | "my app is in this folder" / a GitHub link | Your code brought in, set up, tested and planned |
@@ -133,31 +133,31 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Why it holds up
 
-- **Specialists, not one average tool.** 52 proven open-source skills, 650,000+ GitHub stars between them:
+- **Specialists, not one average tool.** 52 open-source skills, with 653,000 GitHub stars between their repos (counted 2026-11-22):
   - **Ideas, checks and proof:** startup-design, founder-board
   - **Build:** Matt Pocock (spec, test-first, code review)
   - **Design:** Impeccable, Meng To
   - **Research, marketing, sales:** Corey Haines
   - **Security, legal and support:** Cloudflare, Anthropic
 - **Pinned and tested.** Each release ships the exact skill versions it was tested with. Upstream changes reach you only after they pass.
-- **Light on your usage.** About 700 tokens added to a session, against 3,400 for the same 52 skills installed the usual way. Research is gathered once by a lighter model and judged from notes. You see the time and cost before every journey, and each stage tells you to start a fresh chat, which costs far less.
+- **Light on your session.** About 1,500 tokens added to every session (measured on 0.8.0, 2026-11-29). The expert skills load only when a job needs them, and the big ones are read by a helper agent, not your chat. Using a skill costs the same as running it directly. Research is gathered once by a lighter model and judged from notes. You see the time and tokens before every journey, and each stage tells you to start a fresh chat, because a long chat re-reads its whole history on every turn.
 - **You stay in control.** Nothing is posted, sent, deployed or paid for without your yes. Posts and outreach arrive as drafts.
 - **Frees your computer.** `/founder:pause` stops Docker, WSL and every service (1.9 GB freed in testing); `/founder:resume` starts only what's needed.
-- **Free until it earns.** Case studies, demos and posts run on free hosting. Paid hosting only once real customers ask.
+- **Free until it earns.** Case studies and posts run on free hosting, and demos on Cloudflare's free plan when they fit its limits (it checks first, and says so if they don't). Paid hosting only with your yes.
 
 ## What it doesn't do
 
 - **Act in public for you.** You send every post and message.
 - **Replace a lawyer, an accountant or real customers.** Legal output is not legal advice. Simulated customers never count as evidence.
-- **Scrape or sign in anywhere.** Blocked sites are read through your own browser, read-only.
-- **Make big jobs free.** A Check is about 1.2M tokens and Prove about 4M (mostly cached re-reads). Measured per flow in [costs.md](plugin/references/costs.md).
+- **Scrape or sign in anywhere.** Sites that block automated reading are read through your own browser, read-only, only if you've connected it.
+- **Make big jobs free.** A Check measured 1.2M tokens and Prove 3.8M (mostly cached re-reads, which count far less toward limits). Measured per flow in [costs.md](plugin/references/costs.md).
 - **Run on a server.** It runs in your Claude Code, with your files and your GitHub.
 - **Speak for the skills' authors.** It ships their open-source skills with credit and licences. They haven't endorsed it.
 - **Run paid production yet.** Billing and monitoring for paying customers come in a later release.
 
 ## Tested
 
-- **Every flow, headless, before each release,** including a brand-new computer starting from an idea, notes, a code folder, a GitHub link, and a mix of all of them.
+- **Every flow, headless, before each release** (in a sandbox with a stand-in GitHub), including a brand-new computer starting from an idea, notes, a code folder, a GitHub link, and a mix of all of them.
 - **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`plugin/tests/`](plugin/tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
 - **Tested end to end on Windows.** macOS and Linux pass the automated checks; full end-to-end runs there are still to come.

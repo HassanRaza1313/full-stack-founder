@@ -22,6 +22,7 @@
   - The two first-run evals match today's front door and verdict lights.
   - The brief no longer reads old "/40" scorecards as the score.
 - **New smoke cases:** a full build (product setup, spec, design, build, verify) and "keep it".
+- **README: measured facts only.** Re-measured, the plugin adds about 1,500 tokens to a session (0.7.1: about 1,400). The old "about 700" came from an earlier build. Check and Prove times now match the test runs (5 to 10 minutes; about 20 minutes plus your conversations), and free demo hosting is described with its limits.
 
 ## 0.7.1 · 2026-11-27
 
