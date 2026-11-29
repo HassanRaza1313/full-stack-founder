@@ -1,0 +1,121 @@
+// The deterministic parts of orchestration: the scripts that replace chat turns, and the hooks that run without one.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
+
+const hook = (name, input, env) => spawnSync('node', [join(plugin, 'scripts', 'hooks', name)], { input: JSON.stringify(input), encoding: 'utf8', env });
+const product = (s, name, files = {}) => gitRepo(join(s.root, name), { 'product/services.json': '{"commands":{"test":"node --test"}}', 'product/STATE.md': 'stage: spec\nnext: say: design it\ngate: none\n\n## Where I left off\n\n- **Done:** the spec.\n', ...files });
+
+test('issues.mjs: files new findings, turns a duplicate into a comment, in one call', () => {
+  const s = sandbox({ issues: [{ repo: 'tester/shop', number: 7, title: '[P2] Checkout button overlaps on phones', state: 'OPEN', labels: [] }] });
+  const findings = join(s.root, 'findings.json');
+  writeFileSync(findings, JSON.stringify([
+    { title: '[P3] Checkout button overlaps on phones', body: 'Still at 390 px.', labels: ['type:bug'] },
+    { title: '[P1] Orders visible to other users', body: 'RLS missing on orders.\nSecond line.', labels: ['type:bug', 'risk:security'] },
+  ]));
+  const out = json(s.run('issues.mjs', ['file', '--repo', 'tester/shop', '--findings', findings]));
+  assert.equal(out.created.length, 1);
+  assert.equal(out.commented[0].number, 7);
+  const st = s.gh();
+  const made = st.issues.find((i) => i.title.startsWith('[P1]'));
+  assert.deepEqual(made.labels.map((l) => l.name ?? l), ['type:bug', 'risk:security']);
+  assert.match(made.body, /Second line/);
+  assert.equal(st.issues.find((i) => i.number === 7).comments.length, 1);
+});
+
+test('state.mjs: sets STATE.md lines, adds new ones, commits only the named files', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop', { 'audits/qa.md': 'old' });
+  writeFileSync(join(repo, 'audits', 'qa.md'), 'new summary');
+  writeFileSync(join(repo, 'unrelated.txt'), 'leave me');
+  const env = { ...s.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+  const r = spawnSync('node', [join(plugin, 'scripts', 'state.mjs'), 'set', 'stage=building', 'next=say: verify it', 'deploy-ready=no', '--dir', repo, '--commit', 'Build spec 2', '--add', 'audits/qa.md'], { env, encoding: 'utf8' });
+  const out = json(r);
+  assert.ok(out.commit, r.stderr);
+  const state = readFileSync(join(repo, 'product', 'STATE.md'), 'utf8');
+  assert.match(state, /^stage: building$/m);
+  assert.match(state, /^next: say: verify it$/m);
+  assert.match(state, /^deploy-ready: no\n\n## Where I left off/m, 'new keys join the header, before the first blank line');
+  const files = spawnSync('git', ['-C', repo, 'show', '--name-only', '--format=', 'HEAD'], { encoding: 'utf8' }).stdout;
+  assert.match(files, /product\/STATE\.md/);
+  assert.match(files, /audits\/qa\.md/);
+  assert.doesNotMatch(files, /unrelated/);
+});
+
+test('context-pack.mjs: commands, layout and each touched file\'s exports, on one page', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop', {
+    'src/plan.ts': 'export function planWeek() {}\nexport const MAX = 3;\nexport type Shift = string;\nfunction hidden() {}\n',
+    'api/app.py': 'def handler():\n    pass\nclass Order:\n    pass\n',
+  });
+  const out = json(s.run('context-pack.mjs', ['--dir', repo, '--files', 'src/plan.ts,api/app.py,src/new.ts']));
+  const md = readFileSync(join(repo, out.out), 'utf8');
+  assert.match(md, /test: `node --test`/);
+  assert.match(md, /`src\/plan\.ts` \(5 lines\): planWeek, MAX, Shift/);
+  assert.doesNotMatch(md, /hidden/);
+  assert.match(md, /`api\/app\.py` \(5 lines\): handler, Order/);
+  assert.match(md, /`src\/new\.ts` \(new file\)/);
+  assert.ok(md.split('\n').length < 100);
+});
+
+test('names.mjs and shots.mjs: say how to use them when called without what they need', () => {
+  const s = sandbox();
+  assert.equal(s.run('names.mjs', []).status, 1);
+  const shots = s.run('shots.mjs', []);
+  assert.equal(shots.status, 1);
+  assert.match(shots.stderr, /Usage: shots\.mjs --url/);
+});
+
+test('session-state hook: hands a product session its stage and next step; silent elsewhere', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop');
+  const r = hook('session-state.mjs', { cwd: repo }, s.env);
+  const ctx = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+  assert.match(ctx, /stage: spec/);
+  assert.match(ctx, /next: say: design it/);
+  assert.match(ctx, /\*\*Done:\*\* the spec/);
+  const plain = gitRepo(join(s.root, 'notes'), { 'a.md': 'x' });
+  assert.equal(hook('session-state.mjs', { cwd: plain }, s.env).stdout, '');
+});
+
+test('after-edit hook: stops garbled text as soon as it is written, only in product repos', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop', { 'src/ok.ts': 'export const a = "–";\n' });
+  const garbled = join(repo, 'src', 'bad.ts');
+  writeFileSync(garbled, 'export const label = "Early â€“ late";\n');
+  const bad = hook('after-edit.mjs', { tool_input: { file_path: garbled } }, s.env);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /Garbled characters in src[\\/]bad\.ts/);
+  assert.equal(hook('after-edit.mjs', { tool_input: { file_path: join(repo, 'src', 'ok.ts') } }, s.env).status, 0);
+  const plain = gitRepo(join(s.root, 'notes'), { 'b.md': 'â€“ fine here, not a product' });
+  assert.equal(hook('after-edit.mjs', { tool_input: { file_path: join(plain, 'b.md') } }, s.env).status, 0);
+});
+
+test('read-guard hook: refuses installed code, big raw logs and huge files; allows the rest', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop', { 'src/app.ts': 'export {}\n' });
+  mkdirSync(join(repo, 'node_modules', 'x'), { recursive: true });
+  writeFileSync(join(repo, 'node_modules', 'x', 'index.js'), 'module.exports = 1');
+  mkdirSync(join(repo, '.artifacts', 'verify'), { recursive: true });
+  writeFileSync(join(repo, '.artifacts', 'verify', 'semgrep.json'), 'x'.repeat(150_000));
+  const deny = (f, extra = {}) => { const r = hook('read-guard.mjs', { tool_input: { file_path: f, ...extra } }, s.env); return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : 'allow'; };
+  assert.equal(deny(join(repo, 'node_modules', 'x', 'index.js')), 'deny');
+  assert.equal(deny(join(repo, '.artifacts', 'verify', 'semgrep.json')), 'deny');
+  assert.equal(deny(join(repo, '.artifacts', 'verify', 'semgrep.json'), { offset: 1, limit: 50 }), 'allow', 'a partial read is already lean');
+  assert.equal(deny(join(repo, 'src', 'app.ts')), 'allow');
+});
+
+test('agent-log hook: records each agent\'s turns, tokens and model from its own log', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop');
+  const log = join(s.root, 'agent.jsonl');
+  const turn = (id, cr) => JSON.stringify({ type: 'assistant', message: { id, model: 'claude-opus-5-5', usage: { input_tokens: 10, cache_read_input_tokens: cr, cache_creation_input_tokens: 0, output_tokens: 5 } } });
+  writeFileSync(log, [turn('a', 1000), turn('a', 1000), turn('b', 3000)].join('\n'));
+  hook('agent-log.mjs', { cwd: repo, agent_transcript_path: log, agent_type: 'founder:architect', agent_id: 'x1' }, s.env);
+  const line = JSON.parse(readFileSync(join(repo, '.artifacts', 'agent-usage.jsonl'), 'utf8').trim());
+  assert.deepEqual([line.agent, line.calls, line.tokens, line.maxTurn, line.model], ['founder:architect', 2, 4030, 3010, 'claude-opus-5-5']);
+  assert.ok(existsSync(join(repo, '.artifacts')));
+});

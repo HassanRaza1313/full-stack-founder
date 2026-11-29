@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 · not released yet
+
+- **Orchestration without waste** (from a token audit of the full build: 99% of its 14.9M tokens were re-reading context, 1% new output). Every decision stays on Opus; the savings come from shorter, fresher contexts and fewer turns:
+  - **The chat is a thin orchestrator:** it holds decisions and short reports; agents and scripts do the reading and the chores.
+  - **Read, decide, write, stop:** an agent that reads a lot ends once its result is written, and the next starts from that file.
+  - **Design contract first:** an Opus agent reads the design references once, shows the directions, writes the contract into `DESIGN.md` (at most two pages) and stops. Sonnet builds the screens from it without opening the references. An Opus critic judges screenshots against the contract and writes a fix list.
+  - **Skeleton first:** an Opus agent writes the product's core (data model, types, API signatures, domain rules) and every other ticket's tests, plus a one-page packet per ticket. Decided tickets go to Sonnet, whose job is to make those tests pass unchanged; anything undecided stays with Opus. An Opus review reads the diff, not the agents' histories.
+  - **Build in four chats** (set up and spec, design, build, verify), so no chat carries the others' history.
+  - **Size limits** for contracts, packets and reports (`references/stages.md`), and turn budgets for each agent.
+- **Scripts for the mechanics**, each one call that returns a few lines: `verify.mjs` (every check), `issues.mjs` (files findings, turning duplicates into comments), `state.mjs` (STATE.md, index and commit of named files), `names.mjs` (domain availability), `context-pack.mjs` (a one-page repo brief for ticket agents), `shots.mjs` (every screenshot at every size).
+- **Hooks that save turns:** the product's stage and next step at session start; formatting and the garbled-text check after every edit; refusing reads of installed code, raw logs and huge files; and each agent's turns, tokens and model logged to `.artifacts/agent-usage.jsonl`.
+- **Not yet measured:** a build with all of this. The next smoke run compares it with the 14.9M baseline.
+
 ## 0.9.0 · 2026-11-29
 
 - **Architecture fitted to the product.** Before setup, a new step asks how involved you want to be ("pick the best setup for me" or "show me the choices"), then up to six plain questions (how many people at once, anything live, what it handles, where it is used, anything sensitive, a monthly limit), where "not sure" takes the safe default. It recommends one setup, or compares two or three, each with a free test version and the expected production cost, and saves `04-product/architecture.md`. `references/architecture.md` maps each need to proven parts, from Postgres to WebSocket services, event streams, vector search and Python services.

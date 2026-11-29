@@ -11,8 +11,8 @@ user-invocable: false
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. Usually offered by `/founder:prove` when the founder says "build it".
 
 0. **How it's built first:** no `04-product/architecture.md` in the idea folder yet → follow `${CLAUDE_PLUGIN_ROOT}/skills/architecture/SKILL.md`, then come back. Its `stack:` line decides what the script makes: the studio's web template, or (`custom`) only the studio's files, ready for the chosen stack.
-1. **Confirm:** the name. If there's no `03-brand/naming.md` yet, write it first as `skills/brand/SKILL.md` does for the name: 5 names, best first, each with `.com`/`.app` availability by RDAP, clashes with competitors and app-store listings, and a trademark search link, then a pick. Suggest the pick. Preview what happens: a private repo `<owner>/<name>` is created, the research moves in, and the media folder is renamed.
-2. **Script** (several minutes; run it in the background):
+1. **Confirm:** the name. If there's no `03-brand/naming.md` yet, write it first as `skills/brand/SKILL.md` does for the name: 5 names, best first, each with `.com`/`.app` availability (`node "${CLAUDE_PLUGIN_ROOT}/scripts/names.mjs" "<name>" … --tlds com,app`, one call for all five), clashes with competitors and app-store listings, and a trademark search link, then a pick. Suggest the pick. Preview what happens: a private repo `<owner>/<name>` is created, the research moves in, and the media folder is renamed.
+2. **Script** (several minutes). Run it in the background and wait for it once, with one command that returns when it exits; never check on it repeatedly. It does every setup chore itself (scaffold, install, repo, labels, the move, the first commit): never redo a step of it by hand. If it fails, report the step and stop:
    ```
    node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-product.mjs" --slug <slug> --name "<Product Name>"
    ```

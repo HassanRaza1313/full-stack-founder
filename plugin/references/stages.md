@@ -14,11 +14,13 @@ What each stage reads and writes. A stage only relies on the files listed here, 
 | **Set up the product** | the idea folder, `architecture.md` | the private repo (the template, or the studio files plus the chosen stack); the research moved to `product/`; `product/services.json` | the repo exists |
 | **Spec** | the brief, Prove's first version, `architecture.md`, `docs/engineering.md` | a spec issue labelled `approved`, tickets with `complexity:*` and `risk:*`; ADR-0008 | the spec is approved |
 | **Design** | the spec, the brief's brand | **`DESIGN.md`** and the tokens first, then components, then pages | a direction is picked |
-| **Build** | the approved spec, `DESIGN.md`, `docs/engineering.md` | one pull request; new tables in `supabase/tests/access.test.sql` | the founder merges it |
+| **Build** | the approved spec, `DESIGN.md`, `docs/engineering.md` | the context pack, the skeleton (data, types, API signatures, domain rules, every ticket's tests), one packet per ticket; one pull request; new tables in `supabase/tests/access.test.sql` | the founder merges it |
 | **Verify** | the code, `services.json` | **`audits/qa-<date>.md`**, **`audits/security-<date>.md`**, issues per finding; raw output in `.artifacts/` (not committed) | 0 serious problems (P1) |
 | **Brand** | the brief, verdict, strategy, competitors' research | the picked items: `.agents/product-marketing.md`, `03-brand/naming.md`, `brand/colours.md`, `brand/type.md`, `brand/guidelines.md`, logo files in `paths.public` and the media folder's `Brand/` | the founder picks each item |
 | **Positioning** (market) | the brief, verdict, research, changelog | `.agents/product-marketing.md` | — |
 | **Showcase** | verify's summaries, positioning | the case study in the site repo, `showcase/posts.md`, media in the media folder | the founder posts |
+
+**Size limits:** a contract is read by every step after it, so it stays short: `DESIGN.md`'s contract at most two pages; a ticket packet (`.artifacts/build/tickets/<n>.md`: what to do, the files, the interfaces to use, its tests, its part of `DESIGN.md`) one page; the context pack (`context-pack.mjs`) about 100 lines; an agent's report at most 10 lines (15 for `architect`).
 
 **Rules:**
 - A stage never reads another stage's raw files when the contract file has what it needs. `verdict.md`'s header is the machine-readable result: `stage`, `light`, `score`, `call`, `date`.

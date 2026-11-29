@@ -21,12 +21,11 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` and the "Design" section of
 3. **Pages:** assembled from those components.
 4. **Polish:** hover, focus and pressed states, motion (with a reduced-motion fallback), empty and error states, and a check at 390 px wide.
 
-**Who does it:** Opus decides how it looks and judges the result; Sonnet builds what was decided. One agent per part, each in a fresh context so none re-reads the others' history:
-- **A: direction and tokens** (`architect`, Opus): Impeccable's `shape`, the options for the founder to pick from, then the tokens in `DESIGN.md` and the theme.
-- **B: components and pages** (`builder`, Sonnet): built from the tokens and the picked direction only.
-- **C: polish** (`architect`, Opus, then `builder`): the architect runs `critique` and `audit` on the screenshots and writes a short fix list; the builder applies it.
-- Each gets the spec, `DESIGN.md` and the files to change, and reads only the Impeccable files its part needs (its `SKILL.md` and the one reference that command names), never the whole reference folder.
-- **About 25 actions each** (15 for the critique). Screenshots are saved to `.artifacts/` and at most two are looked at per agent; the rest are listed by path. Each replies in at most 10 lines.
+**Who does it:** Opus decides how it looks and judges the result; Sonnet builds what was decided. **The design contract is the only hand-over:** whoever reads Impeccable's references does it once, writes the decisions into `DESIGN.md`, and stops; nobody after reads the references again. One agent per part, each in a fresh context:
+- **A: the contract** (`architect`, Opus): reads the spec, the brand picks and Impeccable's `SKILL.md` with the one reference `shape` names, in one turn; shows the founder the directions to pick from (rendered previews, not descriptions); then writes the contract into `DESIGN.md` and the theme, and stops. The contract, at most two pages: the tokens; the components with their states; for each screen, its layout, its components and its empty, error, loading and 390 px states.
+- **B: components and pages** (`builder`, Sonnet): built from `DESIGN.md` and the context pack only. It doesn't open Impeccable.
+- **C: polish** (`architect`, Opus, then `builder`): `node "${CLAUDE_PLUGIN_ROOT}/scripts/shots.mjs" --url <commands.url> --routes <the spec's screens>` takes every screenshot in one call; the architect looks at the ones it needs, against `DESIGN.md`, with Impeccable's `critique` and `audit`, writes a fix list of at most 15 items, and stops. A builder applies it.
+- **Budgets:** about 25 turns for A and B, 15 for the critique. Each replies in at most 10 lines.
 - Why split: in a measured run, one Opus agent doing all four parts grew to 146k tokens a turn and used 5.5M, more than the build itself. Split, Opus still makes every design decision, without re-reading the building of it.
 
 Then apply the studio rules:

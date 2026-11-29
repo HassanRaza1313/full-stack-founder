@@ -35,7 +35,7 @@ For each, show **3 options (5 for names), best first**, each in one or two lines
 | Item | Ranked by | Done by | Saved |
 |---|---|---|---|
 | Positioning | fit with the evidence from Check and Prove, difference from competitors | `architect`, with the `product-marketing` skill | `.agents/product-marketing.md` |
-| Name | says what it does; `.com` and `.app` free (RDAP); no clash with a competitor or an app-store listing; a trademark search link for each | `builder`, with startup-design's naming part | `discovery/03-brand/naming.md` |
+| Name | says what it does; `.com` and `.app` free (`scripts/names.mjs`, one call for all five); no clash with a competitor or an app-store listing; a trademark search link for each | `builder`, with startup-design's naming part | `discovery/03-brand/naming.md` |
 | Voice | fit with who it's for; examples of each in a real sentence | `builder` | `.agents/product-marketing.md` |
 | Colours | stands apart from the competitors' colours; text passes WCAG 2.2 AA contrast; fits the voice | `builder`, with Impeccable's colour guidance | `brand/colours.md`, then the tokens (design) |
 | Type | readable at small sizes; free licence (Google Fonts or similar); fits the voice | `builder` | `brand/type.md`, then the tokens |

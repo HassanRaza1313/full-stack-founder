@@ -37,7 +37,15 @@
 
 **Gate: setup just in time.** A skill's `Gate: <stage> [--product .]` line means: run `node "<plugin>/scripts/doctor.mjs" --stage <stage> [--product .] --quiet`. If something's missing, don't send them away: say in one line why it's needed now and how long it takes ("To save this privately, I need you signed in to GitHub. About a minute."), follow `skills/setup/SKILL.md` for just that stage's missing items, then carry on where you were. Never set up more than the next step needs.
 
-**Context economy:**
+**Context economy.** Every turn re-reads everything before it, so tokens grow with each context's length times its number of turns. In a measured build, 1% of tokens were new output and 99% were re-reading. Aim for no context that holds anything its step doesn't need:
+- **The chat is a thin orchestrator.** It holds the founder's decisions and agents' short reports, nothing else. It doesn't read big files, run chores or poll; agents and scripts do.
+- **Read, decide, write, stop.** An agent that reads a lot (references, research, the codebase) ends as soon as it has written its result. The next agent starts from that file, never from the reading.
+- **Contracts, not history.** Stages hand over through files with size limits (`stages.md`): the next step reads the contract, never the raw files behind it.
+- **Several tool calls per turn.** Read every file a step needs in one turn, run independent commands together. Each turn re-reads the whole context once.
+- **Scripts for mechanics.** Anything with one right answer is a script that returns a few lines: `verify.mjs` (all checks), `issues.mjs` (filing findings), `state.mjs` (STATE.md, index, commit), `names.mjs` (domains), `context-pack.mjs` (the repo brief), `shots.mjs` (screenshots). Scripts report facts; the model decides only when one reports something unexpected.
+- **No waiting turns.** A long command runs in the background and is waited on once, with one command that returns when it finishes. Never check on it repeatedly, never schedule wake-ups to check.
+- **Turn budgets.** Each agent is given one (`agents/*.md`); when it's spent, it writes what's done and what's left, and stops.
+- The plugin's hooks do the rest without a turn: the product's state at session start, formatting and the garbled-text check after every edit, refusing reads of generated files and raw logs, and logging each agent's tokens to `.artifacts/agent-usage.jsonl`.
 - Read the target's `INDEX.md` and files' headers before opening files.
 - Read only the sections a step needs, when that step starts, not every step's files up front: whatever is read early is re-read on every later turn.
 - Run the plugin's scripts; don't read their source. The usage line at the top, or the error, says what to pass.
