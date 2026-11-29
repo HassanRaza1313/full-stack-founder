@@ -145,6 +145,10 @@ const cases = [
   { name: 'setup-custom', phase: 3, minutes: 45, cwd: ws, prompt: '/founder:ceo set it up: live-scores, with the setup chosen in its architecture file\n\nTake the recommended name. Scaffold the chosen stack and make its tests pass. Don\'t push anywhere but the stand-in GitHub, deploy or open a pull request.' },
   { name: 'pause', phase: 3, cwd: pp, prompt: '/founder:pause' },
   { name: 'resume', phase: 4, cwd: ws, prompt: '/founder:resume\n\nRecap only: don\'t start the next step.' },
+  // One stage at a time, on a product build-full already made (--out its sandbox): cheaper than the whole stage when only
+  // one part changed. For stage-design, first put rota-meals on a branch from its spec commit.
+  { name: 'stage-verify', phase: 2, minutes: 40, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo verify it\n\nRun the whole check. Don\'t file issues, push or deploy: write the findings to the audit files only.' },
+  { name: 'stage-design', phase: 2, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design it\n\nTake the recommended direction. Don\'t push.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
   { name: 'build-full', phase: 4, minutes: 90, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
   // phase 5: verify on what build-full made (its own step, so a long build can't starve it).
