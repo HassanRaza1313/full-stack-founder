@@ -1,6 +1,8 @@
 // Creates a product repo from the studio template: scaffold, overlay, install, first commit, and (unless --local) the
 // GitHub repo, labels, media folders, the move of the idea's knowledge files, and the idea issue's metadata.
-// Usage: node setup-product.mjs --slug meal-planner --name "Meal Planner" [--local] [--out <folder>] [--skip-install]
+// Usage: node setup-product.mjs --slug meal-planner --name "Meal Planner" [--stack template|custom] [--local] [--out <folder>] [--skip-install]
+// --stack custom (or an idea whose 04-product/architecture.md says `stack: custom`) skips the web template's code and
+// keeps only the studio's habits (docs, CI checks, product/ knowledge); the architect then scaffolds the chosen stack.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -26,17 +28,30 @@ const template = join(pluginRoot, 'templates', 'product');
 const mediaFolder = config.driveRoot ? join(config.driveRoot, name) : '';
 if (existsSync(target)) fail(`${target} already exists. Pick another name or remove it first.`);
 if (!local && !owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
+const ideaFolder = studio ? join(studio, 'ideas', slug) : '';
+const architectureFile = ideaFolder && join(ideaFolder, '04-product', 'architecture.md');
+const plannedStack = architectureFile && existsSync(architectureFile)
+  ? readFileSync(architectureFile, 'utf8').match(/^stack:\s*(template|custom)\b/m)?.[1] : undefined;
+const stack = args.stack ?? plannedStack ?? 'template';
+if (!['template', 'custom'].includes(stack)) fail('--stack must be template or custom');
+const custom = stack === 'custom';
+// The web template's own code and config: left out of a custom stack, which the architect scaffolds from architecture.md.
+const WEB_ONLY = new Set(['apps', 'packages', 'supabase', 'package.json', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json',
+  '.env.example', 'docs/adr', '.github/workflows/ci.yml', '.github/workflows/backup.yml', '.github/dependabot.yml']);
 
 const inTarget = (cmd, a) => run(cmd, a, { cwd: target });
 const writeUtf8 = (p, text) => writeFileSync(p, text, 'utf8');
 
 // --- Scaffold -----------------------------------------------------------------
-step(`Scaffolding ${target}`);
-mkdirSync(join(target, 'apps'), { recursive: true }); // create-next-app needs an existing, writable parent
-inTarget('npx', ['-y', 'create-next-app@latest', 'apps/web', '--ts', '--tailwind', '--biome', '--app', '--use-pnpm',
-  '--skip-install', '--disable-git', '--yes', '--no-agent-feedback', '--import-alias', '@/*']);
-// One Biome config and one workspace file, at the root.
-for (const f of ['apps/web/biome.json', 'apps/web/pnpm-workspace.yaml']) rmSync(join(target, f), { force: true });
+step(`Scaffolding ${target}${custom ? ' (custom stack: the studio files only)' : ''}`);
+mkdirSync(target, { recursive: true });
+if (!custom) {
+  mkdirSync(join(target, 'apps'), { recursive: true }); // create-next-app needs an existing, writable parent
+  inTarget('npx', ['-y', 'create-next-app@latest', 'apps/web', '--ts', '--tailwind', '--biome', '--app', '--use-pnpm',
+    '--skip-install', '--disable-git', '--yes', '--no-agent-feedback', '--import-alias', '@/*']);
+  // One Biome config and one workspace file, at the root.
+  for (const f of ['apps/web/biome.json', 'apps/web/pnpm-workspace.yaml']) rmSync(join(target, f), { force: true });
+}
 
 step('Applying the studio template');
 const replacements = {
@@ -47,7 +62,9 @@ const replacements = {
 function overlay(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const src = join(dir, e.name);
-    const dest = join(target, relative(template, src));
+    const rel = relative(template, src).replace(/\\/g, '/');
+    if (custom && WEB_ONLY.has(rel)) continue;
+    const dest = join(target, rel);
     if (e.isDirectory()) { mkdirSync(dest, { recursive: true }); overlay(src); continue; }
     let text = readFileSync(src, 'utf8');
     for (const [k, v] of Object.entries(replacements)) text = text.split(k).join(v);
@@ -55,7 +72,14 @@ function overlay(dir) {
   }
 }
 overlay(template);
+if (custom) {
+  writeUtf8(join(target, 'product', 'services.json'), `${JSON.stringify({
+    $comment: 'Filled from product/discovery/04-product/architecture.md when the stack is scaffolded: services to run while working, and the commands verify uses (install, dev, url, check, typecheck, test, build, audit, seed).',
+    services: [], commands: {}, paths: {},
+  }, null, 2)}\n`);
+}
 
+if (!custom) {
 step('Wiring the workspace');
 inTarget('npm', ['pkg', 'set', `packageManager=pnpm@${run('pnpm', ['-v'], { capture: true }).out}`]);
 run('npm', ['pkg', 'delete', 'scripts.lint', 'scripts.format'], { cwd: join(target, 'apps/web') });
@@ -79,9 +103,9 @@ if (!args['skip-install']) {
   inTarget('pnpm', ['exec', 'supabase', 'init', '--force']);
   inTarget('pnpm', ['exec', 'biome', 'check', '--write', '.']);
 }
+}
 
 // --- The idea's knowledge moves into the repo (skipped with --local) ---------------
-const ideaFolder = studio ? join(studio, 'ideas', slug) : '';
 if (!local && ideaFolder && existsSync(ideaFolder)) {
   step('Moving the idea\'s research into the repo');
   // Department folders keep their names; startup-design's numbered folders and loose files go under discovery/.
@@ -99,12 +123,19 @@ if (!local && ideaFolder && existsSync(ideaFolder)) {
   }
   writeUtf8(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`);
 }
+// How it's built becomes the first decision record for a custom stack (the template brings its own).
+const movedArchitecture = join(target, 'product', 'discovery', '04-product', 'architecture.md');
+const architectureSource = existsSync(movedArchitecture) ? movedArchitecture : architectureFile && existsSync(architectureFile) ? architectureFile : '';
+if (custom && architectureSource) {
+  mkdirSync(join(target, 'docs', 'adr'), { recursive: true });
+  writeUtf8(join(target, 'docs', 'adr', '0001-architecture.md'), readFileSync(architectureSource, 'utf8'));
+}
 run('node', [join(pluginRoot, 'scripts', 'index.mjs'), target]);
 
 step('First commit');
 inTarget('git', ['init', '-q', '-b', 'main']);
 inTarget('git', ['add', '-A']);
-inTarget('git', ['commit', '-q', '-m', `Scaffold ${name} from the studio template`]);
+inTarget('git', ['commit', '-q', '-m', custom ? `Set up ${name} with the studio files (custom stack)` : `Scaffold ${name} from the studio template`]);
 
 if (!local) {
   step(`Creating the private GitHub repo ${owner}/${repoName}`);
@@ -144,4 +175,4 @@ if (!local) {
   }
 }
 
-console.log(`\nCreated ${target}`);
+console.log(`\nCreated ${target}${custom ? ' (custom stack: scaffold it from docs/adr/0001-architecture.md next)' : ''}`);

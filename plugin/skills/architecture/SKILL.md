@@ -1,0 +1,55 @@
+---
+name: architecture
+description: Choose how a product is built (its technical setup) from what it must do, in plain words. Asks how involved the founder wants to be, then a few simple questions where "not sure" is a fine answer, then recommends one setup or compares two or three, each with a free test version and what production would need and cost. Runs before the product is set up, or on "change the technical setup".
+argument-hint: "[idea or product]"
+disable-model-invocation: true
+user-invocable: false
+---
+
+# /founder:architecture
+
+Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly**). Gate: `ideas` (it only writes files). `F` is the idea's folder, or the product's knowledge folder (`where.mjs`). The patterns: `${CLAUDE_PLUGIN_ROOT}/references/architecture.md`.
+
+**Open** in up to three lines: "Before I set up <name>, I'll choose how it's built: what it runs on, where its data lives and how it grows. A few quick questions; 'not sure' is a fine answer. About 5 minutes."
+
+1. **Read first:** the brief, Prove's first version (`04-product/`), the verdict's conditions, and for existing code `00-intake/plan-vs-code.md` and the code's own setup. Whatever they already answer is not asked again.
+2. **How involved?** One question, with the default for their detail level (`workspace.mjs show`):
+   - "**Pick the best setup for me**" (default for `plain`): ask at most the first three questions below; the rest is inferred from the brief, and each inference is said in one line.
+   - "**Show me the choices**" (default for `technical`): every question that isn't answered yet, then two or three setups side by side.
+3. **Questions,** one at a time, each with plain options and a suggested answer. "Not sure" always works: it takes the safe default and says which.
+   1. **How many people at once,** at launch and in a year? (a handful · hundreds · thousands · far more)
+   2. **Does anything happen live while people watch?** (no · live updates like chat or prices · live audio or video · games or many users editing together)
+   3. **What does it mainly handle?** (accounts and records · files and photos · video or audio · searching through documents, or AI · large streams of events or data)
+   4. **Where is it used?** (web · phones · both · needs to work offline)
+   5. **Anything sensitive?** (no · payments · health · children · money or regulated finance · personal data in a specific country)
+   6. **A monthly limit for running it** once it's live? (free while testing · under $50 · under $500 · whatever it takes)
+4. **Design** (one `architect`, which reads the answers, the files from step 1 and `references/architecture.md`, and checks current prices on the providers' own pages): the setup, each part linked to the need that requires it. Nothing is added "for later" without a need; nothing a need requires is left out to keep it simple. Where the studio's default (`stack: template`: Next.js, Supabase, Cloudflare) meets every need, it's the pick.
+5. **Show the recommendation,** in plain words, on one screen:
+   - **Recommended: <a plain name, e.g. "Web app with live updates">**, in one sentence, and two or three lines on why it fits their answers.
+   - **To test it now (free):** what runs, and where (this computer, or free hosting).
+   - **For real customers:** what to buy, with an estimated monthly cost at their numbers, and what changes from the test version. The code is kept; the production parts are swapped in when they're ready.
+   - **Choices** (if they asked to see them): a small table of two or three setups: good for, the trade-off, test cost, production cost, how hard it is to change later. Then "Pick: …".
+   - Technical names appear once, in brackets, after the plain words: "a message queue (Kafka)".
+   Their reply: "**yes**", a pick, or a change ("we'll need offline"), which reruns only step 4.
+6. **Save** `F/04-product/architecture.md`:
+   ```markdown
+   ---
+   topic: architecture
+   stack: template            # template | custom
+   decided: 2026-11-29
+   test: Docker on this computer, Cloudflare Workers free plan
+   production: about $60 a month at 1,000 users (prices checked 2026-11-29)
+   ---
+   # How <name> is built
+   The decision and why, in plain words (the screen above).
+   ## The parts
+   One row per part: what it does, the need it serves, test version, production version.
+   ## Diagram
+   A mermaid diagram of the parts and how data moves.
+   ## Scaffold        (custom only)
+   The official starter commands for each part, in order, and the `services.json` commands (dev, test, build, check).
+   ## Growing it
+   What to change at 10× and 100× the numbers above, and the signs that it's time.
+   ```
+7. **Existing code:** compare what's there with the needs. Recommend keep, extend (add the missing parts) or move (with the steps and the risk). Never rewrite working code without a yes.
+8. **Close:** "Saved how <name> is built. Next: say **set it up**" (product setup, which uses this file), or for an existing product, "**spec it**".

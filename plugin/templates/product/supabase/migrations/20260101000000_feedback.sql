@@ -1,16 +1,19 @@
--- Feedback sent from inside the app (the help page form, or a button in the app shell).
+-- Feedback sent from inside the app (the form at the bottom of the help page).
 -- Row-level security is on with no policies: only the server (service role) writes or reads it, through
--- apps/web/app/api/feedback, which validates and rate-limits first. /founder:listen and /founder:support read it.
+-- apps/web/app/api/feedback, which validates and rate-limits first.
+-- Read it with: node "<plugin>/scripts/feedback.mjs" list   (listen and support do this, or use the supabase MCP server)
 create table public.feedback (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
-  kind text not null check (kind in ('bug', 'idea', 'question', 'other')),
   message text not null check (char_length(message) between 3 and 4000),
-  email text check (email is null or char_length(email) <= 320),
-  page text check (page is null or char_length(page) <= 500),
+  email text check (email is null or char_length(email) <= 320),          -- only if the user wants a reply
+  page text check (page is null or char_length(page) <= 500),             -- where they were
   user_agent text check (user_agent is null or char_length(user_agent) <= 500),
-  status text not null default 'new' check (status in ('new', 'triaged', 'filed', 'closed')),
-  issue_url text
+  -- Set by triage, never by the user:
+  kind text not null default 'unsorted' check (kind in ('unsorted', 'bug', 'idea', 'question', 'other')),
+  status text not null default 'new' check (status in ('new', 'filed', 'answered', 'closed')),
+  issue_url text,                                                         -- the GitHub issue it became
+  triaged_at timestamptz
 );
 
 alter table public.feedback enable row level security;

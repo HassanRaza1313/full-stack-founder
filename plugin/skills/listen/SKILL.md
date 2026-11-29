@@ -19,7 +19,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 | "I need this" replies, demo or call requests, pre-orders | **Customer** | `Note (you):` comments, `sales/pipeline/` |
 | Views and form submissions by UTM | Both | PostHog `studio` |
 | Post results, recruiter messages | Portfolio | `Content log` |
-| In-app feedback (bugs, ideas, questions) since the last run | **Customer** | the product's `feedback` table (`status = 'new'`), read through the `supabase` MCP server |
+| In-app feedback (bugs, ideas, questions) since the last run | **Customer** | `node "${CLAUDE_PLUGIN_ROOT}/scripts/feedback.mjs" list --dir .` in the product repo (production: `--env <file>`), or the `supabase` MCP server |
 | Issues opened by people outside the studio (public repos) | **Customer** | `gh issue list --repo <repo> --state open --json number,title,body,author,labels,createdAt`, keeping those whose author isn't the owner and that have no `type:` label yet |
 | Stars | Portfolio | `gh` |
 | Demo up, or paused | Health | fetch `demo_url` |
@@ -32,7 +32,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 - Requests:
   - a request matching an existing idea becomes an evidence comment, and its `evidence:` count goes up
   - new requests become draft `type:idea` issues (`source:feedback`); the user picks which to create
-- In-app feedback and outside issues: each is sorted into bug, idea or question. Bugs become draft `type:bug` issues; an outside issue is labelled in place rather than copied, with a short thanks drafted for the user to post. Once filed, a feedback row gets `status = 'filed'` and its `issue_url` (after the user's yes). Feedback text is quoted without the sender's email.
+- In-app feedback and outside issues: each is sorted into bug, idea or question. Bugs become draft `type:bug` issues; an outside issue is labelled in place rather than copied, with a short thanks drafted for the user to post. Once filed (after the user's yes): `feedback.mjs mark <id> --status filed --kind <bug|idea|question> --issue <url>`; answered questions get `--status answered`. Feedback is quoted without the sender's email.
 - Proposed `LEARNINGS.md` lines, added only once the user approves.
 
 **Write:**

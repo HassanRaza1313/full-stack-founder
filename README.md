@@ -22,9 +22,11 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
 
 - **One command for the whole company.** Research, product, design, engineering, marketing, sales, support and legal, each handled by an established specialist skill.
 - **An independent assessment before you invest.** The case for and the case against are written separately, followed by a 🟢 🟡 🔴 verdict with sources. The decision remains yours.
+- **An architecture fitted to the product.** A few plain questions ("not sure" is acceptable), then a recommended setup, or two or three to compare, from a simple web app to real-time, streaming or AI systems. Each comes with a free test version and the expected cost for real customers.
 - **Engineering to professional standards.** A written spec, test-first development, one reviewed change at a time, and security, performance and real-browser checks before release.
 - **Material to show.** A case study, a live demo (on free hosting where it fits the free limits), launch posts and a video.
 - **A route to customers.** The people who have the problem, draft messages to them, and weekly signals on what is working.
+- **Feedback from users, in one place.** Every product has a quiet feedback form; messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your approval.
 - **A complete record.** Research, prices, verdicts and decisions are saved with their sources.
 
 ## Who it is for
@@ -56,13 +58,13 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
    - It reads the material first, then asks only about your intentions, not about markets or figures.
    - "Not sure" is an acceptable answer; the research fills the gap.
 2. **Check: is it worth a closer look?** (5 to 10 minutes in testing)
-   - Market, regulation and competitors are researched and summarised on one screen: strengths, risks and stronger variants.
+   - Market, regulation and competitors are researched and summarised on one screen: strengths, risks and, where the research finds one, a stronger version of the idea with its selling point and its own verdict.
    - For existing code, it also shows where the plan and the code disagree.
 3. **Prove: will people pay?** (about 20 minutes of work, plus your own customer conversations)
    - Customers, channels to reach them, the first version and the economics.
-   - You speak with 3 to 5 real people; a board of three advisers then votes.
-4. **Build:** a name and a private repository, then the spec, design options, a tested build and a final check in a real browser.
-5. **Launch and grow:** a case study, demo, posts, outreach and weekly listening. You approve and send everything.
+   - You speak with 3 to 5 real people, each asked for a free commitment (the waitlist at the stated price, a pilot date or a letter of intent); a board of three advisers then votes, choosing between your version and the stronger one when both were tested.
+4. **Build:** the architecture, a name (five options, best first) and a private repository, then the spec, design options, a tested build and a final check in a real browser, including a load test against your stated scale.
+5. **Launch and grow:** a brand and launch checklist, already ticked for how the product sells (positioning, colours, type, logo, brand guide, social images and launch pieces, each with three ranked options), then a case study, demo, posts, outreach and weekly listening. You approve and send everything.
 
 **The verdict is advice, not a gate.** You may say "build it anyway" at any point; it is recorded as your decision.
 

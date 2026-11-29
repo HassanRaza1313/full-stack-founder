@@ -27,7 +27,7 @@ fresh_until: 2027-02-24
 
 **What we filled in** (only if the brief left points open): one line each, "You weren't sure who it's for: the research points to …".
 
-**Better versions** (Check only): up to 3, one line each, then "Pick: …".
+**A stronger version** (Check only): from `01-discovery/version-2.md`. One line on what changes, both lights side by side ("Yours: 🟡 · Version 2: 🟢"), its selling point and how it differs, one line each, and "untested until Prove". If there isn't one: "Yours is the strongest version we found."
 
 **Next:** one plain sentence, then the words to say back ("say: prove pitch market").
 
@@ -43,4 +43,4 @@ One line per scored dimension, and links to the research.
 - **No codes or shorthand:** no `E§4`, `CA§2`, `WTP`, `TAM`, `v0`, `[assumption]` tags, dimension numbers or severity labels. Link the file instead. A guess is said as a guess: "we're guessing here".
 - **Both sides, weighed.** Promising and risky come from the case for and the case against, written separately. The call weighs them; it isn't an average.
 - **Advice, not a gate.** Next always offers "build it anyway" unless the light is green: it's the founder's call.
-- **Same file, both stages.** Prove rewrites it, keeps the Check light in one line ("Check: 🟡 · Prove: 🟢 7/10"), and drops "Better versions".
+- **Same file, both stages.** Prove rewrites it, keeps the Check light in one line ("Check: 🟡 · Prove: 🟢 7/10"), and replaces "A stronger version" with the board's pick when both were tested: "Yours: 6/10 · Version 2: 8/10 · The board: build version 2". The founder decides.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 · not released yet
+
+- **Architecture fitted to the product.** Before setup, a new step asks how involved you want to be ("pick the best setup for me" or "show me the choices"), then up to six plain questions (how many people at once, anything live, what it handles, where it is used, anything sensitive, a monthly limit), where "not sure" takes the safe default. It recommends one setup, or compares two or three, each with a free test version and the expected production cost, and saves `04-product/architecture.md`. `references/architecture.md` maps each need to proven parts, from Postgres to WebSocket services, event streams, vector search and Python services.
+- **Any stack.** Product setup reads the architecture: the studio's web template when it fits, or (`--stack custom`) only the studio's files (docs, the secret check, knowledge folder), with the chosen stack scaffolded from its official starters and its own CI and commands.
+- **Load tests.** When the architecture sets a scale or speed, verify load-tests a local production build against it (autocannon, no install).
+- **A stronger version of the idea.** Check writes `version-2.md`: your idea changed only where the case against hurts most, kept only with a clear selling point and difference, each with its own light. Prove tests both in the same run and the same conversations; the board chooses between them; you decide.
+- **A free commitment test.** Each customer conversation ends with an ask that costs nothing: the waitlist at the stated price, a pilot date, or a letter of intent. The scorecard counts commitments above praise.
+- **The brand and launch checklist.** After the first version, one screen of everything marketing can make, already ticked for how the product sells. Each picked item comes as three ranked options (five for names) with a recommended pick, in order: positioning, name, voice, colours, type, logo (drawn as SVG, or prompts for an image tool), a one-page brand guide, social images, then the launch pieces.
+- **In-app feedback.** New products get a quiet "Feedback" link in the footer and one box at the bottom of the help page. Messages are rate-limited, stored in a server-only table with the page, time and status, and read with `feedback.mjs`. Listen and support sort them, and issues outside people open on GitHub, into bugs, ideas and questions for your yes.
+- **Semgrep installs after Python** in the build setup, and verify installs it instead of skipping it.
+
 ## 0.8.0 · 2026-11-29
 
 - **A shorter menu.** The `/` menu lists seven commands: ceo, check, prove, build, ask, pause and resume. Every other step is one sentence to `/founder:ceo` ("verify it", "write the marketing plan", "set everything up"), and every step closes with the words to say next rather than a command to type.

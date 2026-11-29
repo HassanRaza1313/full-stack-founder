@@ -149,8 +149,8 @@ check my idea: <your idea, in a sentence or two>
 - **Then a few questions about what you want,** never about the market: up to 3 for an idea, up to 6 with goals, and only the gaps if you brought files. "Not sure" is a fine answer: the research fills it in, and the verdict says what it found.
 - **You confirm "your idea, as it stands"** before anything judges it.
 - **It researches** the market, the rules and the competitors.
-- **You get** one screen: 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then what's promising, what's risky, what would change the verdict, and up to three better versions.
-- **You decide:** prove it, prove a better version, build it anyway, or park it. The verdict is advice: building anyway is your call, and it's recorded.
+- **You get** one screen: 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then what's promising, what's risky, what would change the verdict, and a stronger version of your idea if the research finds one: what changes, its selling point, and its own light beside yours.
+- **You decide:** prove it (your idea and the stronger version are tested together), build it anyway, or park it. The verdict is advice: building anyway is your call, and it's recorded.
 
 ### Step 2: Prove it (a few hours, plus your conversations)
 
@@ -161,9 +161,9 @@ prove <idea>
 ```
 
 - **Customers and demand:** who has the problem, in their own words, and how to reach them.
-- **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. You talk to 3 to 5 and tell it what you heard.
+- **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. You talk to 3 to 5 and tell it what you heard. Each conversation ends with a free commitment ask (join the waitlist at the price, a pilot date, or a letter of intent), because a commitment says more than praise.
 - **The shape and the money:** who exactly it's for, the first version (what's in and out), pricing, costs and break-even.
-- **One board vote:** "build it?", with any conditions in plain words. It can fix the conditions and vote again.
+- **One board vote:** "build it?", or with a stronger version, "build yours, build version 2, or neither?", with any conditions in plain words. It can fix the conditions and vote again.
 - **You decide:** build it, change it, park it or drop it.
 
 Everything here feeds the build: the spec, design and marketing read it instead of asking you again.
@@ -176,11 +176,13 @@ Everything here feeds the build: the spec, design and marketing read it instead 
 
 | It does | You decide |
 |---|---|
-| Creates a private GitHub repo for the product | Confirm the name |
+| Chooses how it's built: a few plain questions ("not sure" is fine), then one recommended setup, or two or three to compare, each with a free test version and the cost for real customers | Pick the setup, or say "pick for me" |
+| Creates a private GitHub repo for the product | Confirm the name (5 options, best first) |
 | Writes the spec and tickets, after asking you questions | Approve the spec |
 | Designs it and shows you options | Pick a direction |
 | Builds it, test-first, as one pull request | Review and merge |
-| Tests it in a real browser, with performance and security checks | Fix anything serious first |
+| Tests it in a real browser, with performance, load and security checks | Fix anything serious first |
+| Offers the brand and launch checklist: what to make, already ticked for how it sells; 3 ranked options for each | Tick what you want, then pick |
 
 - Stop for the day: `/founder:pause`. It saves your work and frees memory.
 - Come back: `/founder:resume`. It recaps where you left off.
@@ -198,6 +200,7 @@ Everything here feeds the build: the spec, design and marketing read it instead 
   - screenshots, a carousel and posts
   - the repo, checked for secrets, made public with a clean README
   - an optional live demo with its own address
+- **Feedback from users:** every product has a quiet "Feedback" link in its footer, leading to one box at the bottom of the help page. Messages are stored privately with the page they came from, and "how are users reacting?" sorts them, with issues people open on GitHub, into bugs, ideas and questions for your yes.
   - prospects and outreach messages
 - **You decide:** approve each public piece.
 - **You send:** every post and message. Nothing goes out without you.

@@ -16,7 +16,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` and the "Design" section of
 - **Two tools, two surfaces:** Impeccable for the product's own screens, Meng To for marketing sites. Don't add other design skills.
 
 **Order, every time:**
-1. **Tokens:** colour, type, spacing and radius, written into `DESIGN.md` and the theme before any screen.
+1. **Tokens:** colour, type, spacing and radius, written into `DESIGN.md` and the theme before any screen. Colours and type come from `brand/colours.md` and `brand/type.md` if they exist; otherwise offer 3 ranked palettes, then 3 type pairings, as `skills/brand/SKILL.md` does, and save the picks there.
 2. **Components:** buttons, inputs, cards and the app shell, built from the tokens only (no one-off colours or sizes).
 3. **Pages:** assembled from those components.
 4. **Polish:** hover, focus and pressed states, motion (with a reduced-motion fallback), empty and error states, and a check at 390 px wide.

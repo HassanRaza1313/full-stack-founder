@@ -51,9 +51,9 @@ export default function HelpPage() {
           </ol>
         </section>
       ))}
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Still need help?</h2>
-        <p className="mt-2">Report a problem, suggest an improvement or ask a question below. To reach us directly, {contactLine}.</p>
+      <section id="feedback" className="mt-12 border-t pt-8">
+        <h2 className="text-lg font-semibold">Send feedback</h2>
+        <p className="mt-2 text-neutral-600">A problem, an idea or a question. To reach us directly, {contactLine}.</p>
         <div className="mt-4">
           <FeedbackForm />
         </div>

@@ -344,3 +344,19 @@ test('env text: finds UTF-8 garbled by the old Windows encoding, and passes clea
   assert.equal(r.status, 1);
   assert.match(json(r).garbled[0], /page\.tsx:1/);
 });
+
+test('setup-product --stack custom: studio files only, no web template, the architecture becomes ADR 0001', () => {
+  const s = sandbox();
+  const arch = join(s.ws, 'ideas', 'live-scores', '04-product');
+  mkdirSync(arch, { recursive: true });
+  writeFileSync(join(arch, 'architecture.md'), '---\ntopic: architecture\nstack: custom\n---\n# How Live Scores is built\nA WebSocket service in Go and Postgres.\n');
+  const env = { ...s.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+  const r = spawnSync('node', [script('setup-product.mjs'), '--slug', 'live-scores', '--name', 'Live Scores', '--local', '--out', s.products], { env, encoding: 'utf8', cwd: s.root });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const repo = join(s.products, 'live-scores');
+  for (const gone of ['apps', 'packages', 'supabase', 'package.json', '.github/workflows/ci.yml']) assert.ok(!existsSync(join(repo, gone)), `${gone} should be left out`);
+  for (const kept of ['CLAUDE.md', 'docs/engineering.md', '.github/workflows/gitleaks.yml', 'product/STATE.md']) assert.ok(existsSync(join(repo, kept)), `${kept} should be there`);
+  assert.deepEqual(JSON.parse(readFileSync(join(repo, 'product', 'services.json'), 'utf8')).commands, {});
+  assert.match(readFileSync(join(repo, 'docs', 'adr', '0001-architecture.md'), 'utf8'), /WebSocket service in Go/);
+  assert.match(r.stdout, /custom stack/);
+});

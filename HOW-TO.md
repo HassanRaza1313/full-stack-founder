@@ -41,7 +41,7 @@ check my idea: <your idea in a sentence or two>
 - It researches the market, the rules and the competitors (about 10 minutes).
 - You get one screen:
   - 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands
-  - what's promising, what's risky, and better versions
+  - what's promising, what's risky, and a stronger version of your idea if there is one
 
 **Then say one of these:**
 - **keep it**: saves it privately (the first time, it sets up a private GitHub space, about 5 minutes)
