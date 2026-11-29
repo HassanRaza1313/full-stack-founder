@@ -280,3 +280,46 @@ test('secret check: does nothing for other commands or outside product repos, an
   assert.match(r.stderr, /secrets/);
   assert.equal(hook(s.root, `git -C "${app}" status`).status, 0, 'status is not a commit');
 });
+
+test('inventory: lists code, tests, documents and deploy files, and marks the stages', () => {
+  const s = sandbox();
+  const app = join(s.root, 'app');
+  write(app, {
+    'package.json': JSON.stringify({ name: 'app', homepage: 'https://app-demo.vercel.app' }),
+    'src/index.js': '// TODO: sign-in\nexport const x = 1;\n', 'test/index.test.js': 'test', 'README.md': '# App\n',
+    'notes/plan.md': '# Plan\n', 'vercel.json': '{}',
+  });
+  write(join(s.ws, 'ideas', 'app'), { '00-intake/brief.md': 'confirmed: 2026-11-01\n# App', 'verdict.md': '---\nstage: checked\nlight: yellow\n---\n' });
+  const r = json(s.run('inventory.mjs', ['--dir', app, '--idea', 'app']));
+  const src = r.sources[0];
+  assert.deepEqual([src.code, src.tests, src.documents, src.todos], [1, 1, 1, 1]);
+  assert.deepEqual(src.deploy, ['vercel.json']);
+  assert.equal(r.found.live, 'https://app-demo.vercel.app');
+  assert.deepEqual(r.stages, { capture: 'done', check: 'done', prove: 'missing', build: 'partial', verify: 'partial', live: 'done' });
+  assert.equal(r.next, 'prove');
+});
+
+test('pipeline: imports any CSV, drops duplicates and disqualified leads, scores, follows up on rhythm, caps new sends', () => {
+  const s = sandbox();
+  const file = join(s.root, 'media', 'Sales', 'pipeline.csv');
+  const rubric = join(s.root, 'rubric.md');
+  writeFileSync(rubric, '# ICP rubric\n\n```json\n{ "signals": [{ "match": ["night shift", "nurse"], "points": 3, "why": "works nights" }, { "match": "/meal ?prep/", "points": 3, "why": "already preps meals" }],\n  "disqualify": [{ "match": "agency", "why": "a staffing agency, not a nurse" }], "tiers": { "hot": 6, "warm": 3 }, "cadence": [3, 8], "dailyCap": 2 }\n```\n');
+  const leads = join(s.root, 'leads.csv');
+  writeFileSync(leads, 'Full name,Organisation,Email,Profile URL,Notes\n"Maya, RN",City Hospital,MAYA@x.test,,"ICU nurse, night shift, does meal prep"\nMaya again,City Hospital,maya@x.test,,dup\nBen,Shift Staffing Agency,ben@x.test,,nurse agency\nAna,Clinic,ana@x.test,,night shift nurse\nTom,Gym,tom@x.test,,lifts\n');
+  const run = (...a) => json(s.run('pipeline.mjs', [...a, '--file', file, '--rubric', rubric]));
+  const imp = run('import', leads);
+  assert.deepEqual([imp.added, imp.duplicates, imp.disqualified, imp.hot, imp.warm, imp.cold], [3, 1, 1, 1, 1, 1]);
+  assert.equal(run('import', leads).added, 0, 'importing again adds nothing');
+  const due = run('due', '--date', '2026-12-01');
+  assert.deepEqual(due.newToday.map((l) => l.name), ['Maya, RN', 'Ana'], 'hot first, capped at 2 a day');
+  const m = run('move', '1', 'contacted', '--date', '2026-12-01');
+  assert.equal(m.next_date, '2026-12-04');
+  assert.equal(run('due', '--date', '2026-12-04').followUps[0].id, '1');
+  assert.equal(run('move', '1', 'contacted', '--date', '2026-12-04').next_date, '2026-12-09');
+  assert.equal(run('move', '1', 'contacted', '--date', '2026-12-09').next_date, null, 'no more follow-ups after the last one');
+  run('move', '1', 'replied', '--note', 'wants a demo', '--next', '2026-12-12', '--date', '2026-12-10');
+  const st = run('stats', '--date', '2026-12-10');
+  assert.equal(st.byStage.replied, 1);
+  assert.equal(st.replyRate, 1);
+  assert.ok(!JSON.stringify(st).includes('Maya'), 'stats carry no names');
+});

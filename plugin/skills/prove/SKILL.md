@@ -33,3 +33,4 @@ Stage 2 of 3: **Check → Prove → Build**. The question: will people want it a
    - "**Change it**": what to change, then one more round from step 3.
    - "**Build it anyway**" (if the light isn't green): recorded as their call in `decisions/<date>-your-call.md`, with the board's conditions listed as risks the build should watch.
    - "**Park it**" or "**Drop it**", with the reason kept.
+   - Unless parked or dropped, one more line: "To start finding customers, say **write the sales rubric**": who to look for, what counts, what rules a lead out, and the follow-up rhythm, for your yes (sales `icp`).

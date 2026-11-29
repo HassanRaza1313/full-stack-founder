@@ -1,0 +1,24 @@
+# Stage contracts
+
+What each stage reads and writes. A stage only relies on the files listed here, so any expert skill behind it can be swapped without touching the others. `F` is the idea's folder (`<workspace>/ideas/<slug>/`) or, once built, the product's knowledge folder (`product/`).
+
+| Stage | Reads | Writes (the contract) | Done when |
+|---|---|---|---|
+| **Inventory** (`inventory.mjs`) | the folders given, `F` | JSON only: what's there, each stage done, partial or missing | — |
+| **Capture** | what they brought, the inventory | `F/00-intake/brief.md` (with `confirmed: <date>`), `00-intake/existing-ideas/`, and for code `00-intake/plan-vs-code.md` | the brief is confirmed |
+| **Check** | the brief, plan-vs-code | `F/01-discovery/raw/*.md`, `research-synthesis.md`, `case-for.md`, `case-against.md`, `00-intake/brainstorm.md`, **`F/verdict.md`** (`stage: checked`, `light`) | `verdict.md` passes `stage.mjs --lint` |
+| **Prove** | the brief, the verdict, the research | more `01-discovery/raw/`, `06-validation/` (recruiting, interview notes), startup-design's strategy, first-version and money files, the scorecard, `decisions/<date>-board.md`, **`F/verdict.md`** (`stage: proven`, `score: n/10`) | the founder decides |
+| **Sales rubric** | the ICP, the prospecting, offers and cold-email skills | `sales/icp/<date>.md`, **`sales/icp/rubric.md`** (bullets plus a `json` block: signals, disqualifiers, tiers, cadence, daily cap) | the founder approves it |
+| **Pipeline** (`pipeline.mjs`) | the rubric, any leads CSV | `<media>/<Name>/Sales/pipeline.csv` (names stay out of git); `sales/pipeline/<date>.md` from `stats` | — |
+| **Set up the product** | the idea folder | the private repo from the template; the research moved to `product/`; `product/services.json` | the repo exists |
+| **Spec** | the brief, Prove's first version, `docs/engineering.md` | a spec issue labelled `approved`, tickets with `complexity:*` and `risk:*`; ADR-0008 | the spec is approved |
+| **Design** | the spec, the brief's brand | **`DESIGN.md`** and the tokens first, then components, then pages | a direction is picked |
+| **Build** | the approved spec, `DESIGN.md`, `docs/engineering.md` | one pull request; new tables in `supabase/tests/access.test.sql` | the founder merges it |
+| **Verify** | the code, `services.json` | **`audits/qa-<date>.md`**, **`audits/security-<date>.md`**, issues per finding; raw output in `.artifacts/` (not committed) | 0 serious problems (P1) |
+| **Positioning** (market) | the brief, verdict, research, changelog | `.agents/product-marketing.md` | — |
+| **Showcase** | verify's summaries, positioning | the case study in the site repo, `showcase/posts.md`, media in the media folder | the founder posts |
+
+**Rules:**
+- A stage never reads another stage's raw files when the contract file has what it needs. `verdict.md`'s header is the machine-readable result: `stage`, `light`, `score`, `call`, `date`.
+- Swapping an expert skill means its stage still writes the files in **Writes**, with the same names and headers.
+- Anything with names or contacts is written to the media folder, never a repo.

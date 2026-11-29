@@ -1,7 +1,7 @@
 ---
 name: sales
 description: Founder-led sales for any idea or product. ICP, qualified prospects or problem-holders to talk to, outreach drafts you send, sales assets, pipeline, call prep and summaries. Personal data stays in the media folder.
-argument-hint: "icp | prospects [--signal] | outreach | assets | pipeline | call <prep|summary>   [target]"
+argument-hint: "icp | prospects [--signal] | import <csv> | outreach | assets | pipeline | call <prep|summary>   [target]"
 disable-model-invocation: true
 ---
 
@@ -11,11 +11,14 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 
 | Item | Does | Saves |
 |---|---|---|
-| `icp` | Built from personas, `segments`, `/founder:listen` and wins: an ICP paragraph, a pass/fail checklist, triggers, disqualifiers, where these people are found | `sales/icp/<date>.md` |
-| `prospects` | `prospecting` skill (it reads the ICP; run `icp` first if missing): 15–25 accounts or contacts, each with fit evidence, source URL, confidence, a Hot/Warm/Cold/Skip score and a tier. **`--signal`:** 10–15 people who have the problem, from public posts, communities and competitor reviews, to *talk to*, not sell to | CSV in Sales/; `sales/prospects/<date>.md` (counts and sources only) |
-| `outreach` | `cold-email` skill: for each approved prospect, a first message about their situation plus follow-ups on day 3–4 and day 8–10, or a LinkedIn note and message | Drafts in Sales/, or Gmail drafts if asked |
-| `assets` | `sales-enablement` skill: one-pager, objection handling (from `competitors` and real replies), demo script, case study once results exist | `sales/assets/`; PDFs in media |
-| `pipeline` | Updates the `Pipeline` Sheet (`company · contact · source · score · first/last touch · next step · next date · status · notes`) with the replies the user reports, and lists today's follow-ups. Customer signals become `/founder:idea note` evidence | `sales/pipeline/<date>.md` (stage counts, reply rate, objection themes) |
+| `icp` | Built from personas, `segments`, `/founder:listen` and wins: an ICP paragraph, a pass/fail checklist, triggers, disqualifiers, where these people are found. Then one `architect` reads the `prospecting`, `offers` and `cold-email` skills by path and writes the **rubric**: which buying signals count and how much, what disqualifies a lead, the follow-up rhythm and the daily cap, as plain bullets plus a `json` block for the script. The founder approves it in plain words | `sales/icp/<date>.md`, `sales/icp/rubric.md` |
+| `prospects` | `prospecting` skill in a `researcher` (it reads the ICP; run `icp` first if missing): 15–25 accounts or contacts, each with fit evidence and a source URL, saved as a CSV. **`--signal`:** 10–15 people who have the problem, from public posts, communities and competitor reviews, to *talk to*, not sell to. Then `pipeline.mjs import` adds them | CSV in Sales/; `sales/prospects/<date>.md` (counts and sources only) |
+| `import <csv>` | Leads the founder already has (any tool's export, or a sheet they typed): `pipeline.mjs import` removes duplicates, scores them against the rubric and adds them | Sales/`pipeline.csv` |
+| `outreach` | `cold-email` skill in a `builder`: for each lead `pipeline.mjs due` lists, a first message about their situation, or the follow-up that's due. Up to the daily cap | Drafts in Sales/, or Gmail drafts if asked |
+| `assets` | `sales-enablement` skill in a `builder`: one-pager, objection handling (from `competitors` and real replies), demo script, case study once results exist | `sales/assets/`; PDFs in media |
+| `pipeline` | The founder says what happened ("Maya replied, wants a demo Friday"); `pipeline.mjs move <id> <status>` records it. Then `due` lists today's follow-ups and new sends, and `stats` gives the counts. Customer signals become `/founder:idea note` evidence | `sales/pipeline/<date>.md` (from `stats`: stage counts, reply rate, objection themes; no names) |
+
+**The script:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs" <import|score|move|due|stats> --file "<media>/<Name>/Sales/pipeline.csv" --rubric <knowledge folder>/sales/icp/rubric.md`. Stages: found → contacted → replied → demo → won or lost. It never sends anything.
 | `call prep` · `call summary` | **Prep:** context, attendees' roles, agenda, 5 discovery questions. **Summary:** follow-up draft, pipeline update, anonymised quotes for `research/voice/` | — |
 
 **Rules:**

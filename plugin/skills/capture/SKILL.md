@@ -22,6 +22,8 @@ One message, the first thing they see (leave out what they've already said or sh
 >
 > Or just tell me about it.
 
+**First, the inventory** (no agent, no tokens): `node "${CLAUDE_PLUGIN_ROOT}/scripts/inventory.mjs" --dir <each folder they gave> [--idea <slug>]` lists the code, tests, README, documents, deploy config, live address, research and verdict, and marks each stage done, partial or missing. Use it to skip questions it answers, and give the scout only what it leaves open.
+
 Take everything they give: often an idea in their head, a notes folder somewhere else, and code all at once. What they gave settles it: files are notes, a folder with code or a link is code, nothing is the idea alone. Then do each part they have, in this order:
 - **Code:** say in one line "That's code, so I'll bring it in properly first: one home, a private backup, and a check that it runs." Follow `${CLAUDE_PLUGIN_ROOT}/skills/adopt/SKILL.md` steps 1 and 3 (find the code, set it up and run the tests), then come back here. Started from adopt: it has already done this.
 - **Notes or code:** step 2's **Work done** (read first, ask only the gaps), over **every** source they named (the code folder and any separate notes folder or files), not just one.
