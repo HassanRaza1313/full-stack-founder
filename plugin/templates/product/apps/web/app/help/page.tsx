@@ -1,11 +1,59 @@
+import { contactLine, site } from "@/lib/site";
+
 export const metadata = { title: "Help" };
 
-// The top tasks from product/discovery/04-product/user-journey.md, written during /build.
+// The account tasks every product built from this template has. Build adds the product's own top tasks first, from
+// product/discovery/04-product/user-journey.md, and keeps each answer to the steps a user actually follows.
+const topics: { title: string; steps: string[] }[] = [
+  {
+    title: "Create an account",
+    steps: [
+      "Select Sign up and enter your email address, or continue with Google.",
+      "Open the confirmation email and select the link to activate your account.",
+    ],
+  },
+  {
+    title: "Reset your password",
+    steps: [
+      "On the sign-in page, select Forgot password and enter your email address.",
+      "Follow the link in the email to choose a new password.",
+    ],
+  },
+  {
+    title: "Manage a paid plan",
+    steps: [
+      "Open Account settings, then Billing, to upgrade, change your payment method or download invoices.",
+      "Cancelling takes effect at the end of the current billing period.",
+    ],
+  },
+  {
+    title: "Export or delete your data",
+    steps: [
+      "Open Account settings to download a copy of your data.",
+      "Select Delete account to close your account and delete your data, as described in the privacy policy.",
+    ],
+  },
+];
+
 export default function HelpPage() {
   return (
     <main className="mx-auto max-w-2xl p-8">
       <h1 className="text-2xl font-semibold">Help</h1>
-      <p className="mt-4 text-neutral-600">Guides for the most common tasks will appear here.</p>
+      <p className="mt-4 text-neutral-600">Answers to the most common questions about {site.name}.</p>
+      {topics.map((t) => (
+        <section key={t.title} className="mt-8">
+          <h2 className="text-lg font-semibold">{t.title}</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            {t.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">Still need help?</h2>
+        <p className="mt-2">To reach us, {contactLine}.</p>
+      </section>
     </main>
   );
 }

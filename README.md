@@ -14,118 +14,118 @@ You can build it. Full Stack Founder runs the other half of a startup: research,
 /founder:ceo
 ```
 
-Then say what you're bringing. An idea, notes, a folder of code, a GitHub link, or all of them.
+Then describe what you are bringing: an idea, notes, a folder of code, a GitHub link, or any combination.
 
 ---
 
-## What you get
+## What it provides
 
-- **The whole company, one command.** Research, product, design, engineering, marketing, sales, support and legal, each run by the specialist skill for that job.
-- **An honest answer before you spend a month.** What's promising and what's risky, written separately, then a plain 🟢 🟡 🔴 verdict with sources. Your call either way.
-- **Software built the way good teams build it.** A spec first, tests first, one reviewed change at a time, then a security, speed and real-browser check before anything ships.
-- **Something to show, not just code.** A case study, a live demo (on free hosting when it fits the free limits), launch posts and a video, ready for customers, partners or investors.
-- **Customers, not just a product.** The people who have the problem, the messages to send them, and weekly signals on what's working.
-- **Every decision on record.** Research, prices and verdicts are saved with their sources, so you never redo work or wonder why you chose something.
+- **One command for the whole company.** Research, product, design, engineering, marketing, sales, support and legal, each handled by an established specialist skill.
+- **An independent assessment before you invest.** The case for and the case against are written separately, followed by a 🟢 🟡 🔴 verdict with sources. The decision remains yours.
+- **Engineering to professional standards.** A written spec, test-first development, one reviewed change at a time, and security, performance and real-browser checks before release.
+- **Material to show.** A case study, a live demo (on free hosting where it fits the free limits), launch posts and a video.
+- **A route to customers.** The people who have the problem, draft messages to them, and weekly signals on what is working.
+- **A complete record.** Research, prices, verdicts and decisions are saved with their sources.
 
-## Who it's for
+## Who it is for
 
-- **You have an idea, not a technical background.** Describe it in plain words. It handles the code, the tests and the security checks, and explains each decision in plain words.
-- **You can code, but selling isn't your thing.** Keep building. It writes the positioning, the pricing, the posts and the outreach, and finds the first people to talk to.
-- **You have a half-built app made with an AI tool.** Point it at the folder. It gives the code one home and a private backup, gets it running, and shows what's built, what isn't, and where it drifted from your plan.
-- **You run a one-person studio.** Many products, one brief: where each one stands, what's waiting on you, and what to do next.
-- **You need to impress someone.** Turn a product into a demo, a case study and a pitch for partners, investors or a job interview.
-- **You have notes and a plan, but no code yet.** Drop in your documents. It reads them first and asks only what's missing.
+- **Founders without a technical background.** Describe the idea in plain words; the plugin handles code, tests and security checks, and explains each decision.
+- **Developers who prefer not to sell.** It writes the positioning, pricing, posts and outreach, and identifies the first people to contact.
+- **Owners of an app built with an AI tool.** It consolidates the code, backs it up privately, gets it running, and reports what is built, what is missing and where it departs from the plan.
+- **One-person studios.** A single brief covering every product: its stage, what awaits your decision and the next step.
+- **Anyone preparing a pitch.** A demo, a case study and supporting material for partners, investors or interviews.
+- **Founders with notes but no code.** It reads the documents first and asks only for what is missing.
 
-## What you can do with it
+## Typical uses
 
-- **Shower thought to paying customer:** check it, prove it with real people, build it, launch it, sell it.
-- **Rescue a vibe-coded project:** a clear plan from what's really there.
-- **Find your next idea:** from real complaints, reviews and gaps people pay to fix.
-- **Pitch with proof:** a live demo and a case study instead of slides.
-- **Run a portfolio:** several products, each with its stage, verdict and next step.
-- **Grow what's live:** features reviewed before they're built, releases, support replies, help articles and a monthly review.
+- **From idea to paying customer:** check it, prove it with real people, build it, launch it and sell it.
+- **Recovering an unfinished project:** a clear plan based on what the code actually contains.
+- **Finding the next idea:** from real complaints, reviews and gaps that people pay to solve.
+- **Pitching with evidence:** a working demo and a case study in place of slides.
+- **Managing a portfolio:** several products, each with its stage, verdict and next step.
+- **Growing a live product:** feature reviews before building, releases, support replies, help articles and a monthly review.
 
 ---
 
 ## How it works
 
-**One door for everything.** You don't choose between "a new idea" and "existing code". Say what you have, and it adapts.
+**A single entry point.** There is no separate path for new ideas and existing code. Describe what you have, and the flow adapts.
 
-1. **Capture: your idea, as it stands.**
-   - It asks what you're bringing: the idea in your head, your goals, notes and documents, code, or any mix.
-   - It reads what you brought first, then asks only about what you want, not about markets or numbers.
-   - "Not sure" is a fine answer. The research fills it in.
+1. **Capture: the idea as it stands.**
+   - It asks what you are bringing: the idea itself, your goals, notes and documents, code, or any mix.
+   - It reads the material first, then asks only about your intentions, not about markets or figures.
+   - "Not sure" is an acceptable answer; the research fills the gap.
 2. **Check: is it worth a closer look?** (5 to 10 minutes in testing)
-   - Market, rules and competitors researched, then one screen: what's promising, what's risky, better versions.
-   - For code, it also shows where your plan and your code disagree.
-3. **Prove: will people pay?** (about 20 minutes of work, plus your own conversations with customers)
-   - Customers, how to reach them, the first version and the money.
-   - You talk to 3 to 5 real people, then a board of three advisors votes.
-4. **Build:** a name and a private home, then the spec, design options, a tested build, and a final check in a real browser.
+   - Market, regulation and competitors are researched and summarised on one screen: strengths, risks and stronger variants.
+   - For existing code, it also shows where the plan and the code disagree.
+3. **Prove: will people pay?** (about 20 minutes of work, plus your own customer conversations)
+   - Customers, channels to reach them, the first version and the economics.
+   - You speak with 3 to 5 real people; a board of three advisers then votes.
+4. **Build:** a name and a private repository, then the spec, design options, a tested build and a final check in a real browser.
 5. **Launch and grow:** a case study, demo, posts, outreach and weekly listening. You approve and send everything.
 
-**The verdict is advice, not a gate.** You can say "build it anyway" at any point, and it's recorded as your call.
+**The verdict is advice, not a gate.** You may say "build it anyway" at any point; it is recorded as your decision.
 
-## Get started
+## Getting started
 
-You need Claude Code with a Pro or Max plan.
+Requirements: Claude Code on a Pro or Max plan.
 
-**1. Install.** In a terminal (PowerShell, Terminal or bash), so every project gets it:
+**1. Install.** In a terminal (PowerShell, Terminal or bash), so that every project has it:
 
 ```
 claude plugin marketplace add https://github.com/HassanRaza1313/full-stack-founder.git
 claude plugin install founder@full-stack-founder
 ```
 
-Or in a Claude Code chat: `/plugin marketplace add …` then `/plugin install founder@full-stack-founder`.
+Alternatively, in a Claude Code chat: `/plugin marketplace add …`, then `/plugin install founder@full-stack-founder`.
 
 **2. Start.** Open a new Claude Code session and type `/founder:ceo`.
 
-**3. That's it. Setup comes when it's needed.**
-- Your first idea needs nothing installed.
-- Say "keep it", and it makes a private place on GitHub for your ideas (about 5 minutes).
-- Building, launching and the rest each set up only what they need, say why first, then carry on.
-- Sign-ins happen one at a time, in your browser. It never asks for passwords in chat.
-- Prefer everything ready up front? Say "set everything up".
+**3. Set up only when needed.**
+- The first idea requires no installation.
+- Saying "keep it" creates a private GitHub repository for your ideas (about 5 minutes).
+- Building, launching and later stages each install only what they need, and explain why first.
+- Sign-ins happen one at a time, in your browser. Passwords are never requested in chat.
+- To prepare everything in advance, say "set everything up".
 
-**New here? [How to use it](HOW-TO.md)**: short, simple steps for every flow. **[The full guide](GUIDE.md)** has every detail.
+**New users: [How to use it](HOW-TO.md)** gives short steps for every flow. **[The full guide](GUIDE.md)** covers every detail.
 
 ## Everyday use
 
-Just talk to `/founder:ceo`. These words work:
+Speak to `/founder:ceo` in plain words. For example:
 
-| Say | You get |
+| Say | Result |
 |---|---|
 | "check my idea: …" | The verdict, in 5 to 10 minutes |
-| "prove <idea>" | Customers, pricing, your conversations, the board's vote |
-| "build <idea>" | Spec, design, tested build, final checks |
-| "my app is in this folder" / a GitHub link | Your code brought in, set up, tested and planned |
+| "prove <idea>" | Customers, pricing, your conversations and the board's vote |
+| "build <idea>" | Spec, design, tested build and final checks |
+| "my app is in this folder" / a GitHub link | The code brought in, set up, tested and planned |
 | "launch <product>" | Case study, demo, posts and video, as drafts |
-| "find customers for <product>" | People to talk to, and messages to send |
+| "find customers for <product>" | People to contact, and draft messages |
 | "add <feature> to <product>" | Reviewed, planned, built and released |
 | "can <product> make money?" | Pricing, costs and break-even, with sources |
-| "find me ideas in <topic>" | Real problems people would pay to fix |
-| `/founder:ceo` on its own | Every product and idea, and what's waiting on you |
+| "find me ideas in <topic>" | Real problems people would pay to solve |
+| `/founder:ceo` on its own | Every product and idea, and what awaits your decision |
 
-**Daily habits:** `/founder:resume` to pick up where you left off, and `/founder:pause` to save everything and free your computer's memory.
+**Daily routine:** `/founder:resume` to continue where you left off; `/founder:pause` to save everything and free your computer's memory.
 
-**On GitHub:** each idea has a card showing its stage (Idea → Checked → Proven → Built → Live), its verdict and what to say next. Each idea's folder opens with a "start here" page.
+**On GitHub:** each idea has a card showing its stage (Idea → Checked → Proven → Built → Live), its verdict and the next step. Each idea's folder opens with a "start here" page.
 
-**Staying current:** a session tells you when a new version is out. Say "update founder".
+**Updates:** a session announces when a new version is available. Say "update founder".
 
 <details>
 <summary>The seven commands in the / menu</summary>
 
 | | |
 |---|---|
-| `/founder:ceo` | The front door: a brief, or any request in plain words |
-| `/founder:check` · `/founder:prove` · `/founder:build` | The three stages: is it worth a look; will people pay; build it |
+| `/founder:ceo` | The entry point: a brief, or any request in plain words |
+| `/founder:check` · `/founder:prove` · `/founder:build` | The three stages: worth a look; will people pay; build it |
 | `/founder:ask` | Answers from everything already researched and decided |
-| `/founder:pause` · `/founder:resume` | Save and stop; pick up where you left off |
+| `/founder:pause` · `/founder:resume` | Save and stop; continue where you left off |
 
-Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "release it", "showcase it", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder".
+Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "release it", "showcase it", "write the legal pages", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder".
 
-**More or less detail:** say "show me the technical detail" (or "keep it plain") to switch. Technical adds file paths, commands, test counts and the reasons behind decisions.
+**Level of detail:** say "show me the technical detail" (or "keep it plain") to switch. The technical level adds file paths, commands, test counts and the reasons behind decisions.
 
 </details>
 
@@ -133,40 +133,41 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Why it holds up
 
-- **Specialists, not one average tool.** 52 open-source skills, with 653,000 GitHub stars between their repos (counted 2026-11-22):
+- **Specialists, not one general tool.** 52 open-source skills, from repositories with 653,000 GitHub stars between them (counted 2026-11-22):
   - **Ideas, checks and proof:** startup-design, founder-board
   - **Build:** Matt Pocock (spec, test-first, code review)
   - **Design:** Impeccable, Meng To
   - **Research, marketing, sales:** Corey Haines
   - **Security, legal and support:** Cloudflare, Anthropic
-- **Pinned and tested.** Each release ships the exact skill versions it was tested with. Upstream changes reach you only after they pass.
-- **Light on your session.** About 1,500 tokens added to every session (measured on 0.8.0, 2026-11-29). The expert skills load only when a job needs them, and the big ones are read by a helper agent, not your chat. Using a skill costs the same as running it directly. Research is gathered once by a lighter model and judged from notes. You see the time and tokens before every journey, and each stage tells you to start a fresh chat, because a long chat re-reads its whole history on every turn.
-- **You stay in control.** Nothing is posted, sent, deployed or paid for without your yes. Posts and outreach arrive as drafts.
-- **Frees your computer.** `/founder:pause` stops Docker, WSL and every service (1.9 GB freed in testing); `/founder:resume` starts only what's needed.
-- **Free until it earns.** Case studies and posts run on free hosting, and demos on Cloudflare's free plan when they fit its limits (it checks first, and says so if they don't). Paid hosting only with your yes.
+- **Pinned and tested.** Each release ships the exact skill versions it was tested with. Upstream changes arrive only after they pass.
+- **Light on your session.** It adds about 1,500 tokens to every session (measured on 0.8.0, 2026-11-29). Expert skills load only when a job needs them, and the large ones are read by a helper agent rather than your chat. Using a skill costs the same as running it directly. Research is gathered once by a lighter model and judged from notes. Time and token estimates are shown before every journey, and each stage recommends a fresh chat, since a long chat re-reads its full history on every turn.
+- **Built-in safeguards.** Once the build stage is set up, before every commit and push in a product repository, a secret scan (gitleaks) blocks keys and passwords. Verify runs Semgrep and a who-sees-what database test. Both tools are free.
+- **You remain in control.** Nothing is posted, sent, deployed or paid for without your approval. Posts and outreach arrive as drafts.
+- **Frees your computer.** `/founder:pause` stops Docker, WSL and every service (1.9 GB freed in testing); `/founder:resume` starts only what is needed.
+- **Free until it earns.** Case studies and posts use free hosting, and demos use Cloudflare's free plan when they fit its limits (checked first, and reported if they do not). Paid hosting only with your approval.
 
-## What it doesn't do
+## Limitations
 
-- **Act in public for you.** You send every post and message.
-- **Replace a lawyer, an accountant or real customers.** Legal output is not legal advice. Simulated customers never count as evidence.
-- **Scrape or sign in anywhere.** Sites that block automated reading are read through your own browser, read-only, only if you've connected it.
-- **Make big jobs free.** A Check measured 1.2M tokens and Prove 3.8M (mostly cached re-reads, which count far less toward limits). Measured per flow in [costs.md](plugin/references/costs.md).
-- **Run on a server.** It runs in your Claude Code, with your files and your GitHub.
-- **Speak for the skills' authors.** It ships their open-source skills with credit and licences. They haven't endorsed it.
-- **Run paid production yet.** Billing and monitoring for paying customers come in a later release.
+- **It does not act in public for you.** You send every post and message.
+- **It does not replace a lawyer, an accountant or real customers.** Legal output is not legal advice. Simulated customers never count as evidence.
+- **It does not scrape or sign in anywhere.** Sites that block automated reading are read through your own browser, read-only, and only if you have connected it.
+- **Large jobs have a cost.** A Check measured 1.2M tokens and Prove 3.8M, mostly cached re-reads, which count far less toward usage limits. The full build stage measured 14.9M tokens over 53 minutes in one chat. Per-flow figures: [costs.md](plugin/references/costs.md).
+- **It does not run on a server.** It runs in your Claude Code, with your files and your GitHub account.
+- **It does not speak for the skills' authors.** Their open-source skills ship with credit and licences; they have not endorsed this plugin.
+- **Paid production is not yet covered.** Billing and monitoring for paying customers are planned for a later release.
 
-## Tested
+## Testing
 
-- **Every flow, headless, before each release** (in a sandbox with a stand-in GitHub), including a brand-new computer starting from an idea, notes, a code folder, a GitHub link, and a mix of all of them.
+- **Every flow, headless, before each release,** in a sandbox with a stand-in GitHub. This includes a brand-new computer starting from an idea, notes, a code folder, a GitHub link and a mix of all of them, and a full build stage from product setup to verify.
 - **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`plugin/tests/`](plugin/tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
-- **Tested end to end on Windows.** macOS and Linux pass the automated checks; full end-to-end runs there are still to come.
+- **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.
 
 ## Credits
 
 - Built on open-source skills by ferdinandobons (startup-design), Jake Schincariol (founder-board), Matt Pocock, Corey Haines, Paul Bakaus (Impeccable), Meng To, Cloudflare, GreenSock, HeyGen, Anthropic and others.
-- Pinned, unchanged copies ship with their original licences in [`plugin/vendor/`](plugin/vendor/). See [CREDITS.md](CREDITS.md).
-- Want a skill outside Full Stack Founder? Install the original from its author.
+- Pinned, unmodified copies ship with their original licences in [`plugin/vendor/`](plugin/vendor/). See [CREDITS.md](CREDITS.md).
+- To use a skill outside Full Stack Founder, install the original from its author.
 
 ## License
 

@@ -41,8 +41,8 @@ for (const f of ['apps/web/biome.json', 'apps/web/pnpm-workspace.yaml']) rmSync(
 step('Applying the studio template');
 const replacements = {
   '{{NAME}}': name, '{{SLUG}}': slug, '{{OWNER}}': owner ?? 'you', '{{REPO}}': `${owner ?? 'you'}/${repoName}`,
-  '{{OWNER_NAME}}': run('git', ['config', 'user.name'], { capture: true, allowFail: true }).out || owner || '',
-  '{{YEAR}}': String(new Date().getFullYear()), '{{DRIVE}}': mediaFolder || 'not set',
+  '{{OWNER_NAME}}': run('git', ['config', 'user.name'], { capture: true, allowFail: true }).out || owner || name,
+  '{{YEAR}}': String(new Date().getFullYear()), '{{DATE}}': new Date().toISOString().slice(0, 10), '{{DRIVE}}': mediaFolder || 'not set',
 };
 function overlay(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
