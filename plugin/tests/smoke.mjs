@@ -127,6 +127,8 @@ const cases = [
   { name: 'resume', phase: 4, cwd: ws, prompt: '/founder:resume\n\nRecap only: don\'t start the next step.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
   { name: 'build-full', phase: 4, minutes: 60, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
+  // phase 5: verify on what build-full made (its own step, so a long build can't starve it).
+  { name: 'verify-built', phase: 5, minutes: 40, cwd: products, prompt: '/founder:ceo verify it: the product in this products folder that isn\'t party-planner (the one just built from the template).\n\nRun the whole check, including the browser QA, Semgrep and Lighthouse if they can run here. Don\'t file issues, push or deploy: write the findings to the audit files only.' },
   // --fresh only: the front door on a brand-new computer, with each kind of starting point.
   { name: 'fresh-idea', phase: 1, fresh: true, cwd: out, prompt: '/founder:ceo\n\nI have an idea: a tool that turns a nurse\'s shift rota into a weekly meal-prep plan. Just an idea for now. Stop at the verdict.' },
   { name: 'fresh-notes', phase: 1, fresh: true, cwd: out, prompt: `/founder:ceo\n\nI've been working on an idea, my notes are in "${notes}". Stop at the verdict.` },

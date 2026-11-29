@@ -135,6 +135,16 @@ const checks = {
 // --- Fixes ----------------------------------------------------------------------
 const fixes = {
   cmd: (f) => run(f.cmd),
+  // A Python CLI installed for this user (Semgrep): pip puts it in a scripts folder that often isn't on PATH, so add it.
+  pipUser(f) {
+    const py = ok('python --version') ? 'python' : 'python3';
+    run(py, ['-m', 'pip', 'install', '--user', '--upgrade', f.package]);
+    const dir = run(py, ['-c', "import sysconfig, os; print(sysconfig.get_path('scripts', os.name + '_user'))"], { capture: true }).out.trim();
+    if (dir) {
+      console.log(addUserPath(dir));
+      process.env.PATH = `${dir}${isWin ? ';' : ':'}${process.env.PATH}`;
+    }
+  },
   moveNpmPrefix(f) {
     mkdirSync(f.dir, { recursive: true });
     run('npm', ['config', 'set', 'prefix', f.dir]);

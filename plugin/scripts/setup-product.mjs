@@ -15,15 +15,17 @@ if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !name) fail('Usage: setup
 const local = Boolean(args.local);
 const studio = local ? workspaceDir({ required: false }) : workspaceDir();
 const config = loadConfig(studio);
-const owner = config.githubOwner;
+// The GitHub owner: the config's, else the workspace repo's owner, else whoever gh is signed in as.
+const owner = config.githubOwner || config.studioRepo?.split('/')[0]
+  || (local ? '' : run('gh', ['api', 'user', '--jq', '.login'], { capture: true, allowFail: true }).out);
 const repoName = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const parent = args.out ?? config.productsDir;
-if (!parent) fail('No products folder. Run /setup, or pass --out <folder>.');
+if (!parent) fail('No products folder. Say "set everything up", or pass --out <folder>.');
 const target = join(resolve(parent), repoName);
 const template = join(pluginRoot, 'templates', 'product');
 const mediaFolder = config.driveRoot ? join(config.driveRoot, name) : '';
 if (existsSync(target)) fail(`${target} already exists. Pick another name or remove it first.`);
-if (!local && !owner) fail('githubOwner is missing from studio.config.json. Run /setup.');
+if (!local && !owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
 
 const inTarget = (cmd, a) => run(cmd, a, { cwd: target });
 const writeUtf8 = (p, text) => writeFileSync(p, text, 'utf8');
@@ -127,16 +129,15 @@ if (!local) {
   if (issue) {
     let body = issue.body;
     // Only machine-independent values: each computer finds the repo under its own productsDir and the media under its own driveRoot.
-    const values = { repo: `${owner}/${repoName}`, drive: mediaFolder ? name : '', next: '/spec', updated: new Date().toLocaleDateString('en-CA') };
+    const values = { repo: `${owner}/${repoName}`, drive: mediaFolder ? name : '', next: 'say: spec it', updated: new Date().toLocaleDateString('en-CA') };
     for (const [k, v] of Object.entries(values)) {
       const re = new RegExp(`^${k}:.*$`, 'm');
       body = re.test(body) ? body.replace(re, `${k}: ${v}`) : body.replace(/^-->/m, `${k}: ${v}\n-->`);
     }
     const bodyFile = join(tmpdir(), `studio-issue-${issue.number}.md`);
     writeUtf8(bodyFile, body);
-    const edit = ['issue', 'edit', String(issue.number), '--repo', config.studioRepo, '--body-file', bodyFile, '--add-label', 'status:building'];
-    for (const l of issue.labels.map((x) => x.name).filter((n) => n.startsWith('status:') && n !== 'status:building')) edit.push('--remove-label', l);
-    run('gh', edit);
+    // The stage label stays as it is: spec sets status:specced and build sets status:building, in that order.
+    run('gh', ['issue', 'edit', String(issue.number), '--repo', config.studioRepo, '--body-file', bodyFile]);
     rmSync(bodyFile, { force: true });
   } else {
     console.warn(`No idea issue with slug '${slug}' in ${config.studioRepo}; metadata not updated.`);

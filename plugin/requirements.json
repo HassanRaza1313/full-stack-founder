@@ -398,9 +398,9 @@
         "cmd": "semgrep --version"
       },
       "fix": {
-        "win": "python -m pip install --user semgrep",
+        "win": { "fn": "pipUser", "package": "semgrep" },
         "mac": "brew install semgrep",
-        "linux": "python3 -m pip install --user semgrep"
+        "linux": { "fn": "pipUser", "package": "semgrep" }
       },
       "url": "https://semgrep.dev/docs/getting-started/quickstart"
     },
