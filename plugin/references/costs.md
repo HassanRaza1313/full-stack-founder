@@ -20,7 +20,7 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 | `/founder:spec` | 0.6–0.7M | measured: 576k, 3 min (0.8.0); 710k, 3 min (MVP, to the approval stop) |
 | `/founder:design` | 0.8–1M | measured: 954k, 3.4 min (0.8.0); 782k, 2.5 min (shape, to the first direction) |
 | `/founder:build` | 12M for the whole stage | measured 0.8.0: 12.3M, 35 min, $6.16 for product setup, spec, design and a 2-ticket build (2026-11-29; verify not reached: usage limit). Most of it is the main chat; design 143k, build agents 209k |
-| `/founder:verify` | 0.7–5M | measured 0.8.0: 678k, 3.5 min on a tiny app with no database (Semgrep not installed); 2.29M, 5 min on a tiny app before; 22M, 33 min on a real one (archie-rag) before 0.4 capped the browser QA, which alone took 14M re-reading page snapshots. Re-measure on the next real run |
+| `/founder:verify` | 0.7–5M | measured 0.8.0: 4.85M, 17 min, $3.22 on the freshly built Rota Meals (all checks incl. Semgrep, Lighthouse, browser QA at two sizes; 3 agents); 678k, 3.5 min on a tiny app with no database; 2.29M, 5 min on a tiny app before; 22M, 33 min on a real one (archie-rag) before 0.4 capped the browser QA, which alone took 14M re-reading page snapshots. Re-measure on the next real run |
 | `/founder:market` (per piece) | 0.7–0.9M | measured: 677k, 2.5 min (0.8.0); 941k, 3.5 min (a post in four versions, plus the marketing brief it had to write first) |
 | `/founder:showcase` | 0.3M to the readiness stop | measured: 297k; a full showcase is several pieces at the market rate |
 | `/founder:legal trademark` | 0.6M | measured: 569k, 2 min |

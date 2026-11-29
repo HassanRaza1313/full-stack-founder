@@ -323,3 +323,13 @@ test('pipeline: imports any CSV, drops duplicates and disqualified leads, scores
   assert.equal(st.replyRate, 1);
   assert.ok(!JSON.stringify(st).includes('Maya'), 'stats carry no names');
 });
+
+test('env test: counts a monorepo run (turbo + vitest), one summary per package, not "Test Files"', () => {
+  const s = sandbox();
+  const code = join(s.root, 'mono');
+  const lines = ['web:test:  Test Files  12 passed (12)', 'web:test:       Tests  231 passed (231)', 'shared:test:       Tests  9 passed (9)', ' Tasks:    2 successful, 2 total'];
+  write(code, { 'package.json': JSON.stringify({ scripts: { test: 'node print.js' } }), 'print.js': `console.log(${JSON.stringify(lines.join('\n'))});\n` });
+  const r = json(s.run('env.mjs', ['test', '--dir', code]));
+  assert.equal(r.passed, 240);
+  assert.equal(r.failed, 0);
+});

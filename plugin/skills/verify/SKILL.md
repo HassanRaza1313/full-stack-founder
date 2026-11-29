@@ -24,4 +24,4 @@ Raw output (screenshots, Lighthouse, logs, scanner JSON) goes in the repo's `.ar
 6. **Design:** Impeccable's `audit` on the changed screens.
 7. **Dependencies:** `commands.audit` (for example `pnpm audit`, `npm audit` or `pip-audit`): no high or critical vulnerabilities. The MVP milestone is done, apart from `launch-blocker` tickets.
 8. **File** one issue per real finding, `[P1]` to `[P3]`, as `type:bug` (with `risk:*` where it applies) or `type:idea`. A duplicate becomes a comment on the existing issue.
-9. **Close:** refresh the index and the `deploy-ready` line in `STATE.md`. Report results by area in plain words, and the count of serious problems (P1; it ships at 0). Next: fix the P1s, or say "**release it**" or "**showcase it**". Offer "**pause**".
+9. **Close:** refresh the index and the `deploy-ready` line in `STATE.md`, then commit the summaries in `audits/`, `STATE.md` and the index on this computer (`git add` those paths only; never `.artifacts/`). Pushing waits for "pause". Report results by area in plain words, and the count of serious problems (P1; it ships at 0). Next: fix the P1s, or say "**release it**" or "**showcase it**". Offer "**pause**".

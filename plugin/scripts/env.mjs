@@ -138,10 +138,13 @@ if (cmd === 'detect') {
   const line = commands.test;
   if (!line) { console.log(JSON.stringify({ ok: null, note: 'No test command found. Say so in the ready checklist.' })); process.exit(0); }
   const r = sh(line);
-  // pytest, vitest and jest say "3 passed"; node --test says "# pass 3" or "ℹ pass 3", depending on its reporter.
-  const count = (re) => [...r.tail.matchAll(re)].reduce((n, m) => n + Number(m[1]), 0);
-  const passed = count(/(\d+) passed/g) + count(/^(?:#|ℹ) pass (\d+)/gm);
-  const failed = count(/(\d+) failed/g) + count(/^(?:#|ℹ) fail (\d+)/gm);
+  // Counted over the whole output, since a monorepo (turbo) prints one summary per package:
+  // vitest "Tests  2 failed | 229 passed (231)", jest "Tests:  1 failed, 4 passed, 5 total" (not "Test Files"),
+  // pytest "==== 3 passed, 1 failed in 0.1s ====", node --test "# pass 3" or "ℹ pass 3".
+  const out = r.all.replace(/\x1b\[[0-9;]*m/g, '');
+  const count = (re) => [...out.matchAll(re)].reduce((n, m) => n + Number(m[1]), 0);
+  const passed = count(/^.*?\bTests:?\s+(?:\d+ failed(?: \||,)\s+)?(\d+) passed/gm) + count(/^=+ .*?(\d+) passed/gm) + count(/^(?:#|ℹ) pass (\d+)/gm);
+  const failed = count(/^.*?\bTests:?\s+(\d+) failed/gm) + count(/^=+ (?:.*?, )?(\d+) failed/gm) + count(/^(?:#|ℹ) fail (\d+)/gm);
   // The full log goes to the gitignored .artifacts/ folder; only the counts, the failing lines and the log's path are printed.
   const logDir = join(dir, '.artifacts');
   mkdirSync(logDir, { recursive: true });
