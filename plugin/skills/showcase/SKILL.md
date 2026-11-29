@@ -27,7 +27,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the
 6. **Go public:** a README with a demo GIF, and `gitleaks` clean across the whole history. **Gate:** then run `gh repo edit --visibility public --accept-visibility-change-consequences`.
 7. **Track:**
    - `status:showcased`
-   - metadata `site:` and `next: /founder:listen`
+   - metadata `site:` and `next: say: how are users reacting to <name>?`
    - a comment with all the links
    - Content log rows
 8. **Close** with a posting schedule. Then offer `/founder:sales prospects --signal`.

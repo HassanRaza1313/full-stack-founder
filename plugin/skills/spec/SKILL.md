@@ -18,7 +18,7 @@ Load each of Pocock's skills by reading it: `node "${CLAUDE_PLUGIN_ROOT}/scripts
 4. **Gate:** the user approves the spec, which adds the `approved` label.
 5. Follow `to-tickets`.
 6. **Close:**
-   - On the idea: `status:specced`, `spec: #<n>`, `next: /founder:build`.
+   - On the idea: `status:specced`, `spec: #<n>`, `next: say: build <name>`.
    - Commit and push the docs.
    - Report the ticket counts by complexity, and what needs the user.
    - Next: `/founder:build`, or stop here (it stays specced).

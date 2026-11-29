@@ -18,7 +18,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder 
    2. Commit `release: vX.Y.Z` and tag it.
    3. Preview, then push `main` and the tag.
    4. `gh release create` with notes from the merged PRs.
-   5. Ideas whose spec shipped get `status:shipped` and `next: /founder:listen`.
+   5. Ideas whose spec shipped get `status:shipped` and `next: say: how are users reacting to <name>?`.
 3. **Production** (only after `/founder:deploy`; for products not on the template's Supabase and Vercel stack, follow the deploy notes in the engineering rules instead). Stop at the first failure:
    1. Back up the database.
    2. `supabase db push` (expand only).

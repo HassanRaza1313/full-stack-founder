@@ -126,7 +126,7 @@ const cases = [
   { name: 'pause', phase: 3, cwd: pp, prompt: '/founder:pause' },
   { name: 'resume', phase: 4, cwd: ws, prompt: '/founder:resume\n\nRecap only: don\'t start the next step.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
-  { name: 'build-full', phase: 4, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
+  { name: 'build-full', phase: 4, minutes: 60, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
   // --fresh only: the front door on a brand-new computer, with each kind of starting point.
   { name: 'fresh-idea', phase: 1, fresh: true, cwd: out, prompt: '/founder:ceo\n\nI have an idea: a tool that turns a nurse\'s shift rota into a weekly meal-prep plan. Just an idea for now. Stop at the verdict.' },
   { name: 'fresh-notes', phase: 1, fresh: true, cwd: out, prompt: `/founder:ceo\n\nI've been working on an idea, my notes are in "${notes}". Stop at the verdict.` },
@@ -163,7 +163,7 @@ function runCase(c) {
       '--allowedTools', 'Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Task', 'Skill'];
     const child = spawn('claude', argv, { cwd: existsSync(c.cwd) ? c.cwd : out, env, shell: process.platform === 'win32' && false, windowsHide: true });
     let stdout = ''; child.stdout.on('data', (d) => { stdout += d; }); child.stderr.on('data', (d) => { stdout += d; });
-    const timer = setTimeout(() => child.kill(), 20 * 60 * 1000);
+    const timer = setTimeout(() => child.kill(), (c.minutes ?? 20) * 60 * 1000);
     child.on('close', () => {
       clearTimeout(timer);
       let j = {}; try { j = JSON.parse(stdout.slice(stdout.indexOf('{'))); } catch {}

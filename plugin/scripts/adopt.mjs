@@ -179,7 +179,7 @@ if (created.includes('services.json')) {
 // An adopted product isn't ready to build until the onboarding checklist is done.
 const stateFile = join(kDir, 'STATE.md');
 if (created.includes('STATE.md')) {
-  const st = readFileSync(stateFile, 'utf8').replace(/^stage: .*$/m, 'stage: onboarding').replace(/^next: .*$/m, 'next: /founder:adopt (finish onboarding)');
+  const st = readFileSync(stateFile, 'utf8').replace(/^stage: .*$/m, 'stage: onboarding').replace(/^next: .*$/m, `next: say: finish bringing in ${name}`);
   writeFileSync(stateFile, st.replace(/^(next: .*)$/m, '$1\nready: your ideas — · brief — · build plan — · ideas reviewed — · setup — · tests —'));
 }
 
@@ -222,7 +222,7 @@ if (media) {
 
 // 10. The catalog entry: values that hold on every computer (a repo, or the folder's name in the products folder).
 step('Updating the catalog');
-const meta = { slug, track: 'product', ...(repo ? { repo } : { local: folderName }), drive: media ? name : '', knowledge, adopted: today, next: '/founder:adopt (finish onboarding)', updated: today };
+const meta = { slug, track: 'product', ...(repo ? { repo } : { local: folderName }), drive: media ? name : '', knowledge, adopted: today, next: `say: finish bringing in ${name}`, updated: today };
 const issues = JSON.parse(run('gh', ['issue', 'list', '-R', config.studioRepo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,body,labels,title,state'], { capture: true }).out);
 const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const keys = [slug, repo, folderName].filter(Boolean).map(esc).join('|');
