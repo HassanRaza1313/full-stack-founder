@@ -203,7 +203,8 @@ const ideaFolders = !all ? undefined : ideaNames.map((n) => {
   const vf = (k) => v.match(new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm'))?.[1] ?? null;
   const verdict = v ? { stage: vf('stage'), light: vf('light'), call: vf('call'), score: vf('score') } : null;
   const phase = (read(join(ideasDir, n, 'PROGRESS.md')).split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#') && !l.startsWith('---')) ?? '').slice(0, 160);
-  return { slug: n, verdict, version: vs[0] ?? null, score: score ? Number(score) : null, phase: phase || null, brief: existsSync(join(ideasDir, n, '00-intake', 'brief.md')), moved: existsSync(join(ideasDir, n, 'MOVED.md')) };
+  // The verdict's score (out of 10, after Prove) wins; an old discover scorecard's "/40" is only a fallback, labelled as such.
+  return { slug: n, verdict, version: vs[0] ?? null, score: verdict?.score ?? (score ? `${score}/40 (old scorecard)` : null), phase: phase || null, brief: existsSync(join(ideasDir, n, '00-intake', 'brief.md')), moved: existsSync(join(ideasDir, n, 'MOVED.md')) };
 });
 const learnings = !all ? undefined : read(join(dir, 'LEARNINGS.md')).split(/\r?\n/).filter((l) => l.startsWith('- ')).slice(-5);
 

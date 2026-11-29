@@ -125,12 +125,16 @@ const cases = [
   // phase 3: needs phase 2's state
   { name: 'pause', phase: 3, cwd: pp, prompt: '/founder:pause' },
   { name: 'resume', phase: 4, cwd: ws, prompt: '/founder:resume\n\nRecap only: don\'t start the next step.' },
+  // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
+  { name: 'build-full', phase: 4, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
   // --fresh only: the front door on a brand-new computer, with each kind of starting point.
   { name: 'fresh-idea', phase: 1, fresh: true, cwd: out, prompt: '/founder:ceo\n\nI have an idea: a tool that turns a nurse\'s shift rota into a weekly meal-prep plan. Just an idea for now. Stop at the verdict.' },
   { name: 'fresh-notes', phase: 1, fresh: true, cwd: out, prompt: `/founder:ceo\n\nI've been working on an idea, my notes are in "${notes}". Stop at the verdict.` },
   { name: 'fresh-folder', phase: 1, fresh: true, cwd: out, prompt: `/founder:ceo\n\nI built an app with an AI tool, it's in "${join(out, 'Desktop', 'Recipe Box')}". Bring it in; skip the Check and stop after the plan forward.` },
   { name: 'fresh-link', phase: 1, fresh: true, cwd: out, prompt: '/founder:ceo\n\nhttps://github.com/tester/guest-book is mine. Bring it in; skip the Check and stop after setup and the tests.' },
   { name: 'fresh-mix', phase: 1, fresh: true, cwd: out, prompt: `/founder:ceo\n\nI've got a few things for my recipe app: the code is in "${join(out, 'Desktop', 'Recipe Box')}", my plans are in "${join(out, 'Documents', 'Recipe Box plans')}", and in my head I want it to work offline in the kitchen. Bring it all in, skip the Check and stop once the brief is written.` },
+  // After fresh-idea's trial verdict: "keep it" sets up the workspace just in time and moves the trial idea in.
+  { name: 'fresh-keep', phase: 2, fresh: true, cwd: out, prompt: '/founder:ceo\n\nKeep it: the nurse meal-prep idea I just checked. Stop once it\'s saved.' },
 ].filter((c) => Boolean(c.fresh) === fresh).filter((c) => !only || only.has(c.name)).map((c) => (fresh ? { ...c, prompt: `${c.prompt}\n\n${freshRules}` } : c));
 
 // --- Running and measuring -------------------------------------------------------------------------------------------

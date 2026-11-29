@@ -14,7 +14,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Settings come from `worksp
 Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs" --all`. It returns JSON in a few seconds, with no agent or searching. It starts from the catalog, the workspace repo's idea issues:
 - **Products:** every idea with `repo:`. Status always comes from GitHub, so every computer shows the same portfolio: each product's `STATE.md`, newest listen, finance and pipeline summaries, stale results, launch blockers and unfinished runs, plus its media folder and demo link. `sync` flags work on this computer that isn't pushed, or GitHub commits not pulled yet: show it as a warning.
 - **Ideas:** every other idea issue, open and closed (and retired products), with its stage, labels and metadata.
-- **Idea folders:** each one's latest score out of 40, its discovery phase, and whether it has a brief.
+- **Idea folders:** each one's light (Check) and score out of 10 (Prove), its stage, and whether it has a brief.
 - **Learnings:** the newest 5 lines of `LEARNINGS.md`.
 
 Read a product's backlog only for the counts by stage and its top `validated` idea.
