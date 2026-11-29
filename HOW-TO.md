@@ -55,8 +55,6 @@ check my idea: <your idea in a sentence or two>
 
 **When:** an idea looks good and you want to be sure before building.
 
-**Tip:** start a **new chat** for each big step. It costs less, and nothing is lost.
-
 **Say:**
 ```
 prove <idea name>

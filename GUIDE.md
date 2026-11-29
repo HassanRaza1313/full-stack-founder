@@ -154,8 +154,6 @@ check my idea: <your idea, in a sentence or two>
 
 ### Step 2: Prove it (about 20 minutes of work, plus your conversations)
 
-Start it in a new chat; everything is saved.
-
 ```
 prove <idea>
 ```

@@ -13,7 +13,7 @@
 - **Stages, in their words:** an idea goes **Idea → Checked → Proven → Built → Live** (labels `new`, `exploring`, `researching` then proven, `building`, `showcased` and later). Say the stage, not the label.
 - **Files they read are plain too:** `verdict.md`, the brief and the cases for and against follow `verdict.md`'s rules (references). Research files behind them can be technical.
 - **Results stay in the chat and the files.** Show a verdict or summary in the chat; never publish it as a web page or artifact unless the founder asks.
-- **A fresh chat per stage.** Check, Prove and Build each end by saying the next words to use in a new chat: everything is saved, and a long chat re-reads its whole history on every turn. Build has four: set up and spec, design, build, verify. Each starts at about 45k tokens a turn; one chat for all four grew to 123k.
+- **One chat, kept short.** The founder never has to open a new chat: the chat stays light because it only holds decisions and short reports (Context economy, below). Everything is saved to files, so a new chat or another computer can always pick up with "resume", but nothing requires one.
 
 **Open** with up to four lines: what it will do for them, in plain words, the steps and time, and what it needs from them. Infer a missing target from the current folder or the newest active idea, and say which one.
 

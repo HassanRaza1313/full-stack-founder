@@ -29,6 +29,6 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. Usually off
    6. **`services.json`:** empty it if the product has no database, so Docker never starts for it.
    7. **`Content log` Sheet** in the media folder, with columns `date, campaign, channel, asset path, post URL, impressions, reactions, comments, clicks, signups, notes`. Use the Sheets connector, otherwise an `.xlsx`. Link it in `STATE.md`.
    8. **Commit and push** `Add brief, roadmap and backlog`. The repo stays private until `/founder:showcase`.
-4. **Next:** `/founder:spec`, in a fresh session in this repo. Stop any time with `/founder:pause`.
+4. **Next:** the spec (`skills/spec/SKILL.md`), carrying on in this chat, in the product's folder. Stop any time with `/founder:pause`.
 
 **Template test:** `--local --out <scratch>` scaffolds only (about 700 MB). Put it on a roomy drive and delete it afterwards.

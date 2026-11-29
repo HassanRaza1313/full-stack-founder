@@ -34,4 +34,4 @@ Then apply the studio rules:
 - WCAG 2.2 AA
 - brand assets go to `paths.public` (the app's public or static folder) and the media folder's `Brand/`
 
-Close with screenshots (Playwright CLI, 1440×900 and 390×844, saved to `.artifacts/`). Next: in a new chat, say "**build it**" (`/founder:build`).
+Close with screenshots (Playwright CLI, 1440×900 and 390×844, saved to `.artifacts/`). Next: say "**build it**" (`/founder:build`).

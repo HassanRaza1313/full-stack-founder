@@ -31,7 +31,7 @@ Stage 2 of 3: **Check → Prove → Build**. The question: will people want it a
    Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/stage.mjs" --lint F/verdict.md` once and fix what it lists, in one edit.
 7. **Record it, in one call:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/stage.mjs" --record <slug> --stage prove --light <light> --score <n>/10 --next "say: build <name>" --tokens <the agents' total>`.
 8. **Stop: the founder decides.**
-   - "**Build it**" (with two versions: "**build yours**" or "**build version 2**"; the pick updates `00-intake/brief.md`): say `build <name>` in a new chat. It creates the private repo and moves this research in; the spec, design and marketing read it instead of asking again.
+   - "**Build it**" (with two versions: "**build yours**" or "**build version 2**"; the pick updates `00-intake/brief.md`): say `build <name>`. It creates the private repo and moves this research in; the spec, design and marketing read it instead of asking again.
    - "**Change it**": what to change, then one more round from step 3.
    - "**Build it anyway**" (if the light isn't green): recorded as their call in `decisions/<date>-your-call.md`, with the board's conditions listed as risks the build should watch.
    - "**Park it**" or "**Drop it**", with the reason kept.
