@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Reasoning-heavy work on Opus. Architecture and specs, complexity:high tickets, anything touching login, payments, data deletion, migrations or security, verifying security findings, go/no-go and pricing decisions, design direction, financial-model logic, synthesising research and objections, and tasks escalated after builder failed twice.
+description: Reasoning-heavy work on Opus. Architecture and specs, complexity:high tickets, anything touching login, payments, data deletion, migrations or security, verifying security findings, go/no-go and pricing decisions, financial-model logic, synthesising research and objections, and tasks escalated after builder failed twice.
 model: opus
 effort: high
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, WebSearch, WebFetch, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__context7__get-library-docs

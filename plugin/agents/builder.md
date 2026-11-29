@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Routine execution on Sonnet. Implements well-specified tickets labelled complexity:low or complexity:medium, writes tests, collects research, drafts copy and posts, builds HTML or Hyperframes compositions, runs QA passes, writes changelogs. Hands back anything high-risk or ambiguous.
+description: Routine execution on Sonnet. Implements well-specified tickets labelled complexity:low or complexity:medium, writes tests, collects research, drafts copy and posts, builds HTML or Hyperframes compositions, runs QA passes, does design work (direction, tokens, components, pages, polish) with Impeccable, writes changelogs. Hands back anything high-risk or ambiguous.
 model: sonnet
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, WebSearch, WebFetch, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__context7__get-library-docs
 ---

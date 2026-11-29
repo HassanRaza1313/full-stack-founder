@@ -13,7 +13,7 @@
 - **Stages, in their words:** an idea goes **Idea → Checked → Proven → Built → Live** (labels `new`, `exploring`, `researching` then proven, `building`, `showcased` and later). Say the stage, not the label.
 - **Files they read are plain too:** `verdict.md`, the brief and the cases for and against follow `verdict.md`'s rules (references). Research files behind them can be technical.
 - **Results stay in the chat and the files.** Show a verdict or summary in the chat; never publish it as a web page or artifact unless the founder asks.
-- **A fresh chat per stage.** Check, Prove and Build each end by saying the next words to use in a new chat: everything is saved, and a long chat re-reads its whole history on every turn.
+- **A fresh chat per stage.** Check, Prove and Build each end by saying the next words to use in a new chat: everything is saved, and a long chat re-reads its whole history on every turn. Build has four: set up and spec, design, build, verify. Each starts at about 45k tokens a turn; one chat for all four grew to 123k.
 
 **Open** with up to four lines: what it will do for them, in plain words, the steps and time, and what it needs from them. Infer a missing target from the current folder or the newest active idea, and say which one.
 
@@ -39,7 +39,9 @@
 
 **Context economy:**
 - Read the target's `INDEX.md` and files' headers before opening files.
-- Read only the sections a step needs.
+- Read only the sections a step needs, when that step starts, not every step's files up front: whatever is read early is re-read on every later turn.
+- Run the plugin's scripts; don't read their source. The usage line at the top, or the error, says what to pass.
+- Opus for judgement, Sonnet for work: `architect` only for security, money, high-risk tickets and decisions; everything else is `builder`. In measured build runs, Opus did 74% of the tokens, most of it routine.
 - Send bulk reading, research and generation to subagents: `scout` for lookups, `researcher` for web evidence, `analyst` for judging saved evidence, `builder` for routine work, `architect` for code and high-stakes design. Only researchers search the web: gather once into a notes file, then judge from the file. Every agent costs tokens just to start (6–12k with its own short tool list, 35–50k with every tool and connector), so use the fewest that do the job. The plugin's agents carry no connectors, so the user's other sessions keep theirs: a step that reads or writes through a connector (Drive, Sheets, Stripe, Supabase, PostHog, mail) runs in the main session. They write full results to files and reply with at most 10 lines. Run them in the foreground and wait for every one before closing: a flow never ends while a subagent is still working. Large tool output (page snapshots, logs, test runs) goes to a file and is read in parts, never pasted whole into the conversation, because every turn re-reads it.
 - Don't paste file contents, logs or long lists into chat. Link the file.
 - **Raw output stays out of git:** screenshots, Lighthouse reports, test logs and scanner JSON go in the repo's `.artifacts/` (gitignored). Only the one-page summaries (`qa-<date>.md`, `security-<date>.md`) are committed.

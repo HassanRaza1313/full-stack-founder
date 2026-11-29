@@ -360,3 +360,21 @@ test('setup-product --stack custom: studio files only, no web template, the arch
   assert.match(readFileSync(join(repo, 'docs', 'adr', '0001-architecture.md'), 'utf8'), /WebSocket service in Go/);
   assert.match(r.stdout, /custom stack/);
 });
+
+test('verify.mjs: runs the product commands in one call, reports failures with a short tail, keeps full logs', async () => {
+  const { gitRepo } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'shop'), {
+    'product/services.json': JSON.stringify({ commands: { check: 'node -e "console.log(1)"', typecheck: 'node -e "console.error(String.fromCharCode(84,83,50,51,48,52)); process.exit(2)"' } }),
+    'README.md': 'plain text',
+  });
+  const r = s.run('verify.mjs', ['--dir', repo, '--skip', 'test,gitleaks,semgrep']);
+  const out = json(r);
+  assert.equal(r.status, 1);
+  assert.deepEqual(out.failed, ['typecheck']);
+  assert.equal(out.steps.find((x) => x.name === 'check').ok, true);
+  assert.match(out.steps.find((x) => x.name === 'typecheck').tail.join(' '), /TS2304/);
+  assert.equal(out.steps.find((x) => x.name === 'text').garbled, 0);
+  assert.ok(out.notRun.some((n) => n.startsWith('build')), 'a missing command is named, not failed');
+  assert.ok(existsSync(join(repo, out.folder, 'typecheck.log')));
+});
