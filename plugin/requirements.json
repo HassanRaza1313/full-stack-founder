@@ -393,6 +393,9 @@
       "id": "semgrep",
       "stage": "build",
       "title": "Semgrep (code security scanner)",
+      "needs": [
+        "python"
+      ],
       "why": "/founder:verify checks the code for common security mistakes (the OWASP Top 10) without spending tokens. Free, runs on this computer.",
       "check": {
         "cmd": "semgrep --version"
