@@ -35,10 +35,12 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the
 
 **on:** for products on the template's stack (a `supabase` service). For others, host the demo where the engineering rules say; if no free host fits (a GPU, a big Docker stack), say so plainly and offer a recorded demo instead.
 1. Check that live demos are below `demos.maxLive`. Otherwise, ask which one comes down.
-2. **(the user)** creates the Vercel Hobby project. Point to the exact screen.
+2. **The host: Cloudflare Workers, free plan.** Its terms allow commercial use; Vercel's free Hobby plan doesn't, and a demo next to an early-access form is commercial. Build with the OpenNext adapter (`@opennextjs/cloudflare`) and read the compressed size Wrangler reports (`wrangler deploy --dry-run`):
+   - **Under 3 MB:** **(the user)** signs in to Cloudflare (`wrangler login`; point to the exact screen), then deploy after their yes.
+   - **Over 3 MB, or pages hit error 1102** (over the free 10 ms of CPU): say so plainly and offer, best first: a static export if the demo can be static (free on Workers' static assets), a recorded demo, or Workers Paid at $5 a month, only with their yes.
 3. **The database:** its own Supabase project if a slot is free, otherwise a schema in `studio`.
 4. Seed it, create a demo account (no sign-up), and set up a nightly `pg_cron` reset.
-5. **Address:** with `site.domain` set, point `<slug>.<site.domain>` at the deployment with a Cloudflare DNS record, once the user confirms. Without one, use the project's free `<project>.vercel.app` address.
+5. **Address:** with `site.domain` set (on Cloudflare), add `<slug>.<site.domain>` as the worker's custom domain, once the user confirms. Without one, use the free `<worker>.<account>.workers.dev` address.
 6. Set `demo: live` and `demo_url:`. Free Supabase projects pause after about a week without use; `/founder:listen` checks for that.
 
 **off:** remove the custom address if there is one, pause the database (deleting it needs its own confirmation), and set `demo: none`.

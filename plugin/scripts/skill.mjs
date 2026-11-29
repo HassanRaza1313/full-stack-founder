@@ -41,8 +41,11 @@ for (const root of roots) {
   const hit = existsSync(root) && find(root);
   if (hit) {
     console.log(hit);
+    // Heavy skills (journey.md, "Heavy skills run in an agent") are followed inside a subagent, not read in the main chat.
+    const kb = Math.round(statSync(hit).size / 1024);
+    if (kb > 8) console.error(`Heavy skill (${kb} KB): hand this path to the agent doing the job; don't read it in the main chat.`);
     process.exit(0);
   }
 }
-console.error(`Skill "${name}" isn't vendored or installed (looked in ${roots.join(', ')}). Run /founder:setup.`);
+console.error(`Skill "${name}" isn't vendored or installed (looked in ${roots.join(', ')}). Say "set everything up" to install it.`);
 process.exit(1);

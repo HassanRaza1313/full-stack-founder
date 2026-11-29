@@ -8,7 +8,7 @@
 //        node env.mjs test    --dir <code>                 runs the test command once and reports the result
 //        add --write <services.json> to detect to save `commands` (and found services) there; existing values are kept
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fail, isWin, loadConfig, parseArgs } from './lib.mjs';
@@ -107,7 +107,8 @@ function check() {
 function sh(line) {
   const swapped = line.replace(/\b(uv|uvx|pnpm|yarn|bun)\b(?=\s)/g, (t) => (t === 'uvx' ? (findTool('uvx') ?? findTool('uv')?.replace(/uv(\.exe)?"?$/, (m) => m.replace('uv', 'uvx')) ?? t) : findTool(t) ?? t));
   const r = spawnSync(swapped, { cwd: dir, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, UV_LINK_MODE: process.env.UV_LINK_MODE ?? 'copy' } });
-  return { line, code: r.status ?? 1, tail: `${r.stdout ?? ''}\n${r.stderr ?? ''}`.trim().split(/\r?\n/).slice(-8).join('\n') };
+  const all = `${r.stdout ?? ''}\n${r.stderr ?? ''}`.trim();
+  return { line, code: r.status ?? 1, all, tail: all.split(/\r?\n/).slice(-8).join('\n') };
 }
 
 const result = { dir, stacks: stacks.map(({ part, kind, tool, ready }) => ({ part, kind, tool, installed: ready })), commands, services, docker: compose ?? null };
@@ -141,6 +142,12 @@ if (cmd === 'detect') {
   const count = (re) => [...r.tail.matchAll(re)].reduce((n, m) => n + Number(m[1]), 0);
   const passed = count(/(\d+) passed/g) + count(/^(?:#|ℹ) pass (\d+)/gm);
   const failed = count(/(\d+) failed/g) + count(/^(?:#|ℹ) fail (\d+)/gm);
-  console.log(JSON.stringify({ ok: r.code === 0, line, passed, failed, tail: r.tail }, null, 1));
+  // The full log goes to the gitignored .artifacts/ folder; only the counts, the failing lines and the log's path are printed.
+  const logDir = join(dir, '.artifacts');
+  mkdirSync(logDir, { recursive: true });
+  const log = join(logDir, `test-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.log`);
+  writeFileSync(log, `$ ${line}\n\n${r.all}\n`);
+  const failing = r.code === 0 ? [] : [...new Set(r.all.split(/\r?\n/).filter((l) => /✖|✗|×|\bFAIL(ED)?\b|^not ok|AssertionError|Error:/.test(l)).map((l) => l.trim().slice(0, 200)))].slice(0, 12);
+  console.log(JSON.stringify({ ok: r.code === 0, line, passed, failed, failing, log, ...(r.code === 0 ? {} : { tail: r.tail }) }, null, 1));
   process.exit(r.code === 0 ? 0 : 1);
 }

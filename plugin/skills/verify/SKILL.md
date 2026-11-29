@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Release-candidate check, run locally. Exploratory QA in a real browser, Lighthouse, security and dependency audits; every finding filed. (Per-PR checks are CI plus implement-spec's code review.)
+description: Release-candidate check, run locally. Exploratory QA in a real browser, Lighthouse, free security scanners (gitleaks, Semgrep, a who-sees-what test), security and dependency audits; every finding filed. (Per-PR checks are CI plus implement-spec's code review.)
 argument-hint: "[product]"
 disable-model-invocation: true
 ---
@@ -9,13 +9,18 @@ disable-model-invocation: true
 
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder and `services.json` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/where.mjs"`. Gate: `build --product .`. Run in the product repo, with the services it needs (`session.mjs up`).
 
-1. **Baseline:** the product's own `commands` from `services.json` (`check`, `typecheck`, `test`, `build`), plus its end-to-end tests if it has them, and `gitleaks` across the full history. Skip a command the product doesn't have, and name it in the report.
-2. **Exploratory QA** (one `builder` with Playwright CLI, against `commands.url` with `commands.dev` running): the user stories at 1440×900 and 390×844, on seed data, including empty, slow, offline, bad input and the back button. Save `audits/qa-<date>.md`, with screenshots.
+Raw output (screenshots, Lighthouse, logs, scanner JSON) goes in the repo's `.artifacts/<date>/`, which git ignores. Only the summaries in `audits/` are committed.
+
+1. **Baseline:** the product's own `commands` from `services.json` (`check`, `typecheck`, `build`), and the tests with `node "${CLAUDE_PLUGIN_ROOT}/scripts/env.mjs" test --dir .` (it saves the full log and prints only counts and failures). Plus its end-to-end tests if it has them, and `gitleaks detect --redact` across the full history. Skip a command the product doesn't have, and name it in the report.
+2. **Scanners (free, no tokens):**
+   - `semgrep scan --config p/owasp-top-ten --config p/secrets --metrics=off --json -o .artifacts/<date>/semgrep.json`, plus the framework's set where there is one (`p/nextjs`, `p/react`, `p/django`, `p/flask`, `p/express`). Not installed: say so and carry on (`doctor.mjs --stage build` lists it).
+   - **Who sees what** (products with a Supabase database): `supabase test db` runs `supabase/tests/access.test.sql`. Every table has row-level security on, signed-out visitors see no private rows, and no user sees another's. Any failure is a P1.
+3. **Exploratory QA** (one `builder` with Playwright CLI, against `commands.url` with `commands.dev` running): the user stories at 1440×900 and 390×844, on seed data, including empty, slow, offline, bad input and the back button. Screenshots go to `.artifacts/<date>/qa/`; the summary is `audits/qa-<date>.md`.
    - **Keep it lean:** screenshots and short element lookups, never whole-page snapshots or DOM dumps in the conversation (save them to files if needed). A budget of about 60 browser actions; past it, write up what's covered and list the rest as not tested.
    - The main session waits for the QA report before moving on.
-3. **Lighthouse** (web apps only) on a local production build, against the spec budgets: `audits/lighthouse-<date>/`.
-4. **Security:** Cloudflare's `security-audit` (quick), plus `/security-review` on the changes since the last release. `architect` confirms the findings. Link the report from `STATE.md`.
-5. **Design:** Impeccable's `audit` on the changed screens.
-6. **Dependencies:** `commands.audit` (for example `pnpm audit`, `npm audit` or `pip-audit`): no high or critical vulnerabilities. The MVP milestone is done, apart from `launch-blocker` tickets.
-7. **File** one issue per real finding, `[P1]` to `[P3]`, as `type:bug` (with `risk:*` where it applies) or `type:idea`. A duplicate becomes a comment on the existing issue.
-8. **Close:** refresh the index and the `deploy-ready` line in `STATE.md`. Report results by area in plain words, and the count of serious problems (P1; it ships at 0). Next: fix the P1s, or `/founder:release` or `/founder:showcase`. Offer `/founder:pause`.
+4. **Lighthouse** (web apps only) on a local production build, against the spec budgets: the reports to `.artifacts/<date>/lighthouse/`, the scores in the QA summary.
+5. **Security** (one `architect`, which reads the heavy `security-audit` skill itself): Cloudflare's `security-audit` (quick) for the business logic the scanners can't see, `/security-review` on the changes since the last release, and the Semgrep findings, each confirmed or dismissed with a reason. Summary: `audits/security-<date>.md`, linked from `STATE.md`.
+6. **Design:** Impeccable's `audit` on the changed screens.
+7. **Dependencies:** `commands.audit` (for example `pnpm audit`, `npm audit` or `pip-audit`): no high or critical vulnerabilities. The MVP milestone is done, apart from `launch-blocker` tickets.
+8. **File** one issue per real finding, `[P1]` to `[P3]`, as `type:bug` (with `risk:*` where it applies) or `type:idea`. A duplicate becomes a comment on the existing issue.
+9. **Close:** refresh the index and the `deploy-ready` line in `STATE.md`. Report results by area in plain words, and the count of serious problems (P1; it ships at 0). Next: fix the P1s, or say "**release it**" or "**showcase it**". Offer "**pause**".

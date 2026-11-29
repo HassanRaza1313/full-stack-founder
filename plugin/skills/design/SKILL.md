@@ -12,6 +12,13 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` and the "Design" section of
 - **Product UI:** run the `impeccable` skill with the user's arguments. With no arguments, use `shape` if there's no real `DESIGN.md` yet; otherwise show Impeccable's menu.
 - **Landing, marketing or portfolio pages:** use MengTo's `build-awwwards-quality-sites`.
 - **Every UI change:** `no-ai-design-slop` is the quality gate.
+- **Two tools, two surfaces:** Impeccable for the product's own screens, Meng To for marketing sites. Don't add other design skills.
+
+**Order, every time:**
+1. **Tokens:** colour, type, spacing and radius, written into `DESIGN.md` and the theme before any screen.
+2. **Components:** buttons, inputs, cards and the app shell, built from the tokens only (no one-off colours or sizes).
+3. **Pages:** assembled from those components.
+4. **Polish:** hover, focus and pressed states, motion (with a reduced-motion fallback), empty and error states, and a check at 390 px wide.
 
 Then apply the studio rules:
 - tokens live at `paths.tokens` in `services.json`; with none, keep them in `DESIGN.md` and the app's own theme file
@@ -19,4 +26,4 @@ Then apply the studio rules:
 - WCAG 2.2 AA
 - brand assets go to `paths.public` (the app's public or static folder) and the media folder's `Brand/`
 
-Close with screenshots (Playwright CLI, 1440×900 and 390×844). Next: `/founder:build`.
+Close with screenshots (Playwright CLI, 1440×900 and 390×844, saved to `.artifacts/`). Next: say "**build it**" (`/founder:build`).

@@ -54,6 +54,17 @@ test('env test: runs the tests once and counts them (node --test output)', () =>
   const r = json(s.run('env.mjs', ['test', '--dir', code]));
   assert.equal(r.ok, true, r.tail);
   assert.equal(r.passed, 2);
+  assert.ok(r.log.includes('.artifacts') && existsSync(r.log), 'the full log is saved under .artifacts/');
+  assert.equal(r.tail, undefined, 'a passing run prints no log tail');
+});
+
+test('env test: a failing run names the failing test, not the whole log', () => {
+  const s = sandbox();
+  const code = join(s.root, 'failapp');
+  write(code, { 'package.json': JSON.stringify({ type: 'module', scripts: { test: 'node --test' } }), 'test/a.test.js': "import { test } from 'node:test';\nimport assert from 'node:assert';\ntest('adds up', () => assert.equal(1 + 1, 3));\n" });
+  const r = json(s.run('env.mjs', ['test', '--dir', code]));
+  assert.equal(r.ok, false);
+  assert.ok(r.failing.some((l) => /adds up|AssertionError/.test(l)), JSON.stringify(r.failing));
 });
 
 test('where: a product repo finds its knowledge folder in the workspace', () => {
@@ -250,4 +261,22 @@ test('workspace init in an isolated run leaves this computer\'s settings alone',
     { env: { ...s.env, STUDIO_DIR: '', FOUNDER_STATE_DIR: state, FOUNDER_TRIAL_DIR: join(s.root, 'trial') }, encoding: 'utf8' });
   assert.match(r.stdout, /STUDIO_DIR left unchanged \(isolated run\)/, r.stdout + r.stderr);
   assert.equal(JSON.parse(readFileSync(join(state, 'state.json'), 'utf8')).workspace, dir);
+});
+
+test('secret check: does nothing for other commands or outside product repos, and stops a commit with a key in it', async () => {
+  const { gitRepo } = await import('./helpers.mjs');
+  const s = sandbox();
+  const hook = (cwd, command) => spawnSync('node', [script('secret-check.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd, tool_input: { command } }) });
+  assert.equal(hook(s.root, 'ls -la').status, 0, 'not a git command');
+  const plain = gitRepo(join(s.root, 'plain'), { 'a.txt': 'hi\n' });
+  assert.equal(hook(plain, 'git commit -m x').status, 0, 'not a product repo');
+  const app = gitRepo(join(s.root, 'app'), { 'product/services.json': '{}', 'README.md': '# app\n' });
+  assert.equal(hook(app, 'git commit -m x').status, 0, 'nothing staged');
+  if (spawnSync('gitleaks', ['version'], { shell: process.platform === 'win32' }).status !== 0) return; // CI without gitleaks
+  writeFileSync(join(app, 'config.js'), `export const key = "${'sk_live_' + '51H8xQ2eZvKYlo2C9aP3bW7dR4kL6mN8pQ1sT3uV5wX7yZ9'}";\n`);
+  execFileSync('git', ['-C', app, 'add', 'config.js']);
+  const r = hook(app, 'git commit -m "add config"');
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /secrets/);
+  assert.equal(hook(s.root, `git -C "${app}" status`).status, 0, 'status is not a commit');
 });

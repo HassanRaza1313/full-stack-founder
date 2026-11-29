@@ -144,7 +144,7 @@ if (localOnly && args['create-repo']) {
   if (!git(codeDir, 'rev-parse', '--git-dir')) run('git', ['-C', codeDir, 'init', '-b', 'main']);
   const gi = join(codeDir, '.gitignore');
   const ignore = existsSync(gi) ? readFileSync(gi, 'utf8') : '';
-  const need = ['.env', '.env.*', '!.env.example', 'node_modules/', '.venv/', '__pycache__/'].filter((l) => !ignore.split(/\r?\n/).includes(l));
+  const need = ['.env', '.env.*', '!.env.example', 'node_modules/', '.venv/', '__pycache__/', '.artifacts/'].filter((l) => !ignore.split(/\r?\n/).includes(l));
   if (need.length) writeFileSync(gi, `${ignore}${ignore && !ignore.endsWith('\n') ? '\n' : ''}${need.join('\n')}\n`);
   const leaks = spawnSync('gitleaks', ['detect', '--no-git', '--source', codeDir, '--no-banner', '--exit-code', '3'], { encoding: 'utf8', shell: process.platform === 'win32' });
   if (leaks.status === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then run adopt again.');

@@ -7,7 +7,8 @@
 - **One question at a time,** with a suggested answer they can accept with "yes".
 - **Plain words** in everything they see. Say what a thing means for them, not its name: "saved privately on GitHub", not "pushed to a private repo"; "your app's settings", not "env vars". Words to translate: repo, branch, commit, PR, labels, metadata, slug, gate, venv, migration, schema, ADR, P1, MDX, CLI, token budget. Commands and file paths go in the files and the closing line, not in the middle of the conversation.
 - **Show progress** as a short checklist toward the goal, not as tool calls.
-- **Next step as words they can say back:** "Say **build it** to start", with the command after it for people who like typing them.
+- **Next step as words they can say back:** "Say **build it** to start". Only seven commands show in the `/` menu (ceo, check, prove, build, ask, pause, resume); add the command after the words only for those. Every other step is reached by its words, through `/founder:ceo`, so never tell them to type a command that isn't in the menu.
+- **Detail level:** `detail` in the local config (`workspace.mjs show`). `plain` (the default) is everything here. `technical` adds, at the end of each step, the file paths, the commands run, test counts and the decisions with their reasons. Same work, more shown.
 - **Costs** lead with time ("about 10 minutes"); the token estimate follows in brackets.
 - **Stages, in their words:** an idea goes **Idea → Checked → Proven → Built → Live** (labels `new`, `exploring`, `researching` then proven, `building`, `showcased` and later). Say the stage, not the label.
 - **Files they read are plain too:** `verdict.md`, the brief and the cases for and against follow `verdict.md`'s rules (references). Research files behind them can be technical.
@@ -28,6 +29,7 @@
 **Start from the brief.** For an idea or product, `00-intake/brief.md` (from `/founder:check`, or `/founder:adopt` for existing code) is the founder's own picture, and `verdict.md` is where it stands. Every step reads it first, works from it rather than the one-line idea, and asks nothing it already answers.
 
 **Delegate the work.** When a step needs a job done, the skill named in `skills.md` (same folder) does it. To run one, `node "<plugin>/scripts/skill.mjs" <name>` prints its file: read it and follow it. That's the pinned copy this release was tested with, so don't use the Skill tool for these. Inside it, `${CLAUDE_SKILL_DIR}` means that file's folder, and any other skill it names is loaded the same way. If skill.mjs can't find one, say which and stop that step: never work from a web copy or from memory. Studio supplies the target, the context (saved results, notes, the brief) and the saving; it never re-implements what that skill does.
+- **Heavy skills run in an agent.** When skill.mjs says a file is heavy (over 8 KB: most marketing, sales, legal and security skills), don't read it in this chat. Hand its path to the agent doing the job (`builder` for drafts, `architect` for positioning, security and money), with the inputs and the file to write. The agent follows it in full and replies in at most 10 lines. Full expertise, without loading 15–30 KB into every later turn here.
 
 **Running another studio command** (from a playbook, `/founder:ceo` or `/founder:next`): our commands are user-only, so read `<plugin>/skills/<name>/SKILL.md` and follow it.
 
@@ -38,6 +40,8 @@
 - Read only the sections a step needs.
 - Send bulk reading, research and generation to subagents: `scout` for lookups, `researcher` for web evidence, `analyst` for judging saved evidence, `builder` for routine work, `architect` for code and high-stakes design. Only researchers search the web: gather once into a notes file, then judge from the file. Every agent costs tokens just to start (6–12k with its own short tool list, 35–50k with every tool and connector), so use the fewest that do the job. The plugin's agents carry no connectors, so the user's other sessions keep theirs: a step that reads or writes through a connector (Drive, Sheets, Stripe, Supabase, PostHog, mail) runs in the main session. They write full results to files and reply with at most 10 lines. Run them in the foreground and wait for every one before closing: a flow never ends while a subagent is still working. Large tool output (page snapshots, logs, test runs) goes to a file and is read in parts, never pasted whole into the conversation, because every turn re-reads it.
 - Don't paste file contents, logs or long lists into chat. Link the file.
+- **Raw output stays out of git:** screenshots, Lighthouse reports, test logs and scanner JSON go in the repo's `.artifacts/` (gitignored). Only the one-page summaries (`qa-<date>.md`, `security-<date>.md`) are committed.
+- **Folders appear when needed:** a product's knowledge folder starts nearly empty. Create a folder (`sales/`, `marketing/`…) when its first file is written; never add empty ones.
 
 **Safety:**
 - Note or make a commit before changing files.

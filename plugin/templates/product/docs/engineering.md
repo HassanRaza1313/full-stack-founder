@@ -24,12 +24,14 @@ Tickets get `complexity:low|medium|high`, `area:*` and `risk:*`. Track-2-only wo
 
 - **Implementer subagents:** `builder` by default. A `complexity:high` or `risk:*` ticket, or one that failed twice, goes to `architect`. Security and payment code never goes to a cheaper model.
 - **Services:** start only what a ticket needs (`/founder:resume up <id>`).
-- **Migrations:** `supabase/migrations/<ts>_<name>.sql`, with row-level security on every table, expand then contract, then `pnpm db:types`.
+- **Migrations:** `supabase/migrations/<ts>_<name>.sql`, with row-level security on every table, expand then contract, then `pnpm db:types`. Each new table goes into `supabase/tests/access.test.sql` (`owned_tables` or, rarely, `public_tables`), and the seed has rows for two demo users.
+- **Security on every change:** check who's signed in and what they may do on every route, server action and API handler; no service keys in browser code or public env variables; parameterised queries only. A `git commit` or `git push` with something that looks like a key in it is stopped by the plugin's gitleaks check.
 - **Review:** one PR per spec, reviewed by the user. CI must be green.
 - **After merge:** run `/founder:verify` before a release or showcase. `/founder:pause` ends the session.
 
 ## Design: `/founder:design` (Impeccable)
 
+- **Order:** tokens first (colour, type, spacing, radius, in `DESIGN.md` and `packages/shared/src/tokens.ts`), then components, then pages. A last pass for hover and focus states, motion, and a check at 390 px wide.
 - **New UI:** `shape`, then build, with `generate` for variants to pick from. `document` keeps `DESIGN.md` current.
 - **Before shipping:** `critique`, `audit` and `polish`.
 - **Motion:** the GSAP skills. **Landing, marketing and portfolio pages:** MengTo's `build-awwwards-quality-sites`. **Quality gate on all UI:** `no-ai-design-slop`.

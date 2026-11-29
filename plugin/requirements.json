@@ -390,6 +390,21 @@
       "url": "https://github.com/gitleaks/gitleaks"
     },
     {
+      "id": "semgrep",
+      "stage": "build",
+      "title": "Semgrep (code security scanner)",
+      "why": "/founder:verify checks the code for common security mistakes (the OWASP Top 10) without spending tokens. Free, runs on this computer.",
+      "check": {
+        "cmd": "semgrep --version"
+      },
+      "fix": {
+        "win": "python -m pip install --user semgrep",
+        "mac": "brew install semgrep",
+        "linux": "python3 -m pip install --user semgrep"
+      },
+      "url": "https://semgrep.dev/docs/getting-started/quickstart"
+    },
+    {
       "id": "docker",
       "stage": "build",
       "title": "Docker",
@@ -552,13 +567,30 @@
       }
     },
     {
+      "id": "cloudflare",
+      "stage": "showcase",
+      "title": "Signed in to Cloudflare",
+      "needs": [
+        "node"
+      ],
+      "why": "Free hosting for live product demos (Workers free plan, which allows commercial use).",
+      "check": {
+        "cmd": "npx --yes wrangler@4 whoami"
+      },
+      "url": "https://dash.cloudflare.com/sign-up",
+      "manual": [
+        "Create a free Cloudflare account.",
+        "In a terminal, run `npx wrangler login` and approve it in the browser."
+      ]
+    },
+    {
       "id": "vercel",
       "stage": "showcase",
       "title": "Signed in to Vercel",
       "needs": [
         "node"
       ],
-      "why": "Free hosting for your portfolio site and demos (Hobby plan, non-commercial).",
+      "why": "Free hosting for your personal portfolio site (Hobby plan, non-commercial). Product demos go on Cloudflare instead.",
       "check": {
         "cmd": "vercel whoami"
       },

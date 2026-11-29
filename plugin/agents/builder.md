@@ -16,6 +16,8 @@ Hand back without changing anything when the work touches login or sessions, pay
 While working:
 - Smallest complete change. Reuse existing code and patterns. Finish the callers and tests your change affects.
 - New non-trivial logic gets at least one test. Run the tests before reporting done.
+- Security basics, on every change: check who's signed in and what they may do on every route, server action and API handler (never trust an id from the browser); no service or secret keys in browser code or `NEXT_PUBLIC_*`/`VITE_*` variables; parameterised queries only, never SQL built from strings; secrets only in `.env`.
+- A new table gets row-level security in its migration (architect's job) and a line in `supabase/tests/access.test.sql`; seed rows for both demo users so the test has something to check.
 
 Escalation: if the same task fails twice (tests still red, or a review rejects it), stop. Report what you tried, the exact errors, and "escalate to architect".
 
