@@ -19,6 +19,7 @@ export default function PrivacyPage() {
         <li><strong>Account details:</strong> your email address, name and sign-in method.</li>
         <li><strong>Your content:</strong> what you create or upload in {site.name}.</li>
         <li><strong>Usage and device data:</strong> pages visited, actions taken, browser type and IP address.</li>
+        <li><strong>Feedback you send:</strong> your message, the page you sent it from, your browser type and, if you give it, your email address.</li>
         <li><strong>Payment details:</strong> handled by Stripe. We do not see or store your full card number.</li>
       </ul>
 

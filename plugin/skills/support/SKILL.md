@@ -12,7 +12,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `gra
 
 | Item | Done by | Output |
 |---|---|---|
-| `triage` | Anthropic customer-support's `ticket-triage`, on the Gmail label `support/<name>` (or pasted messages) | Each message is sorted into answer, bug or idea. Bugs become `type:bug` issues; requests become evidence comments on ideas (or new `type:idea` drafts) |
+| `triage` | Anthropic customer-support's `ticket-triage`, on the Gmail label `support/<name>`, the product's `feedback` table (`status = 'new'`, through the `supabase` MCP server) and outside GitHub issues (as `/founder:listen` reads them), or pasted messages | Each message is sorted into answer, bug or idea. Bugs become `type:bug` issues; requests become evidence comments on ideas (or new `type:idea` drafts) |
 | `reply` | `draft-response`, in the product's voice from `.agents/product-marketing.md` | Gmail drafts or text; the user sends them |
 | `help-docs` | `kb-article`, from questions asked 3 or more times | Pages at `paths.help` (or a `docs/help/` folder), as a PR |
 | `retention` | Corey Haines's `churn-prevention`, `onboarding` and `emails`, using activation and churn data from `/founder:listen` | `marketing/retention/<date>.md` and email drafts |

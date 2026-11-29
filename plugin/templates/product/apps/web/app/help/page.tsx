@@ -1,3 +1,4 @@
+import { FeedbackForm } from "@/components/feedback-form";
 import { contactLine, site } from "@/lib/site";
 
 export const metadata = { title: "Help" };
@@ -52,7 +53,10 @@ export default function HelpPage() {
       ))}
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Still need help?</h2>
-        <p className="mt-2">To reach us, {contactLine}.</p>
+        <p className="mt-2">Report a problem, suggest an improvement or ask a question below. To reach us directly, {contactLine}.</p>
+        <div className="mt-4">
+          <FeedbackForm />
+        </div>
       </section>
     </main>
   );

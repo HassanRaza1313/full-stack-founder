@@ -26,6 +26,7 @@ Tickets get `complexity:low|medium|high`, `area:*` and `risk:*`. Track-2-only wo
 - **Services:** start only what a ticket needs (`/founder:resume up <id>`).
 - **Migrations:** `supabase/migrations/<ts>_<name>.sql`, with row-level security on every table, expand then contract, then `pnpm db:types`. Each new table goes into `supabase/tests/access.test.sql` (`owned_tables` or, rarely, `public_tables`), and the seed has rows for two demo users.
 - **Security on every change:** check who's signed in and what they may do on every route, server action and API handler; no service keys in browser code or public env variables; parameterised queries only. A `git commit` or `git push` with something that looks like a key in it is stopped by the plugin's gitleaks check.
+- **Feedback:** the help page carries the in-app feedback form (`components/feedback-form.tsx` → `/api/feedback` → the server-only `feedback` table). Put a "Send feedback" link to it in the app shell. Never give the table a public policy: listen and support read it with the service role.
 - **Review:** one PR per spec, reviewed by the user. CI must be green.
 - **After merge:** run `/founder:verify` before a release or showcase. `/founder:pause` ends the session.
 

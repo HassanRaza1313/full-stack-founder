@@ -14,6 +14,7 @@ create temp table public_tables (name text primary key) on commit drop;
 -- Tables whose rows belong to one user, and the column that says which.
 create temp table owned_tables (name text primary key, owner_column text not null) on commit drop;
 -- insert into owned_tables values ('notes', 'user_id');
+-- 'feedback' is in neither list: only the server reads it, so test 2 checks no visitor can.
 
 grant select on public_tables, owned_tables to anon, authenticated;
 
