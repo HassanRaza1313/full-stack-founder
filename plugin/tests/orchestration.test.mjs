@@ -167,6 +167,8 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
   assert.deepEqual(out.missing.map((m) => m.do), ['design brief B, "apply the fix list"']);
   writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items\n');
   assert.equal(check().ok, true);
+  writeFileSync(join(repo, 'src-new.tsx'), 'export {}\n');
+  assert.ok(check().missing.some((m) => /work is committed \(1 file not saved: src-new\.tsx\)/.test(m.what)), 'unsaved work keeps the stage open');
   const build = json(s.run('done.mjs', ['build', '--dir', repo]));
   assert.ok(build.missing.some((m) => /context pack/.test(m.what)) && build.missing.some((m) => /stage: building/.test(m.what)));
 });

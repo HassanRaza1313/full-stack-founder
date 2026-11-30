@@ -149,6 +149,8 @@ const cases = [
   // one part changed. For stage-design, first put rota-meals on a branch from its spec commit.
   { name: 'stage-verify', phase: 2, minutes: 40, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo verify it\n\nRun the whole check. Don\'t file issues, push or deploy: write the findings to the audit files only.' },
   { name: 'stage-design', phase: 2, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design it\n\nTake the recommended direction. Don\'t push.' },
+  // For stage-build, first put rota-meals on a branch from its design commit.
+  { name: 'stage-build', phase: 2, minutes: 60, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo build it\n\nBuild the approved spec on the design that\'s there. Don\'t push or open a pull request.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
   { name: 'build-full', phase: 4, minutes: 90, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
   // phase 5: verify on what build-full made (its own step, so a long build can't starve it).

@@ -2,6 +2,7 @@
 // Checks that a stage really finished, from the files it must leave behind (references/stages.md), so a step can't
 // be skipped by accident: the chat runs this before closing a stage and does whatever it lists.
 //   node done.mjs design|build|verify [--dir .]
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fail, parseArgs, productDir } from './lib.mjs';
@@ -47,6 +48,13 @@ if (stage === 'verify') {
   const audits = [join(knowledge, 'audits'), join(dir, 'audits')].flatMap((a) => (existsSync(a) ? readdirSync(a).map((f) => join(a, f)) : []));
   need(audits.some((f) => /qa-\d{4}-\d\d-\d\d\.md$/.test(f) && recent(f)), 'a QA summary from this week (audits/qa-<date>.md)', 'verify brief: QA');
   need(audits.some((f) => /security-\d{4}-\d\d-\d\d\.md$/.test(f) && recent(f)), 'a security summary from this week (audits/security-<date>.md)', 'verify brief: security');
+}
+
+// Every stage ends saved: nothing changed or new outside .artifacts/ (raw output, gitignored).
+const git = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, encoding: 'utf8' });
+if (git.status === 0) {
+  const loose = git.stdout.split(/\r?\n/).filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '')).filter((p) => !p.startsWith('.artifacts/'));
+  need(loose.length === 0, `the stage's work is committed (${loose.length} file${loose.length === 1 ? '' : 's'} not saved: ${loose.slice(0, 5).join(', ')}${loose.length > 5 ? '…' : ''})`, 'commit those files (git add them by name), unless one shouldn\'t be kept: then delete it or add it to .gitignore');
 }
 
 console.log(JSON.stringify({ ok: missing.length === 0, stage, missing }, null, 1));

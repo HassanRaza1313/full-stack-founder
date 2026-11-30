@@ -16,7 +16,8 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. This chat o
 3. **The screens:** `builder` with `screens.md`, task "build".
 4. **The critique:** `architect` with `critique.md`.
 5. **The fixes:** `builder` with `screens.md`, task "apply the fix list".
-6. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" design --dir .`. Do whatever it lists, then run it again. The stage isn't finished until it passes.
+6. **Save:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set "next=say: build it" --commit "Design <feature>" --add <DESIGN.md and every file the agents changed>` (from `git status`).
+7. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" design --dir .`. Do whatever it lists, then run it again. The stage isn't finished until it passes.
 
 **Other uses:** any other Impeccable command (`critique`, `audit`, `polish`, `document`, `generate`) goes to one `architect` with that command, `DESIGN.md` and the screens it concerns. Landing, marketing and portfolio pages use MengTo's `build-awwwards-quality-sites` instead, in one `architect` with the same contract rules. `no-ai-design-slop` is the quality bar for every UI change; no other design skills.
 
