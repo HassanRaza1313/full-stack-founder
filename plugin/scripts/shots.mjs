@@ -3,13 +3,39 @@
 // at the few they need. Uses Playwright CLI (headless), with Microsoft Edge as the fallback browser.
 //   node shots.mjs --url http://localhost:3000 --routes /,/plan [--sizes 1440x900,390x844] [--out .artifacts/<date>/shots]
 //   node shots.mjs --serve .artifacts/design --routes /a.html,/b.html   (serves a folder of static previews itself; saves next to them)
+//   node shots.mjs --start --routes /,/plan   (starts the product with commands.dev from services.json, waits for commands.url, stops it after)
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs } from './lib.mjs';
+import { parseArgs, productDir } from './lib.mjs';
 
 const args = parseArgs();
-if (!args.url && !args.serve) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>]'); process.exit(1); }
+if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>]'); process.exit(1); }
+// --start: the product's own dev command, in the background, stopped (with its children) when this ends.
+let app = null;
+if (args.start) {
+  const commands = (() => { try { return JSON.parse(readFileSync(join(productDir(process.cwd()), 'services.json'), 'utf8')).commands ?? {}; } catch { return {}; } })();
+  if (!commands.dev || !commands.url) { console.error('services.json needs commands.dev and commands.url for --start.'); process.exit(1); }
+  const already = await fetch(commands.url).then(() => true, () => false);
+  if (!already) {
+    app = spawn(commands.dev, { shell: true, stdio: 'ignore', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }, detached: process.platform !== 'win32' });
+    const until = Date.now() + 180_000;
+    let up = false;
+    while (!up && Date.now() < until && app.exitCode === null) {
+      await new Promise((r) => setTimeout(r, 1500));
+      up = await fetch(commands.url).then(() => true, () => false);
+    }
+    if (!up) { stopApp(); console.error(`The app didn't answer at ${commands.url} within 3 minutes (${commands.dev}).`); process.exit(1); }
+  }
+  args.url = commands.url;
+}
+function stopApp() {
+  if (!app?.pid) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+  else try { process.kill(-app.pid); } catch {}
+  app = null;
+}
+process.on('exit', stopApp);
 // --serve: a static server in a child process (this one blocks on each browser call), stopped at the end.
 let server = null;
 if (args.serve) {

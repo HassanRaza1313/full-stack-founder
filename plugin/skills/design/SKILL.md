@@ -22,4 +22,6 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. This chat o
 
 **Why the split:** in a measured run, one Opus agent doing all of this grew to 146k tokens a turn and used 5.5M. With the contract as the only hand-over, Opus still makes every design decision, and no one re-reads the references.
 
-**Close:** show two of the screenshots (a wide one and a 390 px one), then: say "**build it**" (`/founder:build`).
+Between steps, this chat doesn't check the agents' work itself (no app, no screenshots, no reading their files): `done.mjs` does.
+
+**Close:** show two of the critique's screenshots (a wide one and a 390 px one, in `.artifacts/<date>/shots/`), then: say "**build it**" (`/founder:build`).

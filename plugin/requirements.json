@@ -398,7 +398,8 @@
       ],
       "why": "/founder:verify checks the code for common security mistakes (the OWASP Top 10) without spending tokens. Free, runs on this computer.",
       "check": {
-        "cmd": "semgrep --version"
+        "fn": "pipUserTool",
+        "tool": "semgrep"
       },
       "fix": {
         "win": { "fn": "pipUser", "package": "semgrep" },

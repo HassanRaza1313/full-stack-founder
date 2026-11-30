@@ -86,6 +86,16 @@ let pluginListPromise;
 
 const checks = {
   cmd: async (c) => (c.equals === undefined ? okAsync(c.cmd) : (await sh(c.cmd)).out === c.equals),
+  // A pip --user tool counts as installed when it's on PATH or in pip's user scripts folder: verify.mjs looks there too.
+  async pipUserTool(c) {
+    if (await okAsync(`${c.tool} --version`)) return true;
+    for (const py of ['python', 'python3']) {
+      const r = await sh(`${py} -c "import sysconfig, os; print(sysconfig.get_path('scripts', os.name + '_user'))"`);
+      const dir = r.ok ? r.out.trim() : '';
+      if (dir && [c.tool, `${c.tool}.exe`].some((f) => existsSync(join(dir, f)))) return { ok: true, note: `in ${dir} (not on PATH; the plugin's checks find it there)` };
+    }
+    return false;
+  },
   nodeVersion: (c) => Number(process.versions.node.split('.')[0]) >= c.min,
   machine(c) {
     const ram = totalmem() / 2 ** 30;
