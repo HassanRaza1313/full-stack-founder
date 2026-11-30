@@ -2,13 +2,26 @@
 // Screenshots of a running app's pages at each size, saved to files in one call, so the design critic and QA look only
 // at the few they need. Uses Playwright CLI (headless), with Microsoft Edge as the fallback browser.
 //   node shots.mjs --url http://localhost:3000 --routes /,/plan [--sizes 1440x900,390x844] [--out .artifacts/<date>/shots]
-import { spawnSync } from 'node:child_process';
+//   node shots.mjs --serve .artifacts/design --routes /a.html,/b.html   (serves a folder of static previews itself; saves next to them)
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from './lib.mjs';
 
 const args = parseArgs();
-if (!args.url) { console.error('Usage: shots.mjs --url <base url> [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>]'); process.exit(1); }
+if (!args.url && !args.serve) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>]'); process.exit(1); }
+// --serve: a static server in a child process (this one blocks on each browser call), stopped at the end.
+let server = null;
+if (args.serve) {
+  const root = resolve(String(args.serve));
+  const code = "const h=require('http'),f=require('fs'),p=require('path');const r=process.argv[1];const t={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};" +
+    "h.createServer((q,s)=>{const x=p.join(r,decodeURIComponent(q.url.split('?')[0]));if(!x.startsWith(r)||!f.existsSync(x)||f.statSync(x).isDirectory()){s.writeHead(404);return s.end();}s.writeHead(200,{'content-type':t[p.extname(x)]||'application/octet-stream'});f.createReadStream(x).pipe(s);}).listen(0,'127.0.0.1',function(){console.log(this.address().port);});";
+  server = spawn(process.execPath, ['-e', code, root], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = await new Promise((ok, no) => { server.stdout.once('data', (d) => ok(String(d).trim())); server.once('exit', () => no(new Error('server stopped'))); });
+  args.url = `http://127.0.0.1:${port}/`;
+  args.out ??= root;
+}
+process.on('exit', () => server?.kill());
 const routes = String(args.routes ?? '/').split(',').map((r) => r.trim()).filter(Boolean);
 const sizes = String(args.sizes ?? '1440x900,390x844').split(',').map((s) => s.trim().split('x').map(Number));
 const out = resolve(args.out ?? join('.artifacts', new Date().toLocaleDateString('en-CA'), 'shots'));
@@ -19,8 +32,9 @@ const cli = (a) => spawnSync('playwright-cli', win ? a.map((x) => (/[\s&()]/.tes
 if (cli(['--version']).status !== 0) { console.error('Playwright CLI isn\'t installed: say "set everything up" (build stage) to add it.'); process.exit(1); }
 
 const session = `-s=founder-shots-${process.pid}`;
-const tryOpen = (extra) => cli([session, 'open', args.url, ...extra]).status === 0;
-if (!tryOpen([]) && !tryOpen(['--browser', 'msedge'])) { console.error(`Couldn't open a browser at ${args.url}. Is the app running?`); process.exit(1); }
+// Open on a blank page: a start URL that 404s (a folder of previews) would fail the open itself.
+const tryOpen = (extra) => cli([session, 'open', 'about:blank', ...extra]).status === 0;
+if (!tryOpen([]) && !tryOpen(['--browser', 'msedge'])) { console.error('No browser would start (Chrome or Edge).'); process.exit(1); }
 const saved = []; const failed = [];
 try {
   for (const [w, h] of sizes) {
@@ -30,7 +44,7 @@ try {
       const name = `${(r.replace(/^\/|\/$/g, '') || 'home').replace(/[^a-z0-9]+/gi, '-')}-${w}x${h}.png`;
       const file = join(out, name);
       const ok = cli([session, 'goto', url]).status === 0 && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
-      (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h}`);
+      (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h} (is the app running at ${args.url}?)`);
     }
   }
 } finally { cli([session, 'close']); }

@@ -69,6 +69,27 @@ test('names.mjs and shots.mjs: say how to use them when called without what they
   assert.match(shots.stderr, /Usage: shots\.mjs --url/);
 });
 
+test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1', () => {
+  const s = sandbox();
+  const r = s.run('contrast.mjs', ['#1a1a1a on #fffbe6', '#999 on #fff', '#767676 on #fff:large', 'red on blue']);
+  assert.equal(r.status, 1);
+  const out = json(r);
+  assert.deepEqual(out.results.map((x) => x.aa), [true, false, true, undefined]);
+  assert.equal(out.results[1].ratio, 2.85);
+  assert.deepEqual(out.failing, ['#999 on #fff', 'red on blue']);
+  assert.equal(s.run('contrast.mjs', ['#000 on #fff']).status, 0);
+});
+
+test('design: the directions agent writes the contract for its pick, so the recommended one needs no second agent', () => {
+  const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
+  assert.match(card, /Only if they pick another/);
+  const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
+  assert.match(brief, /For the recommended one, write the contract straight away/);
+  assert.match(brief, /contrast\.mjs/);
+  assert.match(brief, /shots\.mjs" --serve/);
+  assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /Don't open Impeccable, any design reference, the spec or the tickets/);
+});
+
 test('session-state hook: hands a product session its stage and next step; silent elsewhere', () => {
   const s = sandbox();
   const repo = product(s, 'shop');

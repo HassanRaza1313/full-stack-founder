@@ -1,16 +1,25 @@
-# Design brief A: the contract (`architect`, Opus)
+# Design brief A: directions and the contract (`architect`, Opus)
 
 You decide how the product looks, once, so nobody after you needs the design references. Read everything below in one turn, decide, write, stop. About 25 turns.
 
-**Read, in one turn:** the spec (the issue or its file), `.artifacts/build/context.md` if it exists, `brand/colours.md` and `brand/type.md` if they exist, and Impeccable's `SKILL.md` plus the one reference its `shape` command names (find them with `node "<plugin>/scripts/skill.mjs" impeccable`, or in the Impeccable plugin's folder). Nothing else from Impeccable.
+**Read, in one turn:** the spec (the issue or its file), `.artifacts/build/context.md` if it exists, `brand/colours.md` and `brand/type.md` if they exist, the theme file (`paths.tokens` in `services.json`), and Impeccable's `SKILL.md`, `reference/shape.md` and `reference/new-work.md` (find them with `node "<plugin>/scripts/skill.mjs" impeccable`, or in the Impeccable plugin's folder). Nothing else from Impeccable, and no screenshots from earlier runs.
 
-**Two passes, because the founder picks in between:**
+**Two tools do the mechanics, so don't write your own:**
+- `node "<plugin>/scripts/contrast.mjs" "#1a1a1a on #fffbe6" "#666 on #fff:large"`: WCAG 2.2 AA ratios for every pair, in one call.
+- `node "<plugin>/scripts/shots.mjs" --serve .artifacts/design --routes /a-name.html,/b-name.html --sizes 390x844`: serves the previews and screenshots them, in one call.
 
-1. **Directions** (when the task says "directions"): two or three directions, best first, written to `.artifacts/design/directions.md`. Each has a name, one line on the feeling, its full tokens (colour with hex codes and contrast checked against WCAG 2.2 AA, type, spacing, radius) and one small rendered preview: an HTML file in `.artifacts/design/` screenshotted with `node "<plugin>/scripts/shots.mjs"` (serve it with any static server). Reply with the names, one line each, the recommended pick and the preview paths. Stop.
-2. **The contract** (when the task names the pick): from `.artifacts/design/directions.md` only (the references aren't needed again). Write it into `DESIGN.md`, at most two pages, under exactly these headings, and the tokens into the theme (`paths.tokens` in `services.json`, or the app's own theme file):
-   - `## Tokens`: colour, type, spacing, radius, motion (with the reduced-motion fallback).
-   - `## Components`: each one the screens need (buttons, inputs, cards, the app shell…), with its states: hover, focus, pressed, disabled.
-   - `## Screens`: for each screen in the spec, its layout, the components it uses, and its empty, error, loading and 390 px states.
-   Reply in at most 10 lines: the direction, the files written. Stop.
+**Directions** (task "directions"): one pass that ends with a contract the founder can accept with "yes".
+1. Two or three directions, best first, written to `.artifacts/design/directions.md`. Each has a name, one line on the feeling, its full tokens (colour with hex codes and contrast checked with `contrast.mjs`, type, spacing, radius) and one small preview: an HTML file in `.artifacts/design/`, screenshotted with `shots.mjs --serve`.
+2. For the recommended one, write the contract straight away (below), so picking it costs nothing more.
+3. Reply in at most 10 lines: the names, one line each, the recommended pick, the preview paths, and that the contract is written for the recommended one. Stop.
+
+**Switch** (task "switch the contract to <pick>", only when the founder picks another direction): from `.artifacts/design/directions.md` and `DESIGN.md` only (the references aren't needed again). Replace the tokens in `DESIGN.md` and the theme, and change only the components and screens that direction changes. Reply in at most 5 lines. Stop.
+
+**The contract:** `DESIGN.md`, at most two pages, under exactly these headings, with `direction: <name>` in its header, and the tokens in the theme:
+- `## Tokens`: colour, type, spacing, radius, motion (with the reduced-motion fallback).
+- `## Components`: each one the screens need (buttons, inputs, cards, the app shell…), with its states: hover, focus, pressed, disabled.
+- `## Screens`: for each screen in the spec, its layout, the components it uses, what it shows, and its empty, error, loading and 390 px states. Write it so the builder needs nothing but this file: it won't read the spec.
+
+Run the product's `check` command once after writing the theme; don't build or start the app (the critique does that).
 
 Rules: brand assets (wordmark, favicon, app icon) go to `paths.public` and the media folder's `Brand/`; GSAP for motion; WCAG 2.2 AA; motion with a reduced-motion fallback; no one-off colours or sizes outside the tokens; `no-ai-design-slop` is the quality bar.
