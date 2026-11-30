@@ -15,7 +15,7 @@ const dir = resolve(args.dir ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));
 const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
 const commands = services.commands ?? {};
-const date = new Date().toISOString().slice(0, 10);
+const date = new Date().toLocaleDateString('en-CA');
 const out = join(dir, '.artifacts', date, 'verify');
 mkdirSync(out, { recursive: true });
 const list = (v) => (typeof v === 'string' ? new Set(v.split(',').map((s) => s.trim())) : null);

@@ -11,7 +11,7 @@ const args = parseArgs();
 if (!args.url) { console.error('Usage: shots.mjs --url <base url> [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>]'); process.exit(1); }
 const routes = String(args.routes ?? '/').split(',').map((r) => r.trim()).filter(Boolean);
 const sizes = String(args.sizes ?? '1440x900,390x844').split(',').map((s) => s.trim().split('x').map(Number));
-const out = resolve(args.out ?? join('.artifacts', new Date().toISOString().slice(0, 10), 'shots'));
+const out = resolve(args.out ?? join('.artifacts', new Date().toLocaleDateString('en-CA'), 'shots'));
 mkdirSync(out, { recursive: true });
 const cli = (a) => spawnSync('playwright-cli', a, { encoding: 'utf8', shell: process.platform === 'win32', timeout: 90_000 });
 if (cli(['--version']).status !== 0) { console.error('Playwright CLI isn\'t installed: say "set everything up" (build stage) to add it.'); process.exit(1); }
