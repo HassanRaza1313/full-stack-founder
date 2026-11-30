@@ -13,7 +13,9 @@ const routes = String(args.routes ?? '/').split(',').map((r) => r.trim()).filter
 const sizes = String(args.sizes ?? '1440x900,390x844').split(',').map((s) => s.trim().split('x').map(Number));
 const out = resolve(args.out ?? join('.artifacts', new Date().toLocaleDateString('en-CA'), 'shots'));
 mkdirSync(out, { recursive: true });
-const cli = (a) => spawnSync('playwright-cli', a, { encoding: 'utf8', shell: process.platform === 'win32', timeout: 90_000 });
+// On Windows the CLI is a .cmd, so it runs through the shell, which splits unquoted paths at spaces ("Product Catalog").
+const win = process.platform === 'win32';
+const cli = (a) => spawnSync('playwright-cli', win ? a.map((x) => (/[\s&()]/.test(x) ? `"${x}"` : x)) : a, { encoding: 'utf8', shell: win, timeout: 90_000 });
 if (cli(['--version']).status !== 0) { console.error('Playwright CLI isn\'t installed: say "set everything up" (build stage) to add it.'); process.exit(1); }
 
 const session = `-s=founder-shots-${process.pid}`;
