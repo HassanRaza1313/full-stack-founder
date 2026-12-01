@@ -11,12 +11,12 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
 
 **Who thinks, who types.** Opus (this chat and `architect`) does the thinking: the plan, the product's core logic, the data model, APIs, state, anything risky, and the review. Sonnet (`builder`) does what the spec and design already decide. This chat orchestrates: it starts each agent with its brief's path and the task and reads the short reports; it never reads the briefs, implement-spec or the code itself. Briefs: `${CLAUDE_PLUGIN_ROOT}/skills/build/briefs/`.
 
-1. **Target:** an `approved` spec, by default the newest one.
+1. **Target:** an `approved` spec, by default the newest one. Check its status from the first lines of its file (`status:` in the header); never read the spec or tickets in full here: the skeleton does.
    - **Not in a product repo yet** (an idea, or a folder with no knowledge folder): run playbook `idea-to-launch` from step 4 in this chat, working in the product's folder once it exists, and stop at its **Stop:** points.
    - **No approved spec:** write one first (`skills/spec/SKILL.md`), then come back.
    - **No `DESIGN.md` yet** and the spec has screens: say so in one line and offer "**design it**" first; building without it is the founder's call.
 2. **The verdict, in one line, never a question.** From the idea's `verdict.md` header. Green: say nothing. Yellow, red or none: "The verdict was 🟡 on <date> (<call>); building anyway, as you asked." Not recorded yet: record it as their call (`decisions/<date>-your-call.md`). Then carry on: the verdict is advice, not a gate.
-3. **Build, in this order** (Matt Pocock's implement-spec, as `node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" implement-spec` names it, is what the agents follow; the order and the briefs are the studio's):
+3. **Build, in this order** (the briefs carry Matt Pocock's implement-spec method, test-first and in parallel, so no one reads that skill itself; don't pass it to the agents):
    1. **The branch:** a build branch. Note its first commit (`git rev-parse HEAD`): the review diffs from there. Don't read the spec here: the skeleton does.
    2. **The skeleton:** `architect` with `skeleton.md`. It makes the context pack too.
    3. **The tickets:** one fresh agent per packet in `.artifacts/build/tickets/`, in parallel where they don't touch the same files, with `ticket.md` and its packet; the packet's `agent:` line says which agent type. A "needs architect" reply goes to `architect` with the same packet.
