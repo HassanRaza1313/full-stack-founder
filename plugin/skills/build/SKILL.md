@@ -17,10 +17,10 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
    - **No `DESIGN.md` yet** and the spec has screens: say so in one line and offer "**design it**" first; building without it is the founder's call.
 2. **The verdict, in one line, never a question.** From the idea's `verdict.md` header. Green: say nothing. Yellow, red or none: "The verdict was 🟡 on <date> (<call>); building anyway, as you asked." Not recorded yet: record it as their call (`decisions/<date>-your-call.md`). Then carry on: the verdict is advice, not a gate.
 3. **Build, in this order** (Matt Pocock's implement-spec, as `node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" implement-spec` names it, is what the agents follow; the order and the briefs are the studio's):
-   1. **The branch and the context pack:** a build branch, then `node "${CLAUDE_PLUGIN_ROOT}/scripts/context-pack.mjs" --dir . --files <every file the spec touches>`.
-   2. **The skeleton:** `architect` with `skeleton.md`.
+   1. **The branch:** a build branch. Note its first commit (`git rev-parse HEAD`): the review diffs from there. Don't read the spec here: the skeleton does.
+   2. **The skeleton:** `architect` with `skeleton.md`. It makes the context pack too.
    3. **The tickets:** one fresh agent per packet in `.artifacts/build/tickets/`, in parallel where they don't touch the same files, with `ticket.md` and its packet; the packet's `agent:` line says which agent type. A "needs architect" reply goes to `architect` with the same packet.
-   4. **The review:** `architect` with `review.md`. Its fixes go to the agent type it names, with `ticket.md` and the finding as the packet.
+   4. **The review:** `architect` with `review.md` and the build's first commit. Its fixes go to the agent type it names, with `ticket.md` and the finding as the packet.
 4. **Mark the idea** `status:building` (`gh issue edit`), then `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set stage=building "next=say: verify it" --commit "Build <spec>"`.
 5. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" build --dir .`. Do whatever it lists, then run it again.
 6. **Close** with the PR link for the user to review, then: say "**verify it**" to check it before anything goes public, or "**pause**" to stop for the day.
