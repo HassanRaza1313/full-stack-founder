@@ -7,8 +7,8 @@ coverage/
 .env.local
 .env.*.local
 *.local.json
-supabase/.branches/
-supabase/.temp/
+supabase/.branches/ # founder:db
+supabase/.temp/ # founder:db
 .playwright/
 .playwright-cli/
 .DS_Store

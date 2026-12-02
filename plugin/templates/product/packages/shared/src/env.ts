@@ -8,21 +8,21 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_CONTACT_EMAIL: optional,
-  NEXT_PUBLIC_SUPABASE_URL: optional,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: optional,
-  SUPABASE_SERVICE_ROLE_KEY: optional,
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional,
-  TURNSTILE_SECRET_KEY: optional,
-  STRIPE_SECRET_KEY: optional,
-  STRIPE_WEBHOOK_SECRET: optional,
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optional,
-  RESEND_API_KEY: optional,
-  EMAIL_FROM: optional,
-  NEXT_PUBLIC_POSTHOG_KEY: optional,
-  NEXT_PUBLIC_POSTHOG_HOST: optional,
+  NEXT_PUBLIC_SUPABASE_URL: optional, // founder:db
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: optional, // founder:db
+  SUPABASE_SERVICE_ROLE_KEY: optional, // founder:db
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional, // founder:captcha
+  TURNSTILE_SECRET_KEY: optional, // founder:captcha
+  STRIPE_SECRET_KEY: optional, // founder:payments
+  STRIPE_WEBHOOK_SECRET: optional, // founder:payments
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: optional, // founder:payments
+  RESEND_API_KEY: optional, // founder:email
+  EMAIL_FROM: optional, // founder:email
+  NEXT_PUBLIC_POSTHOG_KEY: optional, // founder:analytics
+  NEXT_PUBLIC_POSTHOG_HOST: optional, // founder:analytics
   SENTRY_DSN: optional,
-  UPSTASH_REDIS_REST_URL: optional,
-  UPSTASH_REDIS_REST_TOKEN: optional,
+  UPSTASH_REDIS_REST_URL: optional, // founder:ratelimit
+  UPSTASH_REDIS_REST_TOKEN: optional, // founder:ratelimit
 });
 
 export type ServerEnv = z.infer<typeof schema>;
@@ -38,12 +38,12 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
 
 /** Variables production can't run without. /deploy adds this check to the production build. */
 export const PRODUCTION_REQUIRED = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "TURNSTILE_SECRET_KEY",
-  "RESEND_API_KEY",
-  "EMAIL_FROM",
+  "NEXT_PUBLIC_SUPABASE_URL", // founder:db
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY", // founder:db
+  "SUPABASE_SERVICE_ROLE_KEY", // founder:db
+  "TURNSTILE_SECRET_KEY", // founder:captcha
+  "RESEND_API_KEY", // founder:email
+  "EMAIL_FROM", // founder:email
 ] as const satisfies readonly (keyof ServerEnv)[];
 
 export function assertProductionEnv(env: ServerEnv = serverEnv()): void {

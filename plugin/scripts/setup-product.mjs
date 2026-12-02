@@ -3,11 +3,14 @@
 // Usage: node setup-product.mjs --slug meal-planner --name "Meal Planner" [--stack template|custom] [--local] [--out <folder>] [--skip-install]
 // --stack custom (or an idea whose 04-product/architecture.md says `stack: custom`) skips the web template's code and
 // keeps only the studio's habits (docs, CI checks, product/ knowledge); the architect then scaffolds the chosen stack.
+// --uses db,auth,... (or the architecture's `parts:` line) keeps only those parts of the template (trim-template.mjs); without
+// either, every part stays.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
+import { PARTS, resolveUses, trim } from './trim-template.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = parseArgs();
@@ -35,6 +38,11 @@ const plannedStack = architectureFile && existsSync(architectureFile)
 const stack = args.stack ?? plannedStack ?? 'template';
 if (!['template', 'custom'].includes(stack)) fail('--stack must be template or custom');
 const custom = stack === 'custom';
+// Which parts of the template the product uses: --uses, else the architecture's `parts:` line, else all of them.
+const plannedParts = architectureFile && existsSync(architectureFile)
+  ? readFileSync(architectureFile, 'utf8').match(/^parts:\s*([a-z, ]+)$/im)?.[1] : undefined;
+const usesList = String(args.uses ?? plannedParts ?? Object.keys(PARTS).join(',')).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
+try { resolveUses(usesList); } catch (e) { fail(e.message); }
 // The web template's own code and config: left out of a custom stack, which the architect scaffolds from architecture.md.
 const WEB_ONLY = new Set(['apps', 'packages', 'supabase', 'package.json', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json',
   '.env.example', 'docs/adr', '.github/workflows/ci.yml', '.github/workflows/backup.yml', '.github/dependabot.yml']);
@@ -72,6 +80,11 @@ function overlay(dir) {
   }
 }
 overlay(template);
+if (!custom) {
+  const t = trim(target, usesList);
+  step(t.dropped.length ? `Leaving out what it doesn't use: ${t.dropped.map((p) => PARTS[p]).join('; ')}` : 'Keeping every part of the template');
+}
+const usesDb = custom || usesList.includes('db');
 if (custom) {
   writeUtf8(join(target, 'product', 'services.json'), `${JSON.stringify({
     $comment: 'Filled from product/discovery/04-product/architecture.md when the stack is scaffolded: services to run while working, and the commands verify uses (install, dev, url, check, typecheck, test, build, audit, seed).',
@@ -87,20 +100,20 @@ run('npm', ['pkg', 'set', 'scripts.typecheck=next typegen && tsc --noEmit', 'scr
 
 if (!args['skip-install']) {
   step('Installing dependencies');
-  inTarget('pnpm', ['add', '-w', '-D', 'turbo', '@biomejs/biome', 'typescript', 'vitest', 'supabase']);
+  inTarget('pnpm', ['add', '-w', '-D', 'turbo', '@biomejs/biome', 'typescript', 'vitest', ...(usesDb ? ['supabase'] : [])]);
   inTarget('pnpm', ['--filter', '@repo/shared', 'add', 'zod']);
   inTarget('pnpm', ['--filter', '@repo/shared', 'add', '-D', 'typescript', 'vitest', '@types/node']);
   inTarget('pnpm', ['--filter', 'web', 'add', '@repo/shared@workspace:*']);
   inTarget('pnpm', ['--filter', 'web', 'add', '-D', 'vitest']);
 
-  step('Configuring Biome and Supabase');
+  step(usesDb ? 'Configuring Biome and Supabase' : 'Configuring Biome');
   inTarget('pnpm', ['exec', 'biome', 'init']);
   const biomePath = join(target, 'biome.json');
   const biome = JSON.parse(readFileSync(biomePath, 'utf8'));
   biome.vcs = { enabled: true, clientKind: 'git', useIgnoreFile: true };
   biome.css = { parser: { tailwindDirectives: true } };
   writeUtf8(biomePath, `${JSON.stringify(biome, null, 2)}\n`);
-  inTarget('pnpm', ['exec', 'supabase', 'init', '--force']);
+  if (usesDb) inTarget('pnpm', ['exec', 'supabase', 'init', '--force']);
   inTarget('pnpm', ['exec', 'biome', 'check', '--write', '.']);
 }
 }

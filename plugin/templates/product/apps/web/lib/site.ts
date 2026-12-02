@@ -10,13 +10,15 @@ export const site = {
   legalReviewed: false,
   // Keep only the services the product really uses.
   processors: [
-    { name: "Supabase", purpose: "database, sign-in and file storage" },
-    { name: "Cloudflare", purpose: "hosting and bot protection (Turnstile)" },
-    { name: "Stripe", purpose: "payments and invoices" },
-    { name: "Resend", purpose: "account and service emails" },
+    { name: "Supabase", purpose: "database, sign-in and file storage" }, // founder:db,auth
+    { name: "Supabase", purpose: "database and file storage" }, // founder:db,!auth
+    { name: "Cloudflare", purpose: "hosting and bot protection (Turnstile)" }, // founder:captcha
+    { name: "Cloudflare", purpose: "hosting" }, // founder:!captcha
+    { name: "Stripe", purpose: "payments and invoices" }, // founder:payments
+    { name: "Resend", purpose: "account and service emails" }, // founder:email
     { name: "Sentry", purpose: "error reports" },
-    { name: "PostHog", purpose: "product analytics" },
-    { name: "Upstash", purpose: "rate limiting" },
+    { name: "PostHog", purpose: "product analytics" }, // founder:analytics
+    { name: "Upstash", purpose: "rate limiting" }, // founder:ratelimit
   ],
 };
 

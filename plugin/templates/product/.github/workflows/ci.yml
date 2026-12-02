@@ -22,4 +22,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      # /founder:build adds the Playwright end-to-end job (with `supabase start`) once the first end-to-end test exists.
+      # /founder:build adds the Playwright end-to-end job (with `supabase start`) once the first end-to-end test exists. # founder:db
+      # /founder:build adds the Playwright end-to-end job once the first end-to-end test exists. # founder:!db

@@ -1,11 +1,12 @@
-import { FeedbackForm } from "@/components/feedback-form";
+import { FeedbackForm } from "@/components/feedback-form"; // founder:db
 import { contactLine, site } from "@/lib/site";
 
 export const metadata = { title: "Help" };
 
-// The account tasks every product built from this template has. Build adds the product's own top tasks first, from
+// The common tasks (accounts, plans, your data) of the parts this product has. Build adds the product's own top tasks first, from
 // product/discovery/04-product/user-journey.md, and keeps each answer to the steps a user actually follows.
 const topics: { title: string; steps: string[] }[] = [
+  // founder:auth {
   {
     title: "Create an account",
     steps: [
@@ -20,6 +21,8 @@ const topics: { title: string; steps: string[] }[] = [
       "Follow the link in the email to choose a new password.",
     ],
   },
+  // founder:}
+  // founder:payments {
   {
     title: "Manage a paid plan",
     steps: [
@@ -27,6 +30,8 @@ const topics: { title: string; steps: string[] }[] = [
       "Cancelling takes effect at the end of the current billing period.",
     ],
   },
+  // founder:}
+  // founder:auth {
   {
     title: "Export or delete your data",
     steps: [
@@ -34,11 +39,14 @@ const topics: { title: string; steps: string[] }[] = [
       "Select Delete account to close your account and delete your data, as described in the privacy policy.",
     ],
   },
+  // founder:}
 ];
 
+// founder:db {
 // The form needs somewhere to save messages: without the database settings it would fail on every message, so the
 // section then offers the contact line alone.
 const feedbackOn = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+// founder:}
 
 export default function HelpPage() {
   return (
@@ -58,11 +66,13 @@ export default function HelpPage() {
       <section id="feedback" className="mt-12 border-t pt-8">
         <h2 className="text-lg font-semibold">Send feedback</h2>
         <p className="mt-2 text-neutral-600">A problem, an idea or a question. To reach us directly, {contactLine}.</p>
+        {/* founder:db { */}
         {feedbackOn && (
           <div className="mt-4">
             <FeedbackForm />
           </div>
         )}
+        {/* founder:} */}
       </section>
     </main>
   );

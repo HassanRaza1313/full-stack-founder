@@ -6,7 +6,8 @@ Read this before spec, design or build work. It's studio's layer on top of Matt 
 
 `/founder:spec` chains `grill-with-docs` → `to-spec` → your approval → `to-tickets`. Every spec includes:
 - user stories with Given/When/Then
-- the data model, with row-level security per role
+- the data model, with row-level security per role <!-- founder:db -->
+- the data model (what is kept, and where) <!-- founder:!db -->
 - server actions
 - loading, empty, error and offline states
 - analytics events
@@ -24,9 +25,9 @@ Tickets get `complexity:low|medium|high`, `area:*` and `risk:*`. Track-2-only wo
 
 - **Implementer subagents:** the product's core logic goes to `architect` (Opus): domain rules, the data model and migrations, APIs and server actions, state, anything `complexity:high` or `risk:*`, and any ticket that failed twice. Work the spec and `DESIGN.md` already decide goes to `builder` (Sonnet): screens from the approved design, wiring, copy, config, tests for stated behaviour. Security and payment code never goes to a cheaper model. The architect writes this skeleton and every ticket's tests first; a builder ticket is done when its tests pass, unchanged.
 - **Services:** start only what a ticket needs (`/founder:resume up <id>`).
-- **Migrations:** `supabase/migrations/<ts>_<name>.sql`, with row-level security on every table, expand then contract, then `pnpm db:types`. Each new table goes into `supabase/tests/access.test.sql` (`owned_tables` or, rarely, `public_tables`), and the seed has rows for two demo users.
-- **Security on every change:** check who's signed in and what they may do on every route, server action and API handler; no service keys in browser code or public env variables; parameterised queries only. A `git commit` or `git push` with something that looks like a key in it is stopped by the plugin's gitleaks check.
-- **Feedback:** one way in, kept quiet. The form sits at the bottom of the help page (`components/feedback-form.tsx` → `/api/feedback` → the server-only `feedback` table), and the footer has a plain "Feedback" text link to `/help#feedback`. No floating buttons, pop-ups or surveys. Never give the table a public policy: `scripts/feedback.mjs` (plugin) reads it with the service role.
+- **Migrations:** `supabase/migrations/<ts>_<name>.sql`, with row-level security on every table, expand then contract, then `pnpm db:types`. Each new table goes into `supabase/tests/access.test.sql` (`owned_tables` or, rarely, `public_tables`), and the seed has rows for two demo users. <!-- founder:db -->
+- **Security on every change:** check who may do what on every route, server action and API handler; no service keys in browser code or public env variables; parameterised queries only. A `git commit` or `git push` with something that looks like a key in it is stopped by the plugin's gitleaks check.
+- **Feedback:** one way in, kept quiet. The form sits at the bottom of the help page (`components/feedback-form.tsx` → `/api/feedback` → the server-only `feedback` table), and the footer has a plain "Feedback" text link to `/help#feedback`. No floating buttons, pop-ups or surveys. Never give the table a public policy: `scripts/feedback.mjs` (plugin) reads it with the service role. <!-- founder:db -->
 - **Review:** one PR per spec, reviewed by the user. CI must be green.
 - **After merge:** run `/founder:verify` before a release or showcase. `/founder:pause` ends the session.
 

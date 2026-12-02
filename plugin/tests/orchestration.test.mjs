@@ -5,6 +5,51 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
+import { cpSync, readdirSync } from 'node:fs';
+import { resolveUses, trimText } from '../scripts/trim-template.mjs';
+
+test('trim-template: markers keep or drop lines and blocks, and leave commands like /founder:build alone', () => {
+  const uses = resolveUses(['db', 'payments']);
+  assert.deepEqual([...uses].sort(), ['db', 'payments', 'ratelimit'], 'the feedback table needs rate limits');
+  assert.ok(!resolveUses(['auth']).has('auth'), 'no database, no sign-in');
+  assert.throws(() => resolveUses(['blockchain']), /Unknown part "blockchain"/);
+  const text = [
+    'a // founder:db',
+    'b // founder:email',
+    'c // founder:db,!auth',
+    '  // founder:payments {',
+    'd',
+    '  // founder:email {',
+    'e',
+    '  // founder:}',
+    '  // founder:}',
+    '{/* founder:!payments { */}',
+    'f',
+    '{/* founder:} */}',
+    '# run /founder:build next',
+    'g <!-- founder:analytics -->',
+  ].join('\n');
+  assert.equal(trimText(text, uses), ['a', 'c', 'd', '# run /founder:build next'].join('\n'));
+});
+
+test('trim-template: the whole template, with no parts, leaves no markers and nothing about missing parts', () => {
+  const s = sandbox();
+  const dir = join(s.root, 'product');
+  cpSync(join(plugin, 'templates', 'product'), dir, { recursive: true });
+  const out = json(s.run('trim-template.mjs', ['--dir', dir, '--uses', 'none']));
+  assert.ok(out.removed.includes('supabase') && out.removed.includes('apps/web/lib/feedback.ts'));
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+  const all = walk(dir).map((f) => readFileSync(f, 'utf8')).join('\n');
+  assert.doesNotMatch(all, /founder:(!?(db|auth|payments|email|analytics|ratelimit|captcha)\b|\})/);
+  for (const word of ['Stripe', 'Supabase', 'Turnstile', 'PostHog', 'Upstash', 'Resend', 'FeedbackForm', 'signed in']) {
+    // Advice on adding a part later ("add Supabase when…") is allowed; describing it as there isn't.
+    const describes = (f) => readFileSync(f, 'utf8').split('\n').some((l) => l.includes(word) && !/\badd (Supabase|it)\b|once there's a database/.test(l));
+    const hits = walk(dir).filter((f) => !/STATE\.md$/.test(f) && describes(f));
+    assert.deepEqual(hits.map((f) => f.slice(dir.length + 1)), [], `${word} is gone`);
+  }
+  assert.doesNotMatch(readFileSync(join(dir, 'package.json'), 'utf8'), /"db:/);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8')).services, []);
+});
 
 const hook = (name, input, env) => spawnSync('node', [join(plugin, 'scripts', 'hooks', name)], { input: JSON.stringify(input), encoding: 'utf8', env });
 const product = (s, name, files = {}) => gitRepo(join(s.root, name), { 'product/services.json': '{"commands":{"test":"node --test"}}', 'product/STATE.md': 'stage: spec\nnext: say: design it\ngate: none\n\n## Where I left off\n\n- **Done:** the spec.\n', ...files });

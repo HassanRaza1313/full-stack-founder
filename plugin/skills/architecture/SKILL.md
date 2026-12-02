@@ -36,6 +36,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    ---
    topic: architecture
    stack: template            # template | custom
+   parts: db, auth, payments
    decided: 2026-11-29
    test: Docker on this computer, Cloudflare Workers free plan
    production: about $60 a month at 1,000 users (prices checked 2026-11-29)
@@ -51,5 +52,6 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    ## Growing it
    What to change at 10× and 100× the numbers above, and the signs that it's time.
    ```
+   `parts:` (template stack only) lists which of the template's parts the product uses, from `db` (database and file storage), `auth` (sign-in), `payments`, `email`, `analytics`, `ratelimit`, `captcha`, or `none`. Product setup removes the rest, with their pages' lines, so nothing describes what the app doesn't have. A part not needed for the first version is left out: adding it later is a ticket.
 7. **Existing code:** compare what's there with the needs. Recommend keep, extend (add the missing parts) or move (with the steps and the risk). Never rewrite working code without a yes.
 8. **Close:** "Saved how <name> is built. Next: say **set it up**" (product setup, which uses this file), or for an existing product, "**spec it**".
