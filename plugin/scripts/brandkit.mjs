@@ -19,15 +19,22 @@ const brand = join(knowledge, 'brand');
 const services = (() => { try { return JSON.parse(read(join(knowledge, 'services.json'))); } catch { return {}; } })();
 const name = read(join(dir, 'README.md')).match(/^#\s+(.+)$/m)?.[1].trim() ?? basename(dir);
 
+/** The picked part of a brand file: everything before an "Options" or "Alternatives" heading. */
+const picked = (md) => md.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').split(/^#{2,3}[^\n]*\b(?:options|alternatives|considered)\b/im)[0];
 /** Colour lines with a hex code: "- **Primary** #1f6feb: buttons and links" → { name, hex, use }. */
 export function colours(md) {
-  return md.split('\n').map((l) => l.match(/^\s*[-*|]?\s*\**([^#*|:]{1,40}?)\**\s*[:|—-]?\s*`?(#[0-9a-f]{6}|#[0-9a-f]{3})\b`?\s*[:|—-]?\s*(.*)$/i))
+  return picked(md).split('\n').map((l) => l.match(/^\s*[-*|]?\s*\**([^#*|:]{1,40}?)\**\s*[:|—-]?\s*`?(#[0-9a-f]{6}|#[0-9a-f]{3})\b`?\s*[:|—-]?\s*(.*)$/i))
     .filter(Boolean).map((m) => ({ name: m[1].trim(), hex: m[2], use: m[3].replace(/\|/g, ' ').trim() }));
 }
-/** "Display: Fraunces" or "- **Body** — Inter, 16px" → { role, font }. */
+/** "Display: Fraunces", "- **Body** — Inter, 16px", "Headings: **Inter**" or "| Body | Inter |" → { role, font }. */
 export function fonts(md) {
-  return md.split('\n').map((l) => l.match(/^\s*[-*]?\s*\**(Display|Headings?|Titles?|Body|Text|UI|Labels?|Mono|Code)\**\s*[:—-]\s*\**([A-Z][A-Za-z0-9 ]{1,30}?)\**(?=[,(.;]|\s+\d|\s*$)/))
+  return picked(md).split('\n').map((l) => l.match(/^\s*[-*|]?\s*\**(Display|Headings?|Titles?|Body|Text|UI|Labels?|Mono|Code)\**(?:\s+(?:font|face|typeface))?\s*[:—|-]\s*[*`]*([A-Z][A-Za-z0-9 ]{1,30}?)[*`]*(?=\s*[,(.;|]|\s+\d+\s*(?:px|pt|rem|em|\/)|\s*$)/))
     .filter(Boolean).map((m) => ({ role: m[1], font: m[2].trim() }));
+}
+/** The title colour: the darkest picked colour, so the name reads on the white page. */
+export function inkOf(cs) {
+  const lum = (hex) => { const h = hex.length === 4 ? hex.slice(1).split('').map((c) => c + c).join('') : hex.slice(1); return [0, 2, 4].reduce((s, i, k) => s + parseInt(h.slice(i, i + 2), 16) * [0.2126, 0.7152, 0.0722][k], 0); };
+  return cs.length ? cs.reduce((a, b) => (lum(b.hex) < lum(a.hex) ? b : a)).hex : '#111111';
 }
 const section = (md, title) => md.match(new RegExp(`^#{2,3}\\s+${title}[^\\n]*\\n([\\s\\S]*?)(?=^#{1,3}\\s|$(?![\\s\\S]))`, 'mi'))?.[1].trim() ?? '';
 const mdLite = (md) => md.split(/\n{2,}/).map((b) => (/^\s*[-*] /m.test(b) ? `<ul>${b.split('\n').filter((l) => /^\s*[-*] /.test(l)).map((l) => `<li>${esc(l.replace(/^\s*[-*] /, '').replace(/\*\*/g, ''))}</li>`).join('')}</ul>` : `<p>${esc(b.replace(/\*\*/g, '').replace(/^#+\s*/, ''))}</p>`)).join('');
@@ -45,8 +52,9 @@ const fs = fonts(read(join(brand, 'type.md')));
 const voice = section(read(join(dir, '.agents', 'product-marketing.md')), 'Voice') || section(read(join(brand, 'guidelines.md')), 'Voice');
 const guide = read(join(brand, 'guidelines.md'));
 const doList = section(guide, 'Do\\b'); const dontList = section(guide, "Don'?t");
-const ink = cs[0]?.hex ?? '#111111';
-const fontLink = fs.length ? `<link href="https://fonts.googleapis.com/css2?${[...new Set(fs.map((f) => f.font))].map((f) => `family=${f.replace(/ /g, '+')}:wght@400;700`).join('&')}&display=swap" rel="stylesheet">` : '';
+const ink = inkOf(cs);
+const webFonts = [...new Set(fs.map((f) => f.font))].filter((f) => !/^(system|sans serif|serif|monospace)\b/i.test(f));
+const fontLink = webFonts.length ? `<link href="https://fonts.googleapis.com/css2?${webFonts.map((f) => `family=${f.replace(/ /g, '+')}:wght@400;700`).join('&')}&display=swap" rel="stylesheet">` : '';
 const missing = [!logos.length && 'logo', !cs.length && 'colours', !fs.length && 'type', !voice && 'voice', !guide && 'brand guide'].filter(Boolean);
 
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(name)} · brand kit</title>${fontLink}

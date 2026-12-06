@@ -33,6 +33,7 @@ function hashDir(dir) {
   const h = createHash('sha256');
   const walk = (d) => readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).forEach((e) => {
     const p = join(d, e.name);
+    if (e.isDirectory() && e.name === '__pycache__') return; // Python's own cache, made when a vendored script runs
     if (e.isDirectory()) return walk(p);
     h.update(`${relative(dir, p).replace(/\\/g, '/')}\0`);
     h.update(readFileSync(p).toString('latin1').replace(/\r\n/g, '\n'));

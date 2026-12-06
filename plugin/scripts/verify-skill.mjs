@@ -2,7 +2,7 @@
 // Writes the product's own verification skill, .claude/skills/verify-app/SKILL.md (pstack's idea: check the real thing
 // the same way every time). It knows how this product starts, is seeded and is checked; the skeleton fills its key
 // flows. Every ticket, QA pass and release check uses it, so no agent works out how to check the app again.
-//   node verify-skill.mjs [--dir .] [--force]
+//   node verify-skill.mjs [--dir .] [--force] | --dir . --flows .artifacts/build/flows.md
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs, productDir } from './lib.mjs';
@@ -10,6 +10,18 @@ import { parseArgs, productDir } from './lib.mjs';
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
 const file = join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md');
+// --flows <file>: fills "Key flows" from `- <flow>: <route> → <action> → <result>` lines. Agents can't edit files
+// under .claude/, so the skeleton writes the flows to a file and this puts them in.
+if (args.flows) {
+  const flows = readFileSync(resolve(dir, String(args.flows)), 'utf8').split(/\r?\n/).filter((l) => /^- \S/.test(l));
+  if (!flows.length) { console.error('No flows in that file: one `- <flow>: <route> → <what to do> → <what you should see>` line each.'); process.exit(1); }
+  if (!existsSync(file)) { console.error('No verification skill yet: run verify-skill.mjs --dir . first.'); process.exit(1); }
+  const text = readFileSync(file, 'utf8');
+  const next = text.replace(/^## Key flows\n[^\n]*\n(?:- [^\n]*\n)*/m, (m) => `${m.split('\n').slice(0, 2).join('\n')}\n${flows.join('\n')}\n`);
+  writeFileSync(file, next, 'utf8');
+  console.log(JSON.stringify({ ok: true, file: file.slice(dir.length + 1), flows: flows.length }, null, 1));
+  process.exit(0);
+}
 if (existsSync(file) && !args.force) { console.log(JSON.stringify({ ok: true, file: file.slice(dir.length + 1), written: false, why: 'already there (--force to rewrite)' }, null, 1)); process.exit(0); }
 const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
 const c = services.commands ?? {};

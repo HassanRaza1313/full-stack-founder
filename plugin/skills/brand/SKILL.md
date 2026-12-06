@@ -44,6 +44,8 @@ For each, show **3 options (5 for names), best first**, each in one or two lines
 | Social kit | from the logo, colours and type | `builder`, HTML rendered with Playwright CLI | `<media>/<Name>/Brand/social/` |
 | Launch pieces | as `/founder:market` and `/founder:sales assets` make them | those skills | where they save |
 
+**Formats the kit reads:** `brand/colours.md` holds the pick only, one row per colour (`| <name> | #<hex> | <use> |`); the options go under a `## Options considered` heading or in `brand/colour-options.md`. `brand/type.md` has one line per role (`- **Headings**: <Font>`, `- **Body**: <Font>`) before its options.
+
 Show each visual option as an image (Playwright CLI screenshot of a small HTML preview, in `.artifacts/brand/`), never as a description only.
 
 ## 3. The kit, any time

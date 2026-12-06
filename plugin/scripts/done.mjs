@@ -56,7 +56,7 @@ if (stage === 'build') {
   need(existsSync(join(dir, 'docs', 'threat-model.md')), 'the threat model exists (docs/threat-model.md)', 'spec step: the threat model');
   const verifySkill = read(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'));
   need(Boolean(verifySkill), "the product's verification skill exists (.claude/skills/verify-app/SKILL.md)", 'verify-skill.mjs --dir .');
-  need(!verifySkill || !/^- \(to fill\)/m.test(verifySkill), 'the verification skill lists the key flows (no "(to fill)" left)', 'build brief: the skeleton fills "Key flows"');
+  need(!verifySkill || !/^- \(to fill\)/m.test(verifySkill), 'the verification skill lists the key flows (no "(to fill)" left)', 'verify-skill.mjs --dir . --flows .artifacts/build/flows.md (the skeleton writes the flows)');
   // Proof per ticket: a PASS evidence file for every packet (pstack's rule: nothing is done on an agent's word).
   const evidence = join(artifacts, 'build', 'evidence');
   const unproven = tickets.filter((t) => !/^status:\s*PASS\b/m.test(read(join(evidence, t))));

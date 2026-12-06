@@ -122,6 +122,30 @@ test('brand kit: colours with codes and type roles, read from the brand files as
   assert.deepEqual(fonts('Display: Fraunces\n- **Body** — Inter, 16px\nA note about Inter.'), [{ role: 'Display', font: 'Fraunces' }, { role: 'Body', font: 'Inter' }]);
 });
 
+test('brand kit: only the pick, other spellings of type, and a readable title colour', async () => {
+  const { colours, fonts, inkOf } = await import('../scripts/brandkit.mjs');
+  const md = '---\nsummary: accent #0b5e4f\n---\n| bg | #f3f5f4 | page |\n| ink | #17201d | text |\n\n## Options considered\n| accent | #1d4f7c | links |\n';
+  assert.deepEqual(colours(md).map((c) => c.hex), ['#f3f5f4', '#17201d']);
+  assert.equal(inkOf(colours(md)), '#17201d');
+  assert.deepEqual(fonts('Headings: **Inter**\n| Body | Source Sans 3 |\nTitles font: Fraunces, 32px\n## Options\nBody: Lora').map((f) => f.font), ['Inter', 'Source Sans 3', 'Fraunces']);
+});
+
+test('the key flows go in by script, since files under .claude/ cannot be edited', async () => {
+  const { mkdtempSync, writeFileSync: w, readFileSync: r } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const d = mkdtempSync(join(tmpdir(), 'flows-'));
+  const run = (...a) => spawnSync(process.execPath, [join(plugin, 'scripts', 'verify-skill.mjs'), '--dir', d, ...a], { encoding: 'utf8' });
+  run();
+  w(join(d, 'f.md'), '- add: / → type the rota → the plan shows\n');
+  assert.equal(run('--flows', 'f.md').status, 0);
+  w(join(d, 'f.md'), '- add: / → type the rota → the plan shows\n- print: /plan → print → one page\n');
+  run('--flows', 'f.md');
+  const skill = r(join(d, '.claude', 'skills', 'verify-app', 'SKILL.md'), 'utf8');
+  assert.doesNotMatch(skill, /\(to fill\)/);
+  assert.equal((skill.match(/^- (add|print):/gm) ?? []).length, 2);
+});
+
 test('the new steps are wired in: plan, look and feel, deploy, proof, threat model', () => {
   const read = (p) => readFileSync(join(plugin, p), 'utf8');
   assert.match(read('skills/prove/SKILL.md'), /references\/plan\.md/);
