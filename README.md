@@ -167,7 +167,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Testing
 
-- **Every flow, headless, before each release,** in a sandbox with a stand-in GitHub. This includes a brand-new computer starting from an idea, notes, a code folder, a GitHub link and a mix of all of them; a full build stage from product setup to verify; and, in 0.9.0, the architecture choice, a custom-stack product (a web app, phone app and video relay, 16 tests passing), the brand checklist and Prove with two versions. In 0.10.0, the full build stage was re-run with every step enforced; the new proof, mood board and deploy checks were run on a built product. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
+- **Every stage, headless, before each release,** in a sandbox with a stand-in GitHub: bringing in existing code, Check, a hunt with no field in mind, Prove to an approved plan, a one-page build with proof for every ticket, verify (browser QA, Semgrep, Lighthouse and the security review), the deploy readiness check, the brand kit and a launch post. Every problem found was fixed and its case run again. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
 - **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`plugin/tests/`](plugin/tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
 - **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.
