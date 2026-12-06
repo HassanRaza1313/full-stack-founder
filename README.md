@@ -28,6 +28,7 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
 - **Engineering to professional standards.** A written spec with a threat model, test-first development in thin slices, and proof for every change: tests and screenshots, never an agent's word. Security is checked against a named standard (OWASP ASVS Level 1) with free scanners, including an attack scan of the running app, before each release.
 - **A guided first deploy.** Hosting, accounts, the production database, settings, the address and monitoring, one step at a time. You sign in and paste every key yourself.
 - **Material to show.** A brand kit you can open and change at any time, a case study, a live demo (on free hosting where it fits the free limits), and posts with their images in one content library.
+- **Ready to be found.** Every product starts with a sitemap and its own title and description; before it goes public, a launch check covers search and link previews, and the store listing for a phone app.
 - **A route to customers.** The people who have the problem, email and LinkedIn drafts to them, your leads in a Google Sheet, and weekly signals on what is working.
 - **Feedback from users, in one place.** Every product has a quiet feedback form; messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your approval.
 - **A complete record.** Research, prices, verdicts and decisions are saved with their sources.
@@ -114,6 +115,8 @@ Speak to `/founder:ceo` in plain words. For example:
 | "add <feature> to <product>" | Reviewed, planned, built and released |
 | "can <product> make money?" | Pricing, costs and break-even, with sources |
 | "find me ideas in <topic>", or "anywhere" | Real problems people would pay to solve, within limits you can change |
+| "make <product> a real product" | Production, the accounts a paying product needs, then the first customers |
+| "weekly check-in" | What users said, today's follow-ups and support, in about 15 minutes |
 | `/founder:ceo` on its own | Every product and idea, and what awaits your decision |
 
 **Daily routine:** `/founder:resume` to continue where you left off; `/founder:pause` to save everything and free your computer's memory.
@@ -132,7 +135,7 @@ Speak to `/founder:ceo` in plain words. For example:
 | `/founder:ask` | Answers from everything already researched and decided |
 | `/founder:pause` · `/founder:resume` | Save and stop; continue where you left off |
 
-Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "put it online", "release it", "showcase it", "write the legal pages", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder".
+Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "put it online", "release it", "showcase it", "announce v1.2", "make it a real product", "weekly check-in", "write the legal pages", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder". Not sure what to say? "What else can you do?"
 
 **Level of detail:** say "show me the technical detail" (or "keep it plain") to switch. The technical level adds file paths, commands, test counts and the reasons behind decisions.
 
@@ -142,10 +145,10 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Why it holds up
 
-- **Specialists, not one general tool.** 51 open-source skills, from repositories with 653,000 GitHub stars between them (counted 2026-11-22):
+- **Specialists, not one general tool.** 53 open-source skills, from repositories with 874,000 GitHub stars between them (counted 2026-12-07), each loaded only by the step that needs it:
   - **Ideas, checks and proof:** startup-design, founder-board
   - **Build:** Matt Pocock (spec, test-first, code review), with working methods borrowed from Lauren Tan's pstack (proof of work), Garry Tan's gstack (plan review, QA loop) and Addy Osmani's agent-skills (thin slices, budgets)
-  - **Design:** Impeccable, Meng To
+  - **Design and motion:** Impeccable, Meng To, Emil Kowalski, GreenSock, Three.js skills (CloudAI-X)
   - **Research, marketing, sales:** Corey Haines
   - **Security, legal and support:** Cloudflare, Anthropic
 - **Pinned and tested.** Each release ships the exact skill versions it was tested with. Upstream changes arrive only after they pass.
@@ -167,8 +170,8 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Testing
 
-- **Every stage, headless, before each release,** in a sandbox with a stand-in GitHub: bringing in existing code, Check, a hunt with no field in mind, Prove to an approved plan, a one-page build with proof for every ticket, verify (browser QA, Semgrep, Lighthouse and the security review), the deploy readiness check, the brand kit and a launch post. Every problem found was fixed and its case run again. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
-- **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`plugin/tests/`](plugin/tests/)).
+- **Every stage, headless,** in a sandbox with a stand-in GitHub: bringing in existing code, Check, a hunt with no field in mind, Prove to an approved plan, a one-page build with proof for every ticket, verify (browser QA, Semgrep, Lighthouse and the security review), the deploy readiness check, the brand kit and a launch post. Every problem found was fixed. The style-and-reference design step, motion and the launch check are covered by automated tests; their first live end-to-end run is next. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
+- **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`tests/`](tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
 - **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.
 

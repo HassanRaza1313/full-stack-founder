@@ -84,7 +84,7 @@ build <idea>
 | Suggests 5 names, best first, and makes a private GitHub repo for the product | Yes to the name |
 | Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each) | Approve the spec |
 | **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"), or say **other styles** for all eight, or share your own links |
-| Builds the screens, then the critique fixes them | Later changes in plain words as often as you like |
+| Builds the screens, then the critique fixes them. Landing pages get expressive motion; 3D only if you ask | Later changes in plain words as often as you like ("calmer", "make it 3D") |
 | Builds it test-first, in thin slices. Every change comes with its proof: tests and screenshots, never an agent's word | Look it over and say yes |
 | Checks it in a real browser: speed, load against your stated scale, and security (secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app) against a named standard, OWASP ASVS Level 1 | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
 | Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
@@ -128,8 +128,11 @@ Payments go live only on your word, after your business details are in. Later ve
 | Your leads in a Google Sheet | "show my leads" |
 | What users are saying, every week | `/founder:ceo how are users reacting to <product>?` |
 | Help with customer questions | `/founder:ceo triage support for <product>` |
+| Your week in about 15 minutes: what users said, follow-ups, support | "weekly check-in" |
+| A real, paid product: production, payments and the accounts it needs | "make <product> a real product" |
 
 - **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes.
+- **Found in search:** before a product goes public, a launch check sets its search description and titles, the sitemap and a link-preview image. A phone app also gets its App Store and Google Play listing.
 - **You post and send everything yourself.** It only writes drafts.
 
 ---
@@ -201,10 +204,10 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 |---|---|---|---|---|
 | Ideas | `/founder:ceo set up for ideas` | Free, about 10 minutes | Git, Node.js, pnpm, the GitHub CLI, Python, your git name with GitHub's private email, your private workspace repo | Have a GitHub account and sign in once in your browser. On a Mac, install Homebrew first |
 | Build | `/founder:ceo set up for building` | Free | TypeScript support, current library docs (Context7), Impeccable for design, Playwright for browser tests, gitleaks for secrets | Install Docker (Mac: OrbStack, lighter) for the database and the attack scan; setup shows the steps |
-| Showcase | `/founder:ceo set up for the showcase` | Free, or about $10 a year with a domain | FFmpeg and the video skills, the Vercel tool, read-only access to your signups | Sign in to Vercel ("Continue with GitHub"), create one free Supabase project named `studio`, build your portfolio site with the plugin |
+| Showcase | `/founder:ceo set up for the showcase` | Free, or about $10 a year with a domain | FFmpeg and the video skills, the Cloudflare and Vercel tools, read-only access to your signups | Sign in to Cloudflare (demos) and Vercel (your portfolio site), create one free Supabase project named `studio`, build your portfolio site with the plugin |
 | Going live | `/founder:ceo put <product> online` | The hosting you choose | Checks which tools are signed in and which settings are missing | Create each account and paste each key, one at a time ([section 6](#6-put-it-online)) |
 
-**Your choices:** the workspace repo name (default `<you>/studio-workspace`, private); the products folder (a roomy non-system drive, else `~/Code`); heavy tools on another drive (Windows, small C drive); your site address (`yourname.vercel.app`, or your own domain, then demos get `<product>.yourdomain.com`); the media folder (any local folder, or Google Drive for desktop to share it). Vercel's free plan is for non-commercial use, which fits showcases and demos; paying products move to paid hosting when they go online.
+**Your choices:** the workspace repo name (default `<you>/studio-workspace`, private); the products folder (a roomy non-system drive, else `~/Code`); heavy tools on another drive (Windows, small C drive); your site address (your own domain, its DNS on Cloudflare, so demos get `<product>.yourdomain.com`; or free `workers.dev` addresses for now); the media folder (any local folder, or Google Drive for desktop to share it). Demos run on Cloudflare's free plan, which allows commercial use; Vercel's free plan is for your personal portfolio site only. Paying products move to paid hosting when they go online.
 
 ---
 

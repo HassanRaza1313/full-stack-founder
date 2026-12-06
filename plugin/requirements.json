@@ -690,12 +690,12 @@
       ]
     },
     {
-      "id": "vercel-pro",
+      "id": "hosting-paid",
       "stage": "graduate",
-      "title": "Vercel Pro",
-      "cost": "$20 a month",
-      "why": "Hobby is non-commercial; a product that earns money needs Pro.",
-      "url": "https://vercel.com/pricing"
+      "title": "Paid hosting: Cloudflare Workers Paid",
+      "cost": "$5 a month for the whole account",
+      "why": "A product that earns money needs room beyond the free plan's daily limits. Vercel Pro ($20 a month per person) only if the product outgrows Workers.",
+      "url": "https://developers.cloudflare.com/workers/platform/pricing/"
     },
     {
       "id": "stripe",
