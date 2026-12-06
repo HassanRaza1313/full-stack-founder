@@ -57,7 +57,7 @@ Recommend `/founder:check` on the confirmed brief (about 1.2M tokens and 10 minu
 
 ## 5 · The plan
 
-Write `plan.md` in the knowledge folder: what to finish, fix or cut, in order, each with effort (S, M, L), risk, and why, from the brief, `plan-vs-code.md` (finish what's planned but not built, decide on what's built differently) and the verdict if there is one. It becomes `roadmap.md` (Now, Next, Later) and the first spec candidates. Show it in plain words; they approve or change it.
+One `architect` writes `plan.md` in the knowledge folder in the product plan's format (`${CLAUDE_PLUGIN_ROOT}/references/plan.md`), from the brief, `plan-vs-code.md` and the verdict if there is one. Its **The first version** is what to finish, fix or cut, in order, each with effort (S, M, L), risk and why: finish what's planned but not built, decide on what's built differently. `roadmap.md` (Now, Next, Later) and the first spec candidates come from it. Show it in plain words; on their yes set `approved:` and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" plan --dir <knowledge folder>`.
 
 ## 6 · Your ideas, reviewed
 

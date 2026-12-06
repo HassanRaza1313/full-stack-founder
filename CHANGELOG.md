@@ -4,6 +4,7 @@
 
 - **Hunting with no field in mind:** "find me ideas anywhere" (or "surprise me" with nothing in your portfolio yet) scans across fields for growing problems: wish lists, rising searches, new rules and platform changes. It suggests three fields, each with linked signals, and hunts the one you pick.
 - **Hunting limits you can see and change:** every hunt first shows its default limits in one line (business or consumer customers, one person building it in weeks, about $0 to start, software, 6 ideas). Change them for that hunt, or "from now on" (saved as `hunt.limits` in the workspace settings). Each hunt's file records the limits it ran with.
+- **Fix: code you bring in gets the same product plan.** Adopt wrote its own kind of `plan.md` (a list of what to finish, fix or cut), which later steps would have misread. It now writes the standard two-page plan, with that list as "The first version", and the founder approves it like any other plan.
 
 ## 0.10.0 · 2026-12-06
 
