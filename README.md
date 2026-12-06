@@ -21,11 +21,14 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
 ## What it provides
 
 - **One command for the whole company.** Research, product, design, engineering, marketing, sales, support and legal, each handled by an established specialist skill.
-- **An independent assessment before you invest.** The case for and the case against are written separately, followed by a 🟢 🟡 🔴 verdict with sources. The decision remains yours.
+- **An independent assessment before you invest.** The case for and the case against are written separately, with a rough money check ("Can it pay?"), followed by a 🟢 🟡 🔴 verdict with sources. The decision remains yours.
+- **One product plan.** Proving an idea ends in two pages you approve: who it's for, why it wins, the first version, the price and the risks. Every later step works from it.
 - **An architecture fitted to the product.** A few plain questions ("not sure" is acceptable), then a recommended setup, or two or three to compare, from a simple web app to real-time, streaming or AI systems. Each comes with a free test version and the expected cost for real customers.
-- **Engineering to professional standards.** A written spec, test-first development, one reviewed change at a time, and security, performance and real-browser checks before release.
-- **Material to show.** A case study, a live demo (on free hosting where it fits the free limits), launch posts and a video.
-- **A route to customers.** The people who have the problem, draft messages to them, and weekly signals on what is working.
+- **Design from what you like.** Say it in words, share sites or screenshots, or say "not sure": live examples are gathered on one mood board, you point at what you like, and you refine the chosen look in plain words.
+- **Engineering to professional standards.** A written spec with a threat model, test-first development in thin slices, and proof for every change: tests and screenshots, never an agent's word. Security is checked against a named standard (OWASP ASVS Level 1) with free scanners, including an attack scan of the running app, before each release.
+- **A guided first deploy.** Hosting, accounts, the production database, settings, the address and monitoring, one step at a time. You sign in and paste every key yourself.
+- **Material to show.** A brand kit you can open and change at any time, a case study, a live demo (on free hosting where it fits the free limits), and posts with their images in one content library.
+- **A route to customers.** The people who have the problem, email and LinkedIn drafts to them, your leads in a Google Sheet, and weekly signals on what is working.
 - **Feedback from users, in one place.** Every product has a quiet feedback form; messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your approval.
 - **A complete record.** Research, prices, verdicts and decisions are saved with their sources.
 
@@ -58,13 +61,15 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
    - It reads the material first, then asks only about your intentions, not about markets or figures.
    - "Not sure" is an acceptable answer; the research fills the gap.
 2. **Check: is it worth a closer look?** (5 to 10 minutes in testing)
-   - Market, regulation and competitors are researched and summarised on one screen: strengths, risks and, where the research finds one, a stronger version of the idea with its selling point and its own verdict.
+   - Market, regulation and competitors are researched and summarised on one screen: strengths, risks, whether it can pay, and, where the research finds one, a stronger version of the idea with its selling point and its own verdict.
    - For existing code, it also shows where the plan and the code disagree.
 3. **Prove: will people pay?** (about 20 minutes of work, plus your own customer conversations)
    - Customers, channels to reach them, the first version and the economics.
    - You speak with 3 to 5 real people, each asked for a free commitment (the waitlist at the stated price, a pilot date or a letter of intent); a board of three advisers then votes, choosing between your version and the stronger one when both were tested.
-4. **Build:** the architecture, a name (five options, best first) and a private repository, then the spec, design options, a tested build and a final check in a real browser, including a load test against your stated scale.
-5. **Launch and grow:** a brand and launch checklist, already ticked for how the product sells (positioning, colours, type, logo, brand guide, social images and launch pieces, each with three ranked options), then a case study, demo, posts, outreach and weekly listening. You approve and send everything.
+   - It ends in the product plan, which you approve.
+4. **Build:** the architecture, a name (five options, best first) and a private repository, then the spec and threat model, a mood board and design options, a build where every change carries its proof, and a final check in a real browser, including security scans and a load test against your stated scale.
+5. **Put it online:** a guided first deploy for paying customers, ending with a check that the live address answers safely, and a one-page runbook.
+6. **Launch and grow:** a brand kit and launch checklist, already ticked for how the product sells (positioning, colours, type, logo, brand guide, social images and launch pieces, each with three ranked options), then a case study, demo, posts, outreach, leads and weekly listening. You approve and send everything.
 
 **The verdict is advice, not a gate.** You may say "build it anyway" at any point; it is recorded as your decision.
 
@@ -102,7 +107,9 @@ Speak to `/founder:ceo` in plain words. For example:
 | "prove <idea>" | Customers, pricing, your conversations and the board's vote |
 | "build <idea>" | Spec, design, tested build and final checks |
 | "my app is in this folder" / a GitHub link | The code brought in, set up, tested and planned |
+| "put <product> online" | A guided first deploy, one step at a time |
 | "launch <product>" | Case study, demo, posts and video, as drafts |
+| "show my brand kit" / "show my content" / "show my leads" | One page to view, then change in plain words |
 | "find customers for <product>" | People to contact, and draft messages |
 | "add <feature> to <product>" | Reviewed, planned, built and released |
 | "can <product> make money?" | Pricing, costs and break-even, with sources |
@@ -125,7 +132,7 @@ Speak to `/founder:ceo` in plain words. For example:
 | `/founder:ask` | Answers from everything already researched and decided |
 | `/founder:pause` · `/founder:resume` | Save and stop; continue where you left off |
 
-Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "release it", "showcase it", "write the legal pages", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder".
+Everything else is one sentence to `/founder:ceo`: "set everything up", "find me ideas in…", "should I pivot?", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "verify it", "put it online", "release it", "showcase it", "write the legal pages", "triage support", "check the terms", "what will it cost?", "show the portfolio", "update founder".
 
 **Level of detail:** say "show me the technical detail" (or "keep it plain") to switch. The technical level adds file paths, commands, test counts and the reasons behind decisions.
 
@@ -135,15 +142,15 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Why it holds up
 
-- **Specialists, not one general tool.** 52 open-source skills, from repositories with 653,000 GitHub stars between them (counted 2026-11-22):
+- **Specialists, not one general tool.** 51 open-source skills, from repositories with 653,000 GitHub stars between them (counted 2026-11-22):
   - **Ideas, checks and proof:** startup-design, founder-board
-  - **Build:** Matt Pocock (spec, test-first, code review)
+  - **Build:** Matt Pocock (spec, test-first, code review), with working methods borrowed from Lauren Tan's pstack (proof of work), Garry Tan's gstack (plan review, QA loop) and Addy Osmani's agent-skills (thin slices, budgets)
   - **Design:** Impeccable, Meng To
   - **Research, marketing, sales:** Corey Haines
   - **Security, legal and support:** Cloudflare, Anthropic
 - **Pinned and tested.** Each release ships the exact skill versions it was tested with. Upstream changes arrive only after they pass.
 - **Light on your session.** It adds about 1,500 tokens to every session (measured on 0.8.0, 2026-11-29). Expert skills load only when a job needs them, and the large ones are read by a helper agent rather than your chat. Using a skill costs the same as running it directly. Research is gathered once by a lighter model and judged from notes. Time and token estimates are shown before every journey. Everything happens in one chat, kept light: helper agents do the heavy reading in their own fresh contexts and report back briefly.
-- **Built-in safeguards.** Once the build stage is set up, before every commit and push in a product repository, a secret scan (gitleaks) blocks keys and passwords. Verify runs Semgrep and a who-sees-what database test. Both tools are free.
+- **Built-in safeguards.** Once the build stage is set up, before every commit and push in a product repository, a secret scan (gitleaks) blocks keys and passwords. Verify runs Semgrep, a who-sees-what database test, Supabase's security advisors and OWASP ZAP's attack scan of the running app (in Docker), and reviews against OWASP ASVS Level 1. All are free. Before each release, a fresh agent re-checks the exact commit.
 - **You remain in control.** Nothing is posted, sent, deployed or paid for without your approval. Posts and outreach arrive as drafts.
 - **Frees your computer.** `/founder:pause` stops Docker, WSL and every service (1.9 GB freed in testing); `/founder:resume` starts only what is needed.
 - **Free until it earns.** Case studies and posts use free hosting, and demos use Cloudflare's free plan when they fit its limits (checked first, and reported if they do not). Paid hosting only with your approval.
@@ -153,14 +160,14 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **It does not act in public for you.** You send every post and message.
 - **It does not replace a lawyer, an accountant or real customers.** Legal output is not legal advice. Simulated customers never count as evidence.
 - **It does not scrape or sign in anywhere.** Sites that block automated reading are read through your own browser, read-only, and only if you have connected it.
-- **Large jobs have a cost.** A Check measured 1.8M tokens and Prove 4.0M (testing two versions), mostly cached re-reads, which count far less toward usage limits. The full build stage measured 14.9M tokens over 53 minutes in one chat. Per-flow figures: [costs.md](plugin/references/costs.md).
+- **Large jobs have a cost.** A Check measured 1.8M tokens and Prove 4.0M (testing two versions), mostly cached re-reads, which count far less toward usage limits. The full build stage measured 15.7M tokens over 57 minutes, with every check enforced. Per-flow figures: [costs.md](plugin/references/costs.md).
 - **It does not run on a server.** It runs in your Claude Code, with your files and your GitHub account.
 - **It does not speak for the skills' authors.** Their open-source skills ship with credit and licences; they have not endorsed this plugin.
-- **Paid production is not yet covered.** Billing and monitoring for paying customers are planned for a later release.
+- **Going live is guided, not automatic.** You create the accounts, pay for hosting and paste every key; Stripe goes live only on your word. The attack scan needs Docker on your computer.
 
 ## Testing
 
-- **Every flow, headless, before each release,** in a sandbox with a stand-in GitHub. This includes a brand-new computer starting from an idea, notes, a code folder, a GitHub link and a mix of all of them; a full build stage from product setup to verify; and, in 0.9.0, the architecture choice, a custom-stack product (a web app, phone app and video relay, 16 tests passing), the brand checklist and Prove with two versions.
+- **Every flow, headless, before each release,** in a sandbox with a stand-in GitHub. This includes a brand-new computer starting from an idea, notes, a code folder, a GitHub link and a mix of all of them; a full build stage from product setup to verify; and, in 0.9.0, the architecture choice, a custom-stack product (a web app, phone app and video relay, 16 tests passing), the brand checklist and Prove with two versions. In 0.10.0, the full build stage was re-run with every step enforced; the new proof, mood board and deploy checks were run on a built product. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
 - **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`plugin/tests/`](plugin/tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
 - **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.0 · not released yet
+## 0.10.0 · 2026-12-06
 
 - **One product plan.** Prove ends with `plan.md`, two pages you approve: who it's for, the problem, why it wins, the first version, price and the money, risks, what's still untested, and what changed from your idea. Every later step reads it instead of eight discovery files. "Build it anyway" from Check writes it too, with what Prove would have tested marked as untested.
 - **A rough money check in Check:** price × customers it can reach × cost to serve, by script (`money.mjs`), as one line in the verdict ("Can it pay?").
@@ -12,6 +12,7 @@
 - **Brand kit, any time:** "show my brand kit" makes one page from the brand files (`brandkit.mjs`); "change the colours" reruns just that item.
 - **A content library:** each post is its words and its picture together, the picture rendered from HTML in the brand at each channel's size; every piece is tracked as draft, approved or posted (`content.mjs`); "show my content" shows them all.
 - **Sales:** email drafts go to Gmail for you to send; LinkedIn messages come as copy-ready drafts (no API, and automating it risks the account); "show my leads" mirrors the lead tracker to a Sheet in your Drive (`pipeline.mjs rows`).
+- **Leaner and checked end to end:** every skill card, brief and reference was checked for missing scripts, briefs, stages and commands. Verify and the next-step rules now lead to "put it online" before the first release, and the help list includes deploy. Pocock's `retro` was removed because nothing used it, leaving 51 pinned skills. `diagnosing-bugs` now runs for bugs that one try doesn't reproduce.
 - **Departments on one page:** `STATE.md` keeps one line per department (product, design, engineering, security, ship, growth), updated by the steps that change them, so the CEO reads one page.
 - **Orchestration without waste** (from a token audit of the full build: 99% of its 14.9M tokens were re-reading context, 1% new output). Every decision stays on Opus; the savings come from shorter, fresher contexts and fewer turns:
   - **The chat is a thin orchestrator:** it holds decisions and short reports; agents and scripts do the reading and the chores.
