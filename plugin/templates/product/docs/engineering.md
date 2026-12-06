@@ -21,7 +21,7 @@ The first spec also writes ADR-0008, the deployment target. A new local service 
 
 Tickets get `complexity:low|medium|high`, `area:*` and `risk:*`. Track-2-only work (account deletion, legal pages, payments, production email) is labelled `launch-blocker`.
 
-## Build: `/founder:build` (Pocock's implement-spec)
+## Build: `/founder:build` (test-first, after Matt Pocock's method)
 
 - **Implementer subagents:** the product's core logic goes to `architect` (Opus): domain rules, the data model and migrations, APIs and server actions, state, anything `complexity:high` or `risk:*`, and any ticket that failed twice. Work the spec and `DESIGN.md` already decide goes to `builder` (Sonnet): screens from the approved design, wiring, copy, config, tests for stated behaviour. Security and payment code never goes to a cheaper model. The architect writes this skeleton and every ticket's tests first; a builder ticket is done when its tests pass, unchanged.
 - **Services:** start only what a ticket needs (`/founder:resume up <id>`).

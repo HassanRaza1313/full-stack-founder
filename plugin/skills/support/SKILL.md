@@ -17,4 +17,4 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `gra
 | `help-docs` | `kb-article`, from questions asked 3 or more times | Pages at `paths.help` (or a `docs/help/` folder), as a PR |
 | `retention` | Corey Haines's `churn-prevention`, `onboarding` and `emails`, using activation and churn data from `/founder:listen` | `marketing/retention/<date>.md` and email drafts |
 
-Close with counts (answered, bugs, ideas), anything urgent, and the next step: usually `/founder:listen`, so the evidence reaches the backlog.
+Close with counts (answered, bugs, ideas), anything urgent, and the next step: usually "say **how are users reacting?**", so the evidence reaches the backlog.

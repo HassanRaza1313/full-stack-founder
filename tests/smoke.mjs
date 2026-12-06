@@ -8,7 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { plugin } from './helpers.mjs';
+import { plugin, testsDir } from './helpers.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.startsWith('--') ? [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]] : null)).filter(Boolean));
 const out = resolve(args.out ?? 'smoke-out');
@@ -26,7 +26,7 @@ const notes = join(out, 'Desktop', 'Gift Swap notes');
 const home = join(out, 'Code');
 if (fresh && !existsSync(join(out, 'gh.json'))) {
   for (const d of [remotes, bin, join(out, 'results'), home]) mkdirSync(d, { recursive: true });
-  const fake = join(plugin, 'tests', 'fixtures', 'fakegh.mjs');
+  const fake = join(testsDir, 'fixtures', 'fakegh.mjs');
   writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
   write(notes, {
@@ -74,7 +74,7 @@ if (!fresh && !existsSync(join(ws, 'studio.config.json'))) {
     { repo: 'tester/ws', number: 1, title: 'Meal planner for shift workers', state: 'OPEN', updatedAt: '2026-11-20T00:00:00Z', labels: [{ name: 'type:idea' }, { name: 'status:new' }, { name: 'source:team' }],
       body: '## Problem\n\nNurses and other shift workers eat badly on night shifts: plans assume a 9-to-5 day.\n\n## Hypothesis\n\nWe believe a meal planner built around rotating shifts will cause better eating for shift workers.\n\n<!-- studio\nslug: meal-planner\ntrack: portfolio\ndemo: none\nnext: /founder:discover meal-planner --quick\nupdated: 2026-11-20\n-->\n' },
   ] }, null, 2));
-  const fake = join(plugin, 'tests', 'fixtures', 'fakegh.mjs');
+  const fake = join(testsDir, 'fixtures', 'fakegh.mjs');
   writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
   // A small app someone made with an AI tool: no git, a plan in their own words, a TODO, tests that run offline.

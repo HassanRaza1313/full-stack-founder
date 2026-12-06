@@ -8,7 +8,7 @@ user-invocable: false
 
 # /founder:portfolio
 
-Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Settings come from `workspace.mjs show`; if that fails, say "Welcome to Full Stack Founder" and offer `/founder:setup`. Read-only, except it writes `<workspace>/PORTFOLIO.md`. Never commit it.
+Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Settings come from `workspace.mjs show`; if that fails, say "Welcome to Full Stack Founder" and offer "say **set everything up**". Read-only, except it writes `<workspace>/PORTFOLIO.md`. Never commit it.
 
 ## Gather (one call)
 
@@ -40,8 +40,6 @@ Missing values are `—`. Never guess one.
 - **`waiting`:** "Needs your input" only, without writing the file.
 - **`demos`:** the demos table and `n/maxLive`. One demo fits its own Supabase project; two share the `studio` project, in separate schemas. Flag any marked `paused`, or not checked for 7 days. Change them with `/founder:showcase <p> demo on|off`.
 - **`learnings`:** `LEARNINGS.md` by heading, newest first.
-- **`help`:** lead with the six to start with, then everything else, one line each:
-  - **Start here:** `/founder:ceo` (a brief, or a plain-words direction), `/founder:hunt`, `/founder:board`, `/founder:ask`, `/founder:setup`, `/founder:pause` / `/founder:resume`
-  - **Direct control:** journeys `/founder:run`; capture `/founder:idea`, `/founder:portfolio`, `/founder:next`; departments `/founder:research`, `/founder:finance`, `/founder:discover`, `/founder:market`, `/founder:sales`, `/founder:listen`, `/founder:support`, `/founder:legal`; engineering `/founder:setup-product` (new repo), `/founder:adopt` (existing repo), `/founder:spec`, `/founder:design`, `/founder:build`, `/founder:verify`, `/founder:release`, `/founder:deploy` (the first time it goes online), `/founder:showcase`
-
-  Mark `/founder:graduate` as coming, with the first graduate.
+- **`help`:** short first, more on request.
+  - **First, three lines:** "Tell `/founder:ceo` what you want, in your own words: **is <idea> worth building?**, **find me ideas**, **build it**, **how's <product> doing?** Or just say what you're stuck on." Then: "The `/` menu has seven: ceo, check, prove, build, ask, pause, resume. Say **what else can you do?** for the rest."
+  - **Only when asked for more,** by stage, as words to say, one line each: an idea (**find me ideas**, **check <idea>**, **prove it**, **should I…?**), building (**spec it**, **design it**, **build it**, **verify it**, **put it online**, **release it**), growing (**write the marketing plan**, **find prospects**, **how are users reacting?**, **triage support**, **what will it cost?**), running it (**make it a real product**, **weekly check-in**, **how did this month go?**, **raising money**).

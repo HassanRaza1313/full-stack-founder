@@ -2,10 +2,11 @@
 
 `<plugin>` below is the plugin folder: the parent of this `references/` folder.
 
-**Speak plainly.** Build every journey for someone who isn't technical: the work behind it is professional, the experience is as simple as a well-made phone.
+**Speak plainly.** Build every journey so anyone can follow it, from a first-time founder to an engineer: the work behind it is professional, the experience is as simple as a well-made phone. Simple words, never dumbed down.
 - **Defaults over questions.** Decide what a sensible default can (folder names, where knowledge lives, labels, branches), and say what you decided in one line they can change. Ask only what only they know: what they want, who it's for, what they have.
-- **One question at a time,** with a suggested answer they can accept with "yes".
-- **Plain words** in everything they see. Say what a thing means for them, not its name: "saved privately on GitHub", not "pushed to a private repo"; "your app's settings", not "env vars". Words to translate: repo, branch, commit, PR, labels, metadata, slug, gate, venv, migration, schema, ADR, P1, MDX, CLI, token budget. Commands and file paths go in the files and the closing line, not in the middle of the conversation.
+- **One question at a time,** with a suggested answer they can accept with "yes". When several decisions fall due together, they still come as one question: each with its recommended answer, all accepted with one "yes".
+- **Show a little, offer more.** Lead with the recommendation and at most 3 options; everything else sits behind words they can say ("other styles", "show me the detail"). Being unsure is a fine answer: "not sure" gets the recommendation, with the reason in one line.
+- **Plain words** in everything they see. Say what a thing means for them, not its name: "saved privately on GitHub", not "pushed to a private repo"; "your app's settings", not "env vars". Words to translate: repo, branch, commit, PR, labels, metadata, slug, gate, venv, migration, schema, ADR, P1, MDX, CLI, token budget. Where the real term helps them search for it or talk to a developer, add it once in brackets: "saved privately on GitHub (a private repository)". Commands and file paths go in the files and the closing line, not in the middle of the conversation.
 - **Show progress** as a short checklist toward the goal, not as tool calls.
 - **Next step as words they can say back:** "Say **build it** to start". Only seven commands show in the `/` menu (ceo, check, prove, build, ask, pause, resume); add the command after the words only for those. Every other step is reached by its words, through `/founder:ceo`, so never tell them to type a command that isn't in the menu.
 - **Detail level:** `detail` in the local config (`workspace.mjs show`). `plain` (the default) is everything here. `technical` adds, at the end of each step, the file paths, the commands run, test counts and the decisions with their reasons. Same work, more shown.
@@ -21,7 +22,7 @@
 
 **Decisions:**
 - Ask only what can't be detected.
-- One batched question, with the recommended answer first and a one-line reason.
+- One question (see **One question at a time**), with the recommended answer first and a one-line reason.
 - Anything outward (push, publish, post, send, create a repo, spend) gets a one-line preview and an explicit yes. The user sends and posts.
 
 **The knowledge folder.** A product's saved results, state and plans live in its knowledge folder: `<repo>/product/`, or `<workspace>/products/<repo>/product/` when its catalog entry says `knowledge: workspace` (public repos, or repos kept clean). Wherever these instructions say `product/`, use that folder, and commit changes to it in the repo that holds it. Inside a product repo, `node "<plugin>/scripts/where.mjs"` prints where it is. Its engineering rules are the repo's `docs/engineering.md`, or `engineering.md` in the knowledge folder. How to install, run, test, check, build and audit it is `commands` in its `services.json`, and where its design tokens, legal pages, help and changelog live is `paths`: use those, never assume the template's stack (pnpm, `apps/web`, Supabase). A command or path that isn't there means the product doesn't have it: skip that part and say so. Knowledge files are read on other computers too: never write a path from this one into them (use repo paths, or "the products folder").

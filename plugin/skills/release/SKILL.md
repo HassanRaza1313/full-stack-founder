@@ -28,4 +28,4 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder 
    5. Create the Sentry release.
 
    Rollback is the previous Workers version (`npx wrangler rollback`) or Vercel's instant rollback. The database only moves forward, with a fix migration.
-5. **Close:** update `STATE.md`, and say what shipped in user language. Next: `/founder:market announce vX.Y.Z`.
+5. **Close:** update `STATE.md`, and say what shipped in user language. Next: say **announce vX.Y.Z**.

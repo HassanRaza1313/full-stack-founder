@@ -1,5 +1,5 @@
 // Pinned copies of the third-party skills Full Stack Founder runs, kept in plugin/vendor/ exactly as upstream ships them
-// (minus their own evals/ test folders, which nothing here runs).
+// (minus their own evals/ folders, test files and OpenAI agent configs, which nothing here runs).
 // Each plugin release ships one tested set: users never download skills, and upstream changes reach them only in a release.
 //
 //   node vendor.mjs verify            files match the lock, licences are present and allowed (CI and releases run this)
@@ -91,7 +91,7 @@ function sync(slug) {
     const changes = [];
     for (const [name, s] of Object.entries(e.skills)) {
       const path = found[name];
-      cpSync(join(tmp, path), join(out, name), { recursive: true, filter: (p) => !/[\\/](\.git|node_modules|evals)([\\/]|$)/.test(p) });
+      cpSync(join(tmp, path), join(out, name), { recursive: true, filter: (p) => !/[\\/](\.git|node_modules|evals)([\\/]|$)/.test(p) && !/[\\/]openai\.yaml$|\.test\.[cm]?js$/.test(p) });
       const fl = frontLicence(join(out, name, 'SKILL.md'));
       if (fl && !ALLOWED.some((a) => fl.includes(a))) throw new Error(`${name}: its own licence is "${fl}"`);
       const hash = hashDir(join(out, name));

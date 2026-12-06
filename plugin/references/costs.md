@@ -38,7 +38,7 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 | `/founder:setup check` | 85–140k | measured: 141k, 1.5 min (all four stages); 84k, 30 s |
 | Any other command | 100–300k | measured range of the small commands |
 
-Measured in sandbox smoke runs of the flows (`tests/smoke.mjs`), counting cached re-reads, which make up most of each figure and count far less toward usage limits. Rows still marked **estimate** get replaced with a measurement from `runs.md` as runs happen.
+Measured in sandbox smoke runs of the flows (the repo's `tests/smoke.mjs`), counting cached re-reads, which make up most of each figure and count far less toward usage limits. Rows still marked **estimate** get replaced with a measurement from `runs.md` as runs happen.
 
 **Before a playbook runs** (`/founder:run`, `/founder:ceo`): add up the steps that won't be skipped, and say it in one line, with the cheapest useful stopping point:
 `About 700k tokens and 1–3 hours (300k measured, the rest estimated). Stopping after step 1 costs about 80k.`

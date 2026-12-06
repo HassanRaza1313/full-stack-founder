@@ -9,7 +9,7 @@ Status: proposed. Confirmed in the first `/founder:spec`, implemented in `/found
 | Region | (pick the one closest to most users, and use the same for Supabase) | <!-- founder:db -->
 | Region | (pick the one closest to most users) | <!-- founder:!db -->
 | Database | Supabase production project, same region | <!-- founder:db -->
-| Domain | Demo: `<product>.<site.domain>`. Production: the product domain from `discovery/03-brand/naming.md`, bought at `/founder:graduate`, its DNS on Cloudflare |
+| Domain | Demo: `<product>.<site.domain>`. Production: the product domain from `discovery/03-brand/naming.md`, bought when it becomes a real product (say **make it a real product**), its DNS on Cloudflare |
 | Email | Resend, on a verified domain | <!-- founder:email -->
 | Errors and analytics | Sentry, PostHog | <!-- founder:analytics -->
 | Errors | Sentry | <!-- founder:!analytics -->

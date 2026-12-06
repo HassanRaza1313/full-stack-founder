@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+export const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'plugin');
+export const testsDir = dirname(fileURLToPath(import.meta.url));
 export const script = (name) => join(plugin, 'scripts', name);
 
 export function sandbox(ghState = {}) {
@@ -16,7 +17,7 @@ export function sandbox(ghState = {}) {
   writeFileSync(join(ws, 'studio.config.local.json'), JSON.stringify({ productsDir: products }));
   const state = join(root, 'gh.json');
   writeFileSync(state, JSON.stringify({ login: 'tester', repos: {}, issues: [], labels: {}, ...ghState }));
-  const fake = join(plugin, 'tests', 'fixtures', 'fakegh.mjs');
+  const fake = join(testsDir, 'fixtures', 'fakegh.mjs');
   writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
   // gitleaks off the PATH unless the machine has it; HOME points into the sandbox so the copy search stays inside it.

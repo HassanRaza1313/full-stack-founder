@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
-import { fromText, moneyCheck } from '../scripts/money.mjs';
-import { neededNames, presentIn } from '../scripts/deploy.mjs';
-import { FAMILIES, render } from '../scripts/specimens.mjs';
+import { fromText, moneyCheck } from '../plugin/scripts/money.mjs';
+import { neededNames, presentIn } from '../plugin/scripts/deploy.mjs';
+import { FAMILIES, render } from '../plugin/scripts/specimens.mjs';
 
 const product = (s, name, files = {}) => gitRepo(join(s.root, name), { 'product/services.json': '{"commands":{"test":"node --test"}}', 'product/STATE.md': 'stage: building\nnext: say: verify it\n\n## Where I left off\n\n- **Done:** x\n', ...files });
 const write = (root, files) => { for (const [f, body] of Object.entries(files)) { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), body); } };
@@ -134,7 +134,7 @@ test('looks: eight families, five live sites each, every one with why and differ
     for (const r of list) { assert.match(r.url, /^https:\/\//); assert.ok(r.title && r.why && r.differs, `${k}: ${r.url}`); }
     assert.equal(new Set(list.map((r) => new URL(r.url).hostname)).size, 5, `${k}: one per site`);
   }
-  const { pick } = await import('../scripts/moodboard.mjs');
+  const { pick } = await import('../plugin/scripts/moodboard.mjs');
   const { show, spare } = pick([{ url: 'https://www.mine.com/' }, { url: 'https://linear.app/about' }], looks['dark-product']);
   assert.deepEqual(show.map((r) => new URL(r.url).hostname), ['www.mine.com', 'linear.app', show[2] && new URL(show[2].url).hostname]);
   assert.equal(show.length + spare.length, 6);
@@ -142,14 +142,14 @@ test('looks: eight families, five live sites each, every one with why and differ
 });
 
 test('brand kit: colours with codes and type roles, read from the brand files as people write them', async () => {
-  const { colours, fonts } = await import('../scripts/brandkit.mjs');
+  const { colours, fonts } = await import('../plugin/scripts/brandkit.mjs');
   assert.deepEqual(colours('- **Primary** #1f6feb: buttons and links\n| Ink | #111 | text |\nno colour here'), [
     { name: 'Primary', hex: '#1f6feb', use: 'buttons and links' }, { name: 'Ink', hex: '#111', use: 'text' }]);
   assert.deepEqual(fonts('Display: Fraunces\n- **Body** — Inter, 16px\nA note about Inter.'), [{ role: 'Display', font: 'Fraunces' }, { role: 'Body', font: 'Inter' }]);
 });
 
 test('brand kit: only the pick, other spellings of type, and a readable title colour', async () => {
-  const { colours, fonts, inkOf } = await import('../scripts/brandkit.mjs');
+  const { colours, fonts, inkOf } = await import('../plugin/scripts/brandkit.mjs');
   const md = '---\nsummary: accent #0b5e4f\n---\n| bg | #f3f5f4 | page |\n| ink | #17201d | text |\n\n## Options considered\n| accent | #1d4f7c | links |\n';
   assert.deepEqual(colours(md).map((c) => c.hex), ['#f3f5f4', '#17201d']);
   assert.equal(inkOf(colours(md)), '#17201d');

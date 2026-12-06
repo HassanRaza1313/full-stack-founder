@@ -30,7 +30,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the
    - metadata `site:` and `next: say: how are users reacting to <name>?`
    - a comment with all the links
    - Content log rows
-8. **Close** with a posting schedule. Then offer `/founder:sales prospects --signal`.
+8. **Close** with a posting schedule. Then offer: say **find prospects from the reactions**.
 
 ## `demo on | off`
 

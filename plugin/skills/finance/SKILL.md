@@ -42,4 +42,4 @@ Done by the `founder-cfo` skill (its Python calculator; on Windows run it with `
 
 From Stripe (MCP or export) and `costs`: MRR and its change, new versus churned revenue, paying customers, ARPU, gross margin, monthly spend, cash, and runway in months. Compare against `product-metrics.md` targets. Saved to `finance/pulse/<date>.md`; flag anything off-track for `/founder:board`.
 
-Label every projection Stage A (assumptions) or Stage B (real data). Close with the headline numbers and the biggest assumption. The usual next step is `/founder:sales`, to test willingness to pay.
+Label every projection Stage A (assumptions) or Stage B (real data). Close with the headline numbers and the biggest assumption. The usual next step: say **find prospects**, to test willingness to pay.

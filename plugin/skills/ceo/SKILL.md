@@ -58,12 +58,14 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
    | Money: margins, pricing, runway, "can this make money?" | playbook `finance-check` |
    | Customers and revenue ("sell it", "get users") | playbook `first-customers` |
    | Public showcase or launch | playbook `showcase` |
+   | A real, paid product: "make it a real product", "go to production", "start charging" | playbook `graduate` |
+   | "Weekly check-in", "what should I do this week?" | playbook `weekly` |
    | A decision ("should I…", pivot, kill, price change) | `/founder:board` |
    | Quality ("is it solid?", "anything broken?") | playbook `health` |
    | Raising money | playbook `raise` |
    | "How did this month go?" | playbook `monthly-review` |
    | Something already decided or researched | `/founder:ask` |
-   | One job by name: "set everything up", "write the marketing plan", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "change the technical setup", "brand it", "make a logo", "verify it", "put it online", "release it", "show my brand kit", "show my content", "show my leads", "showcase it", "how are users reacting?", "triage support", "check the terms", "write the legal pages", "what will it cost?", "research competitors", "add an idea", "park it", "show the portfolio", "bring in my code", "finish bringing in <name>", "update founder" | That skill, by its file (`skills/<setup, architecture, brand, market, sales, spec, design, verify, deploy, release, showcase, listen, support, legal, finance, research, idea, portfolio, adopt, update>/SKILL.md`), with what they said as its arguments |
+   | One job by name: "set everything up", "write the marketing plan", "announce <version or feature>", "find prospects", "import these leads", "write the sales rubric", "spec it", "design it", "change the technical setup", "brand it", "make a logo", "verify it", "put it online", "release it", "show my brand kit", "show my content", "show my leads", "showcase it", "how are users reacting?", "triage support", "check the terms", "write the legal pages", "what will it cost?", "research competitors", "add an idea", "park it", "show the portfolio", "bring in my code", "finish bringing in <name>", "update founder" | That skill, by its file (`skills/<setup, architecture, brand, market, sales, spec, design, verify, deploy, release, showcase, listen, support, legal, finance, research, idea, portfolio, adopt, update>/SKILL.md`), with what they said as its arguments |
    | "Show me the technical detail" / "keep it plain" | `node "${CLAUDE_PLUGIN_ROOT}/scripts/workspace.mjs" set detail technical --local` (or `plain`), then one line saying what changes |
    | Anything else | `/founder:next` on the product in question |
 

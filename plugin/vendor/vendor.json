@@ -7,56 +7,40 @@
       "skills": {
         "grill-with-docs": {
           "path": "skills/engineering/grill-with-docs",
-          "hash": "bbf60554b6f102ed"
+          "hash": "4f4932bf20e048d9"
         },
         "to-spec": {
           "path": "skills/engineering/to-spec",
-          "hash": "23e7133ad3781b22"
+          "hash": "72bfe8e8c4d9e4e0"
         },
         "to-tickets": {
           "path": "skills/engineering/to-tickets",
-          "hash": "629fdfcc1f6c77fd"
-        },
-        "implement-spec": {
-          "path": "skills/engineering/implement-spec",
-          "hash": "32bf6846d1ce8ef8"
-        },
-        "implement": {
-          "path": "skills/engineering/implement",
-          "hash": "4315afe0e13693ea"
+          "hash": "7912655e3d6d6338"
         },
         "setup-matt-pocock-skills": {
           "path": "skills/engineering/setup-matt-pocock-skills",
-          "hash": "20dfa4781de1df55"
-        },
-        "tdd": {
-          "path": "skills/engineering/tdd",
-          "hash": "dddc88810ee2900b"
-        },
-        "code-review": {
-          "path": "skills/engineering/code-review",
-          "hash": "4acdbb888582562e"
+          "hash": "a7d010ce377a54ad"
         },
         "triage": {
           "path": "skills/engineering/triage",
-          "hash": "029d4d7c1b399085"
+          "hash": "6c38f6148f5b88d5"
         },
         "diagnosing-bugs": {
           "path": "skills/engineering/diagnosing-bugs",
-          "hash": "3a68c5587ff73df8"
+          "hash": "1e354c1994be5fb2"
         },
         "domain-modeling": {
           "path": "skills/engineering/domain-modeling",
-          "hash": "9400f8867aeb5c7e"
+          "hash": "1cfc2f007e17b2da"
         },
         "grilling": {
           "path": "skills/productivity/grilling",
-          "hash": "d954f950271ad258"
+          "hash": "7b15616e84ca7bbe"
         }
       },
       "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
       "license": "MIT",
-      "synced": "2026-11-23"
+      "synced": "2026-12-07"
     },
     "marketingskills": {
       "repo": "coreyhaines31/marketingskills",
@@ -98,10 +82,6 @@
           "path": "skills/social",
           "hash": "11dcca847dd3d1c8"
         },
-        "seo-audit": {
-          "path": "skills/seo-audit",
-          "hash": "d3e9fca3b56c7a6f"
-        },
         "onboarding": {
           "path": "skills/onboarding",
           "hash": "350322fd61b42c88"
@@ -113,10 +93,6 @@
         "directory-submissions": {
           "path": "skills/directory-submissions",
           "hash": "4ba555ada0cef1f3"
-        },
-        "aso": {
-          "path": "skills/aso",
-          "hash": "0559fe9c3eec59c1"
         },
         "marketing-plan": {
           "path": "skills/marketing-plan",
@@ -145,7 +121,7 @@
       },
       "sha": "5b2b400eec1e7e1cec76245a715d0b0d4fd2a9c1",
       "license": "MIT",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "startup-skill": {
       "repo": "ferdinandobons/startup-skill",
@@ -166,7 +142,7 @@
       },
       "sha": "a5f97c317b93caedbb49d28f20e9ec283b2ec087",
       "license": "MIT",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "founder-skill": {
       "repo": "Jakeschincariol/founder-skill",
@@ -183,7 +159,7 @@
       },
       "sha": "fd9385b0cfe1b96bebce3898fbd506d73eff5a9d",
       "license": "MIT",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "mengto": {
       "repo": "MengTo/Skills",
@@ -191,7 +167,7 @@
       "skills": {
         "build-awwwards-quality-sites": {
           "path": "agent-skills/web-design/build-awwwards-quality-sites",
-          "hash": "c2343d3fcf57a959"
+          "hash": "e6cf3878d5be95e2"
         }
       },
       "sha": "de18eaeebcad273d8c289b823b47b0b656379d0c",
@@ -221,12 +197,12 @@
       "skills": {
         "security-audit": {
           "path": "skills/security-audit",
-          "hash": "1b8c341ae172e52d"
+          "hash": "67afb857c5134b2d"
         }
       },
       "sha": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
       "license": "MIT",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "anthropic": {
       "repo": "anthropics/knowledge-work-plugins",
@@ -259,7 +235,7 @@
       },
       "sha": "0e0fcacddcc892eb92a1b7873ff9d68159c47571",
       "license": "Apache-2.0",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "emil": {
       "repo": "emilkowalski/skills",

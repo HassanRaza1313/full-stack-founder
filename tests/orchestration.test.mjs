@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
 import { cpSync, readdirSync } from 'node:fs';
-import { resolveUses, trimText } from '../scripts/trim-template.mjs';
+import { resolveUses, trimText } from '../plugin/scripts/trim-template.mjs';
 
 test('trim-template: markers keep or drop lines and blocks, and leave commands like /founder:build alone', () => {
   const uses = resolveUses(['db', 'payments']);
