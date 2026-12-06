@@ -13,7 +13,7 @@ export function moneyCheck({ price, per = 'month', reachable, conversion = [1, 3
   for (const [k, v] of Object.entries({ price, reachable })) if (!(Number(v) > 0)) throw new Error(`"${k}" must be a number above 0`);
   const monthly = per === 'year' ? price / 12 : per === 'once' ? price / 24 : Number(price); // a one-off price spread over two years
   const margin = monthly - Number(costToServe);
-  const [lo, hi] = (Array.isArray(conversion) ? conversion : [conversion, conversion]).map(Number);
+  const [lo, hi] = (Array.isArray(conversion) ? conversion : typeof conversion === 'object' && conversion ? [conversion.low, conversion.high] : [conversion, conversion]).map(Number);
   const at = (pct) => {
     const customers = Math.round((reachable * pct) / 100);
     return { customers, revenue: Math.round(customers * monthly), profit: Math.round(customers * margin - fixedMonthly) };
