@@ -5,6 +5,15 @@
 - **Hunting with no field in mind:** "find me ideas anywhere" (or "surprise me" with nothing in your portfolio yet) scans across fields for growing problems: wish lists, rising searches, new rules and platform changes. It suggests three fields, each with linked signals, and hunts the one you pick.
 - **Hunting limits you can see and change:** every hunt first shows its default limits in one line (business or consumer customers, one person building it in weeks, about $0 to start, software, 6 ideas). Change them for that hunt, or "from now on" (saved as `hunt.limits` in the workspace settings). Each hunt's file records the limits it ran with.
 - **Fix: code you bring in gets the same product plan.** Adopt wrote its own kind of `plan.md` (a list of what to finish, fix or cut), which later steps would have misread. It now writes the standard two-page plan, with that list as "The first version", and the founder approves it like any other plan.
+- **Fixes from a full run of every stage** (adopt, check, a hunt, prove, a small build, verify, the deploy check, the brand kit and a launch post):
+  - The build could stall at the end: Claude Code doesn't let agents edit files under `.claude/`, where the product's key flows live. They now go in by script (`verify-skill.mjs --flows`), from the build and from QA.
+  - The money check read nothing when the conversion range was written as low and high fields. Check now says the format, and the script accepts both.
+  - The brand kit showed the colour options as well as the pick, titled the page in the lightest colour, and missed type written in other common ways. It now reads only the pick, titles in the darkest colour, and reads `Headings: **Inter**` or a table row too. The brand step names the formats.
+  - The deploy check assumed Vercel when the product's hosting record chose Cloudflare, and asked for an error-reporting key the record ruled out. It now follows the record.
+  - "Show my content" made no preview picture. It does now, with the posts' pictures.
+  - The template's privacy page described data, cookies and an error service a simple product doesn't have. It now says only what's true for the parts the product keeps.
+  - Names and contacts had no home when no media folder was set. They now go in a private folder beside the workspace, outside git, and you're told once.
+  - Running a vendored Python script left a cache folder that made the skills check fail. The check ignores it now.
 
 ## 0.10.0 · 2026-12-06
 

@@ -73,6 +73,16 @@ test('state.mjs: one line per department under "## Departments", replaced in pla
   assert.ok(md.indexOf('## Departments') < md.indexOf('## Where I left off'));
 });
 
+test('state.mjs: brand and content each update their own part of the Growth line', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop');
+  s.run('state.mjs', ['set', 'growth=brand kit — · content 0 · leads 0', '--dir', repo]);
+  s.run('state.mjs', ['set', 'growth=brand kit 2026-12-07 · colours, type', '--dir', repo]);
+  s.run('state.mjs', ['set', 'growth=content 1 drafts · 0 posted', '--dir', repo]);
+  const md = readFileSync(join(repo, 'product', 'STATE.md'), 'utf8');
+  assert.match(md, /- \*\*Growth:\*\* brand kit 2026-12-07 · colours, type · content 1 drafts · 0 posted · leads 0\n/);
+});
+
 test('deploy.mjs: production settings by name only, never values', () => {
   const names = neededNames('APP_URL=http://localhost:3000\nNEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1\n# comment\nSENTRY_DSN=\nRESEND_API_KEY= # founder:email\n');
   assert.deepEqual(names, ['NEXT_PUBLIC_SUPABASE_URL', 'SENTRY_DSN', 'RESEND_API_KEY']);

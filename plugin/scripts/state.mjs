@@ -23,6 +23,20 @@ const changed = {};
 // Department keys (product, design, engineering, security, ship, growth) each keep one line under "## Departments":
 // the page the CEO reads instead of each department's files.
 const DEPTS = { product: 'Product', design: 'Design', engineering: 'Engineering', security: 'Security', ship: 'Ship', growth: 'Growth' };
+// Growth holds three parts ("brand kit … · content … · leads …"), each set by its own skill: an update replaces only
+// the parts it names and keeps the others.
+function mergeGrowth(current, value) {
+  const parts = (s) => s.split(' · ').reduce((acc, seg) => {
+    const key = seg.match(/^(brand kit|content|leads)\b/i)?.[1].toLowerCase();
+    if (key || !acc.length) acc.push({ key: key ?? '', text: seg }); else acc.at(-1).text += ` · ${seg}`;
+    return acc;
+  }, []);
+  const next = parts(value);
+  if (next.some((p) => !p.key)) return value;
+  const merged = parts(current).map((p) => next.find((n) => n.key === p.key) ?? p);
+  for (const n of next) if (!merged.some((p) => p.key === n.key)) merged.push(n);
+  return merged.map((p) => p.text).join(' · ');
+}
 function setDept(label, value) {
   let head = lines.findIndex((l) => /^## Departments\b/.test(l));
   const line = `- **${label}:** ${value}`;
@@ -32,7 +46,7 @@ function setDept(label, value) {
   const bullets = [];
   for (let n = head + 1; n < next; n++) if (lines[n].startsWith('- **')) bullets.push(n);
   const same = bullets.find((n) => lines[n].startsWith(`- **${label}:**`));
-  if (same !== undefined) { lines[same] = line; return; }
+  if (same !== undefined) { lines[same] = label === 'Growth' ? `- **${label}:** ${mergeGrowth(lines[same].slice(lines[same].indexOf(':**') + 3).trim(), value)}` : line; return; }
   if (bullets.length) lines.splice(bullets.at(-1) + 1, 0, line);
   else lines.splice(head + 1, 0, '', line);
 }
