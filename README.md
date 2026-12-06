@@ -113,7 +113,7 @@ Speak to `/founder:ceo` in plain words. For example:
 | "find customers for <product>" | People to contact, and draft messages |
 | "add <feature> to <product>" | Reviewed, planned, built and released |
 | "can <product> make money?" | Pricing, costs and break-even, with sources |
-| "find me ideas in <topic>" | Real problems people would pay to solve |
+| "find me ideas in <topic>", or "anywhere" | Real problems people would pay to solve, within limits you can change |
 | `/founder:ceo` on its own | Every product and idea, and what awaits your decision |
 
 **Daily routine:** `/founder:resume` to continue where you left off; `/founder:pause` to save everything and free your computer's memory.

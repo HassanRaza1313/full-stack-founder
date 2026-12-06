@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 · not released yet
+
+- **Hunting with no field in mind:** "find me ideas anywhere" (or "surprise me" with nothing in your portfolio yet) scans across fields for growing problems: wish lists, rising searches, new rules and platform changes. It suggests three fields, each with linked signals, and hunts the one you pick.
+- **Hunting limits you can see and change:** every hunt first shows its default limits in one line (business or consumer customers, one person building it in weeks, about $0 to start, software, 6 ideas). Change them for that hunt, or "from now on" (saved as `hunt.limits` in the workspace settings). Each hunt's file records the limits it ran with.
+
 ## 0.10.0 · 2026-12-06
 
 - **One product plan.** Prove ends with `plan.md`, two pages you approve: who it's for, the problem, why it wins, the first version, price and the money, risks, what's still untested, and what changed from your idea. Every later step reads it instead of eight discovery files. "Build it anyway" from Check writes it too, with what Prove would have tested marked as untested.

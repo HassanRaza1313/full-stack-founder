@@ -170,10 +170,13 @@ Or just say "my app is in this folder, and my plans are in this Word doc", or pa
 | A feature for a product (reviewed, planned, built, released, with a stop for each decision) | `/founder:ceo add dark mode to <product>` |
 | Pricing, costs and when it pays for itself, with sources | `/founder:ceo can <product> make money?` |
 | A big decision (pivot, price, stop), voted on by three advisers | `/founder:ceo should <product> <your question>?` |
-| New ideas from real complaints and gaps | `/founder:ceo find me ideas in <topic>` |
+| New ideas from real complaints and gaps, in a field you name | `/founder:ceo find me ideas in <topic>` |
+| New ideas with no field in mind: it scans for growing problems and suggests three fields to hunt in | `/founder:ceo find me ideas anywhere` |
 | Answers from past research and decisions | `/founder:ask what did we decide about pricing?` |
 | Customers, follow-ups and next week's posts | `/founder:ceo run the weekly` |
 | A newer version | "update founder", then restart Claude Code |
+
+**Hunting limits:** before every hunt it shows its default limits in one line (business or consumer customers: either; one person can build it in weeks; about $0 to start; software; 6 ideas). Change any of them for that hunt, or say "from now on" to keep the change.
 
 **On GitHub:** open your private workspace (usually `github.com/<you>/studio-workspace`) and click **Issues**. Each idea's card shows its stage (Idea → Checked → Proven → Built → Live), its verdict and what to say next. Each idea's folder opens with a "start here" page.
 

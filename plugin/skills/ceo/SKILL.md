@@ -22,7 +22,7 @@ With no direction, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"` once, wi
    - **Products** are the catalog's ideas with `repo:`. Their status always comes from GitHub (`source: github`), so every computer gives the same brief.
    - **`sync`** compares the copy on this computer with GitHub. Mention it only when it's off, in one line per product: "<n> changes on this computer not pushed: say **pause** to save them", or "<n> commits on GitHub not on this computer: say **resume** to pull them".
    - **`source` isn't `github`:** say "offline: showing this computer's copy" or "couldn't read <repo>".
-   - **Nothing yet** (0 products, 0 ideas): skip the template and reply in three lines: the workspace is ready, then the two ways to start (`/founder:ceo is <idea> worth building?`, or "find me ideas in <space>").
+   - **Nothing yet** (0 products, 0 ideas): skip the template and reply in three lines: the workspace is ready, then the two ways to start (`/founder:ceo is <idea> worth building?`, or "find me ideas in <space>", or "anywhere" with no space in mind).
    - `ghOk: false`: the catalog couldn't be read (GitHub offline or signed out). Say so in one line, with `gh auth status` as the check, and list only the unfinished idea runs.
 2. **Write it in at most 15 lines:**
    ```
@@ -48,7 +48,7 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
 
    | They want | Run |
    |---|---|
-   | New ideas found for them ("what should I build?", "find me ideas in fintech") | `/founder:hunt`, then playbook `validate` on their pick |
+   | New ideas found for them ("what should I build?", "find me ideas in fintech", "find me ideas anywhere", "surprise me") | `/founder:hunt`, then playbook `validate` on their pick |
    | Something new: an idea, notes, documents, code, a folder, a GitHub link, "I built an app", "is this worth it?" | `/founder:check`: Capture works out what they brought, and brings code in on the way |
    | "Prove it", "will people pay?", "should I build it?" on a checked idea | `/founder:prove` |
    | "Build it anyway" on a checked or proven idea | Record it as their call (`decisions/<date>-your-call.md`), then playbook `idea-to-launch` from step 4 |
