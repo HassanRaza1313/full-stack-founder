@@ -13,6 +13,8 @@ You decide how the product looks, once, so nobody after you needs the design ref
 2. For the recommended one, write the contract straight away (below), so picking it costs nothing more.
 3. Reply in at most 10 lines: the names, one line each, the recommended pick, the preview paths, and that the contract is written for the recommended one. Stop.
 
+**One direction** (task "one direction", the quick look): the same, with only the best direction, from the references in `references.json` (no founder reactions to work from), written to `directions.md` with its preview at 390×844 only, then its contract. Reply in at most 6 lines. Stop.
+
 **Switch** (task "switch the contract to <pick>", only when the founder picks another direction): from `.artifacts/design/directions.md` and `DESIGN.md` only (the references aren't needed again). Replace the tokens in `DESIGN.md` and the theme, and change only the components and screens that direction changes. Reply in at most 5 lines. Stop.
 
 **The contract:** `DESIGN.md`, at most two pages, under exactly these headings, with `direction: <name>` in its header, and the tokens in the theme:

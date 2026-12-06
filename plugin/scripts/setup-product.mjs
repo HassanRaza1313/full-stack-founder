@@ -48,6 +48,9 @@ const WEB_ONLY = new Set(['apps', 'packages', 'supabase', 'package.json', 'pnpm-
   '.env.example', 'docs/adr', '.github/workflows/ci.yml', '.github/workflows/backup.yml', '.github/dependabot.yml']);
 
 const inTarget = (cmd, a) => run(cmd, a, { cwd: target });
+const NEXT_VERSION = '16.5.0';
+// Installs reuse packages already on this computer (pnpm's store) before downloading: the second product sets up fast.
+const add = (...a) => inTarget('pnpm', [...a, '--prefer-offline']);
 const writeUtf8 = (p, text) => writeFileSync(p, text, 'utf8');
 
 // --- Scaffold -----------------------------------------------------------------
@@ -55,7 +58,9 @@ step(`Scaffolding ${target}${custom ? ' (custom stack: the studio files only)' :
 mkdirSync(target, { recursive: true });
 if (!custom) {
   mkdirSync(join(target, 'apps'), { recursive: true }); // create-next-app needs an existing, writable parent
-  inTarget('npx', ['-y', 'create-next-app@latest', 'apps/web', '--ts', '--tailwind', '--biome', '--app', '--use-pnpm',
+  // A pinned version: npx reuses its cache instead of fetching "latest" every time, and every product starts on the
+  // version the template was tested with. Bump it with the template.
+  inTarget('npx', ['-y', `create-next-app@${NEXT_VERSION}`, 'apps/web', '--ts', '--tailwind', '--biome', '--app', '--use-pnpm',
     '--skip-install', '--disable-git', '--yes', '--no-agent-feedback', '--import-alias', '@/*']);
   // One Biome config and one workspace file, at the root.
   for (const f of ['apps/web/biome.json', 'apps/web/pnpm-workspace.yaml']) rmSync(join(target, f), { force: true });
@@ -100,11 +105,16 @@ run('npm', ['pkg', 'set', 'scripts.typecheck=next typegen && tsc --noEmit', 'scr
 
 if (!args['skip-install']) {
   step('Installing dependencies');
-  inTarget('pnpm', ['add', '-w', '-D', 'turbo', '@biomejs/biome', 'typescript', 'vitest', ...(usesDb ? ['supabase'] : [])]);
-  inTarget('pnpm', ['--filter', '@repo/shared', 'add', 'zod']);
-  inTarget('pnpm', ['--filter', '@repo/shared', 'add', '-D', 'typescript', 'vitest', '@types/node']);
-  inTarget('pnpm', ['--filter', 'web', 'add', '@repo/shared@workspace:*']);
-  inTarget('pnpm', ['--filter', 'web', 'add', '-D', 'vitest']);
+  add('add', '-w', '-D', 'turbo', '@biomejs/biome', 'typescript', 'vitest', ...(usesDb ? ['supabase'] : []));
+  add('--filter', '@repo/shared', 'add', 'zod');
+  add('--filter', '@repo/shared', 'add', '-D', 'typescript', 'vitest', '@types/node');
+  add('--filter', 'web', 'add', '@repo/shared@workspace:*');
+  // The browser tests' tools come with the product, so no ticket installs them mid-build.
+  add('--filter', 'web', 'add', '-D', 'vitest', '@playwright/test', '@axe-core/playwright');
+  run('npm', ['pkg', 'set', 'scripts.test:e2e=playwright test'], { cwd: join(target, 'apps/web') });
+  step('Getting the test browser (once per computer)');
+  const browser = run('pnpm', ['--filter', 'web', 'exec', 'playwright', 'install', 'chromium'], { cwd: target, capture: true, allowFail: true });
+  if (browser.code !== 0) console.warn('The test browser didn\'t download. Browser tests will use Edge or Chrome if installed (PW_CHANNEL=msedge or chrome).');
 
   step(usesDb ? 'Configuring Biome and Supabase' : 'Configuring Biome');
   inTarget('pnpm', ['exec', 'biome', 'init']);

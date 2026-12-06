@@ -103,7 +103,7 @@ Screenshots of other sites stay private: they guide the design and are never shi
 
 One step at a time, with the monthly cost of every part before you say yes:
 
-1. **Where it runs:** Vercel Pro (about $20 a month, simplest) or Cloudflare Workers Paid (about $5 a month, if the demo already runs there).
+1. **Where it runs:** Cloudflare Workers Paid (about $5 a month for all your products, the same setup as your demos), or Vercel Pro (about $20 a month) if a product outgrows it.
 2. **Accounts,** only for the parts your product uses (hosting, database, error alerts, and email, payments or analytics if it has them): what each is for, the exact page to open and what to click.
 3. **The production database,** with backups.
 4. **Settings:** it lists the ones still missing, by name only. **You paste every key yourself,** from the provider's page straight into the host. It never sees, types or prints a password, key or token.

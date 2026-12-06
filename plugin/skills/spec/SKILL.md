@@ -19,7 +19,7 @@ Load each of Pocock's skills by reading it: `node "${CLAUDE_PLUGIN_ROOT}/scripts
    - **Performance budgets:** page weight, time to first screen on a phone, API response times, from the plan's numbers or sensible defaults (`references/architecture.md`).
 4. **Gate:** the user approves the spec, which adds the `approved` label.
 5. **The threat model,** before the tickets: one `architect` reads the spec, `product/plan.md`, the architecture and `${CLAUDE_PLUGIN_ROOT}/references/security.md`, and writes `docs/threat-model.md` (one page): what's worth protecting, who might abuse it and how, the guard for each, and which ASVS Level 1 items apply. The skeleton builds the guards; verify checks them.
-6. Follow `to-tickets`, with each ticket **a thin vertical slice**: it works from screen to data on its own and can be checked on the running app, rather than "all the database work" in one ticket and "all the screens" in another.
+6. Follow `to-tickets`, with each ticket **a thin vertical slice**: it works from screen to data on its own and can be checked on the running app, rather than "all the database work" in one ticket and "all the screens" in another. **As few tickets as the work needs:** each one costs an agent and a round of checks. A feature on one screen with one main flow is one ticket; split only where a slice can be checked on its own and is worth checking on its own (about a day of a person's work).
 7. **Close:**
    - On the idea: `status:specced`, `spec: #<n>`, `next: say: build <name>`.
    - Commit and push the docs.

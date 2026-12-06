@@ -36,7 +36,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    1. … 2. …   Link: <url>
    Say "done", "skip" or "later".
    ```
-   - **Site address** (showcase): "a free `<name>.vercel.app` address, or your own domain (about $10 a year)?" Free is the default; a domain can come later. Save `site.url`, plus `site.domain` for a domain.
+   - **Site address** (showcase): "your own domain (about $10 a year), so every demo gets `<product>.<your domain>`, or free `workers.dev` addresses for now?" Recommend the domain once they have more than one demo. With a domain, its DNS moves to Cloudflare (free, a one-time step they do: show the exact screen), because demos run on Cloudflare Workers and a custom address there needs it. Save `site.url`, plus `site.domain` for a domain.
    - **Media folder** (showcase): a detected Google Drive folder, any local folder, or later.
    - Save values with `workspace.mjs set`: `site.url`, `site.domain` and `supabase.studioProject`; `site.repo`, `driveRoot`, `toolsDir` and `dockerDir` with `--local`.
    - Re-check each item with `--only <id> --quiet --fresh` before the next.

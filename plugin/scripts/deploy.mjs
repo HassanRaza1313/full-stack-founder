@@ -33,9 +33,11 @@ if (!isMain) {
   const parts = arch.match(/^parts:\s*([a-z, ]+)$/im)?.[1].split(',').map((s) => s.trim()).filter(Boolean) ?? null;
   const custom = /^stack:\s*custom\b/m.test(arch);
   const pkg = read(join(dir, 'package.json')) + read(join(dir, 'apps', 'web', 'package.json'));
-  // The host: asked for, else what the code is set up for, else the hosting record's first hosting row, else Vercel.
+  // The host: asked for, else what the code is set up for, else the hosting record's first hosting row, else
+  // Cloudflare (the studio default for demos and production; Vercel only when a product outgrows Workers).
   const recorded = adr.match(/^\|[^|\n]*hosting[^|\n]*\|([^|\n]+)/im)?.[1] ?? '';
-  const host = args.host ?? (/@opennextjs\/cloudflare|wrangler/.test(pkg) || /cloudflare/i.test(recorded) ? 'cloudflare' : 'vercel');
+  const host = args.host ?? (/@opennextjs\/cloudflare|wrangler/.test(pkg) ? 'cloudflare'
+    : existsSync(join(dir, 'vercel.json')) || /^\s*vercel/i.test(recorded) ? 'vercel' : 'cloudflare');
   const tools = {
     vercel: host === 'vercel' ? (sh('vercel whoami').ok ? 'signed in' : sh('vercel --version').ok ? 'not signed in: the founder runs `vercel login`' : 'not installed: `npm i -g vercel`') : 'not needed',
     wrangler: host === 'cloudflare' ? (sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
