@@ -27,6 +27,7 @@ Read the issue (stage and metadata), `STATE.md` (`gate`, `next`, "Where I left o
    - screens but no `DESIGN.md` → `/founder:design shape`
    - approved spec → `/founder:build`
    - built since the last verify → `/founder:verify`
+   - verified with 0 P1s, for paying customers, not online yet → `/founder:deploy`; once live, each new version → `/founder:release`
    - MVP done, not showcased → `/founder:showcase`
    - `listen/` older than 7 days → `/founder:listen`
    - over the thresholds → the graduation gate
