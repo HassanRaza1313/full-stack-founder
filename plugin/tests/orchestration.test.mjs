@@ -128,11 +128,16 @@ test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1
 test('design: a family, then three references, then one contract from the pick, with no previews', () => {
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(card, /moodboard\.mjs" families/);
-  assert.match(card, /moodboard\.mjs" refs --family/);
+  assert.match(card, /moodboard\.mjs"? refs --family/);
+  assert.match(card, /I'd go <family>/);
+  assert.match(card, /task "motion"/);
+  assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'critique.md'), 'utf8'), /review-animations/);
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
   assert.match(brief, /take properties from the pick, never its content/);
   assert.match(brief, /contrast\.mjs/);
   assert.match(brief, /No previews/);
+  assert.match(brief, /Simple first/);
+  assert.match(brief, /exactly one of `threejs-shaders`/);
   assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /craft-floor\.md/);
 });
 

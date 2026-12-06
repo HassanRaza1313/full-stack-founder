@@ -192,28 +192,16 @@
         "build-awwwards-quality-sites": {
           "path": "agent-skills/web-design/build-awwwards-quality-sites",
           "hash": "c2343d3fcf57a959"
-        },
-        "no-ai-design-slop": {
-          "path": "agent-skills/ui/no-ai-design-slop",
-          "hash": "7f9bc49a82560c47"
         }
       },
       "sha": "de18eaeebcad273d8c289b823b47b0b656379d0c",
       "license": "MIT",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "gsap": {
       "repo": "greensock/gsap-skills",
       "ref": null,
       "skills": {
-        "gsap-core": {
-          "path": "skills/gsap-core",
-          "hash": "68109a2311d5f30f"
-        },
-        "gsap-timeline": {
-          "path": "skills/gsap-timeline",
-          "hash": "4eefc97633ea1b85"
-        },
         "gsap-scrolltrigger": {
           "path": "skills/gsap-scrolltrigger",
           "hash": "ac4dd4c9ff65e2bd"
@@ -221,15 +209,11 @@
         "gsap-react": {
           "path": "skills/gsap-react",
           "hash": "dc80731cf5cb58e1"
-        },
-        "gsap-performance": {
-          "path": "skills/gsap-performance",
-          "hash": "9b4fbbd3e744aba6"
         }
       },
       "sha": "aed9cfd3277740755f6bfc1155c7aa645403b760",
       "license": "MIT",
-      "synced": "2026-11-22"
+      "synced": "2026-12-07"
     },
     "cloudflare": {
       "repo": "cloudflare/security-audit-skill",
@@ -276,6 +260,40 @@
       "sha": "0e0fcacddcc892eb92a1b7873ff9d68159c47571",
       "license": "Apache-2.0",
       "synced": "2026-11-22"
+    },
+    "emil": {
+      "repo": "emilkowalski/skills",
+      "ref": null,
+      "skills": {
+        "animate": {
+          "path": "skills/animate",
+          "hash": "288e7ec6db8608c7"
+        },
+        "review-animations": {
+          "path": "skills/review-animations",
+          "hash": "4c744243b79313f7"
+        }
+      },
+      "sha": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "license": "MIT",
+      "synced": "2026-12-07"
+    },
+    "threejs": {
+      "repo": "CloudAI-X/threejs-skills",
+      "ref": null,
+      "skills": {
+        "threejs-shaders": {
+          "path": "skills/threejs-shaders",
+          "hash": "b96096fd6082ae6a"
+        },
+        "threejs-react-three-fiber": {
+          "path": "skills/threejs-react-three-fiber",
+          "hash": "5d515b8234ebe175"
+        }
+      },
+      "sha": "0e181866f095b5f06d005133876e926515390d95",
+      "license": "MIT",
+      "synced": "2026-12-07"
     }
   },
   "external": {

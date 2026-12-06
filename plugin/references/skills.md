@@ -19,8 +19,8 @@ Studio skills target, add context, save and track. The work itself is done by th
 | Build | `implement-spec`, `tdd`, `code-review` (Matt Pocock) | build |
 | Adopting an existing repo | `product-marketing` (Corey Haines), for positioning from the README | adopt |
 | Repo setup | `setup-matt-pocock-skills` (Matt Pocock) | setup-product |
-| Product UI, design system, reviews | `impeccable` (Paul Bakaus): only named reference files, per agent (the contract: foundations and the mode; the builder: the craft floor and the mode; the critique: the rubric and the craft floor) | design |
-| Marketing, landing and portfolio pages only | `build-awwwards-quality-sites`, `no-ai-design-slop` (Meng To), `gsap-react` (GreenSock), with Impeccable's persuade mode | design |
+| Product UI, design system, reviews | `impeccable` (Paul Bakaus): only named reference files, per agent (the contract: foundations and the mode; the builder: the craft floor and the mode; the critique: the rubric and the craft floor); `animate` (Emil Kowalski) for the product's motion tokens | design |
+| Marketing, landing and portfolio pages only | `build-awwwards-quality-sites` (Meng To) directs; `gsap-scrolltrigger`, `gsap-react` (GreenSock) build; one of `threejs-shaders` or `threejs-react-three-fiber` (CloudAI-X) only for a 3D page; `review-animations` (Emil Kowalski) judges the motion | design |
 | Security | `security-audit` (Cloudflare), built-in `/security-review`, judged against OWASP ASVS Level 1 (the security reference); OWASP ZAP baseline and Supabase's advisors by script | spec (threat model), verify |
 | Engineering practice, borrowed into our briefs (not installed) | gstack (Garry Tan): the engineering plan review, the QA bug loop · agent-skills (Addy Osmani): thin vertical slices, boundaries, performance budgets · pstack (Lauren Tan): a verification skill per product, reproduce before fixing, PASS/ISSUES/BLOCKED proof, a fresh check before release | spec, build, verify, release |
 | Browser QA, screenshots, recordings | Playwright CLI, through the screenshot, app-check and mood-board scripts | design, verify, market, showcase |

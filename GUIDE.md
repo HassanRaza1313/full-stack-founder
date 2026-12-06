@@ -83,8 +83,8 @@ build <idea>
 | Asks a few plain questions about how big and how live it needs to be ("not sure" is fine), then recommends how to build it, or two or three setups to compare, each with a free test version and the cost for real customers | Yes, "show me the choices" or "pick for me" |
 | Suggests 5 names, best first, and makes a private GitHub repo for the product | Yes to the name |
 | Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each) | Approve the spec |
-| **Asks how it should feel:** a picture of eight style families. Pick a number, share sites or screenshots you like, or say "not sure" | A number, your links, or "not sure" (it picks for your customers and says why) |
-| Shows three live sites in that family, yours first | Pick one and say what to change ("2, but greener"); later changes in plain words as often as you like |
+| **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"), or say **other styles** for all eight, or share your own links |
+| Builds the screens, then the critique fixes them | Later changes in plain words as often as you like |
 | Builds it test-first, in thin slices. Every change comes with its proof: tests and screenshots, never an agent's word | Look it over and say yes |
 | Checks it in a real browser: speed, load against your stated scale, and security (secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app) against a named standard, OWASP ASVS Level 1 | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
 | Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
