@@ -21,8 +21,10 @@ Studio skills target, add context, save and track. The work itself is done by th
 | Repo setup | `setup-matt-pocock-skills` (Matt Pocock) | setup-product |
 | Product UI, design system, reviews | `impeccable` (Paul Bakaus), with `no-ai-design-slop` (Meng To) as a quality gate | design |
 | Marketing, landing and portfolio sites | `build-awwwards-quality-sites` (Meng To), `gsap-*` (GreenSock) | design, showcase |
-| Security | `security-audit` (Cloudflare), built-in `/security-review` | verify |
-| Browser QA, screenshots, recordings | Playwright CLI | verify, market, showcase |
+| Security | `security-audit` (Cloudflare), built-in `/security-review`, judged against OWASP ASVS Level 1 (the security reference); OWASP ZAP baseline and Supabase's advisors by script | spec (threat model), verify |
+| Engineering practice, borrowed into our briefs (not installed) | gstack (Garry Tan): the engineering plan review, the QA bug loop · agent-skills (Addy Osmani): thin vertical slices, boundaries, performance budgets · pstack (Lauren Tan): a verification skill per product, reproduce before fixing, PASS/ISSUES/BLOCKED proof, a fresh check before release | spec, build, verify, release |
+| Browser QA, screenshots, recordings | Playwright CLI, through the screenshot, app-check and mood-board scripts | design, verify, market, showcase |
+| Look-and-feel references | live sites found by the researcher agent, plus our own eight style specimens; assets from Lucide, shadcn/ui, Unsplash, LottieFiles, GSAP | design |
 | Video | `hyperframes`, `brag` (installed at the showcase stage, pinned) | market |
 | Compliance, contracts, NDAs | `compliance-check`, `review-contract`, `triage-nda` (Anthropic, from its legal plugin) | legal |
 | Support triage, replies, help articles | `ticket-triage`, `draft-response`, `kb-article` (Anthropic, from its customer-support plugin) | support |

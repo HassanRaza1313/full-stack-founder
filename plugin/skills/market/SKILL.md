@@ -11,7 +11,7 @@ user-invocable: false
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `showcase` (copy-only work can run without FFmpeg).
 
 **Inputs:**
-- `.agents/product-marketing.md`. If it's missing, build it first with the `product-marketing` skill.
+- `.agents/product-marketing.md`. If it's missing, build it first with the `product-marketing` skill, from `product/plan.md`.
 - Real facts only: the changelog, shipped specs, and quotes from `research/voice/` that have permission.
 - **CTA:** Track 1 sends people to the case study and its early-access form; Track 2 to sign-up.
 - **UTM:** `utm_source=<channel>&utm_medium=<organic|paid|email|referral|community>&utm_campaign=<campaign>`.
@@ -19,7 +19,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 | Item | Makes | Skills |
 |---|---|---|
 | `copy <page>` | Landing, pricing or onboarding copy, 2 headline options, a CRO pass | `copywriting`, `cro` |
-| `post <topic>` | LinkedIn, X and Instagram versions, plus target-community versions where their rules allow | `social` |
+| `post <topic>` | One post per channel asked for (LinkedIn, Instagram, X, a story), each **the words and the picture together**: the words in the brand's voice, the picture as a small HTML page in the brand's colours and type (`brand/`, `DESIGN.md`), rendered at the channel's size by `content.mjs add --html`. Target-community versions where their rules allow | `social`, `copywriting` |
 | `carousel <topic>` | An 8–10 slide PDF at 1080×1350 | HTML slides in the product's tokens → Playwright CLI PDF |
 | `video demo\|vertical\|brag` | 60–90 s at 1920×1080, 30 s at 1080×1920, or a launch reel, recorded with `node "${CLAUDE_PLUGIN_ROOT}/scripts/demo-walkthrough.mjs" --steps <knowledge folder>/demo-steps.json` while the app runs (`commands.dev`, seeded with `commands.seed`) | `hyperframes`, `brag`. Credit brag's CC BY music in every post that uses it |
 | `email <purpose>` | Waitlist, launch, onboarding or win-back emails | `emails` |
@@ -29,9 +29,13 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 | `plan` | `marketing/plan.md`: ICP, positioning, messaging (3 pillars with proof), channels, 90-day calendar, budget, KPIs | `marketing-plan` |
 | `calendar` | The next 4 weeks in `marketing/calendar.md` | `content-strategy` |
 
+**The library:** every piece goes in with `node "${CLAUDE_PLUGIN_ROOT}/scripts/content.mjs" add --channel <channel> --title "<title>" --copy <its words file> --html <its picture's page> --campaign <campaign> --media "<media>/<Name>"` (a video or PDF: `--image <file>`). "**Show my content**": `content.mjs page`, and show its image. When the founder approves or posts one: `content.mjs status <id> approved|posted --url <the live post>`. Photos or illustrations an image tool should make: prompts in the campaign folder's `prompts.md`, or the founder's own image tool if they have one connected; never claimed as made here.
+
 **Save:**
 - **Copy** goes in `marketing/<item>/<date>-<slug>.md`.
 - **Media** goes in `<media>/<Name>/Marketing/<date>-<campaign>/<channel>-<slug>.<ext>`, with `prompts.md` for images the user makes.
 - **Log** each asset in the `Content log` Sheet, or tell the user which rows to add.
+
+**Close** with `state.mjs set "growth=content <drafts> drafts · <posted> posted · last <date>"` (from `content.mjs list`).
 
 **Rules:** drafts only, and the user posts. No invented numbers, quotes or testimonials. `builder` writes; positioning changes go to `architect`, then the user. Close with previews, where each asset is saved, and posting times.

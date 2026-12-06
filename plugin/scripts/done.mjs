@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks that a stage really finished, from the files it must leave behind (references/stages.md), so a step can't
 // be skipped by accident: the chat runs this before closing a stage and does whatever it lists.
-//   node done.mjs design|build|verify [--dir .]
+//   node done.mjs plan|design|build|verify [--dir .]   (plan: --dir is the idea's folder or the product repo)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -10,8 +10,8 @@ import { fail, parseArgs, productDir } from './lib.mjs';
 const args = parseArgs();
 const [stage] = args._;
 const dir = resolve(args.dir ?? '.');
-if (!['design', 'build', 'verify'].includes(stage)) fail('Usage: done.mjs design|build|verify [--dir .]');
-const knowledge = productDir(dir);
+if (!['plan', 'design', 'build', 'verify'].includes(stage)) fail('Usage: done.mjs plan|design|build|verify [--dir .]');
+const knowledge = stage === 'plan' ? dir : productDir(dir);
 const read = (p) => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
 const missing = [];
 const need = (ok, what, todo) => { if (!ok) missing.push({ what, do: todo }); };
@@ -25,7 +25,21 @@ const artifacts = join(dir, '.artifacts');
 const week = Date.now() - 7 * 24 * 3600 * 1000;
 const recent = (f) => statSync(f).mtimeMs > week;
 
+if (stage === 'plan') {
+  const file = [join(dir, 'plan.md'), join(dir, 'product', 'plan.md')].find((f) => existsSync(f));
+  const plan = file ? read(file) : '';
+  need(Boolean(plan), 'the plan was written (plan.md)', 'the plan step: one architect with references/plan.md');
+  if (plan) {
+    for (const h of ["Who it's for", 'The problem and the promise', 'Why it wins', 'The first version', 'Price and the money', 'Risks', 'Still untested', 'Changed from your idea'])
+      need(new RegExp(`^## ${h}\\b`, 'm').test(plan), `plan.md has a "## ${h}" section`, 'the plan agent, one edit');
+    const words = plan.replace(/^---[\s\S]*?---/, '').split(/\s+/).filter(Boolean).length;
+    need(words <= 1000, `plan.md fits two pages (${words} words, at most about 900)`, 'the plan agent: cut it to two pages');
+    need(/^approved:\s*\d{4}-\d\d-\d\d/m.test(plan), 'the founder approved the plan (approved: <date>)', 'show the plan; on their yes, set approved: <today>');
+  }
+}
+
 if (stage === 'design') {
+  need(existsSync(join(artifacts, 'design', 'references.md')), "the founder's look and feel was asked (.artifacts/design/references.md)", 'design step 0, look and feel (references.md)');
   const design = read(join(dir, 'DESIGN.md'));
   for (const h of ['Tokens', 'Components', 'Screens']) need(new RegExp(`^## ${h}\\b`, 'm').test(design), `DESIGN.md has a "## ${h}" section`, 'design brief A (the contract)');
   const critique = read(join(artifacts, 'design', 'critique.md'));
@@ -38,6 +52,15 @@ if (stage === 'build') {
   need(existsSync(join(artifacts, 'build', 'context.md')), 'the context pack (.artifacts/build/context.md)', 'context-pack.mjs');
   const tickets = existsSync(join(artifacts, 'build', 'tickets')) ? readdirSync(join(artifacts, 'build', 'tickets')).filter((f) => f.endsWith('.md')) : [];
   need(tickets.length > 0, 'the skeleton wrote a packet per ticket (.artifacts/build/tickets/)', 'build brief: the skeleton');
+  need(existsSync(join(artifacts, 'build', 'plan-review.md')), 'the engineering plan review was written (.artifacts/build/plan-review.md)', 'build brief: the skeleton (its plan review comes first)');
+  need(existsSync(join(dir, 'docs', 'threat-model.md')), 'the threat model exists (docs/threat-model.md)', 'spec step: the threat model');
+  const verifySkill = read(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'));
+  need(Boolean(verifySkill), "the product's verification skill exists (.claude/skills/verify-app/SKILL.md)", 'verify-skill.mjs --dir .');
+  need(!verifySkill || !/^- \(to fill\)/m.test(verifySkill), 'the verification skill lists the key flows (no "(to fill)" left)', 'build brief: the skeleton fills "Key flows"');
+  // Proof per ticket: a PASS evidence file for every packet (pstack's rule: nothing is done on an agent's word).
+  const evidence = join(artifacts, 'build', 'evidence');
+  const unproven = tickets.filter((t) => !/^status:\s*PASS\b/m.test(read(join(evidence, t))));
+  need(tickets.length === 0 || unproven.length === 0, `every ticket has its proof (status: PASS in .artifacts/build/evidence/; missing or not passing: ${unproven.slice(0, 5).join(', ')})`, 'build brief: the ticket, for each one listed');
   need(existsSync(join(artifacts, 'build', 'review.md')), 'the review was written (.artifacts/build/review.md)', 'build brief: the review');
   need(/^stage: building\b/m.test(read(join(knowledge, 'STATE.md'))), 'STATE.md says "stage: building"', 'state.mjs set stage=building');
 }
@@ -48,10 +71,17 @@ if (stage === 'verify') {
   const audits = [join(knowledge, 'audits'), join(dir, 'audits')].flatMap((a) => (existsSync(a) ? readdirSync(a).map((f) => join(a, f)) : []));
   need(audits.some((f) => /qa-\d{4}-\d\d-\d\d\.md$/.test(f) && recent(f)), 'a QA summary from this week (audits/qa-<date>.md)', 'verify brief: QA');
   need(audits.some((f) => /security-\d{4}-\d\d-\d\d\.md$/.test(f) && recent(f)), 'a security summary from this week (audits/security-<date>.md)', 'verify brief: security');
+  // The attack scan applies to anything with an address to scan.
+  const services = (() => { try { return JSON.parse(read(join(knowledge, 'services.json'))); } catch { return {}; } })();
+  if (services.commands?.url) {
+    const last = summaries.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).map((f) => { try { return JSON.parse(read(f)); } catch { return {}; } }).find((j) => j.steps);
+    const zap = last?.steps?.find((x) => x.name === 'zap');
+    need(Boolean(zap?.ran), "the attack scan of the running app ran (zap in verify.mjs's summary)", 'start Docker and the app, then verify.mjs --only zap');
+  }
 }
 
 // Every stage ends saved: nothing changed or new outside .artifacts/ (raw output, gitignored).
-const git = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, encoding: 'utf8' });
+const git = stage === 'plan' ? { status: 1 } : spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, encoding: 'utf8' });
 if (git.status === 0) {
   const loose = git.stdout.split(/\r?\n/).filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '')).filter((p) => !p.startsWith('.artifacts/'));
   need(loose.length === 0, `the stage's work is committed (${loose.length} file${loose.length === 1 ? '' : 's'} not saved: ${loose.slice(0, 5).join(', ')}${loose.length > 5 ? '…' : ''})`, 'commit those files (git add them by name), unless one shouldn\'t be kept: then delete it or add it to .gitignore');

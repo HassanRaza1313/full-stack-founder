@@ -127,7 +127,8 @@ test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1
 
 test('design: the directions agent writes the contract for its pick, so the recommended one needs no second agent', () => {
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
-  assert.match(card, /Only if they pick another/);
+  assert.match(card, /Another pick/);
+  assert.match(card, /Picking the recommended one needs no agent|the contract for its pick/);
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
   assert.match(brief, /For the recommended one, write the contract straight away/);
   assert.match(brief, /contrast\.mjs/);
@@ -208,6 +209,7 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
   mkdirSync(join(repo, '.artifacts', '2026-11-30', 'shots'), { recursive: true });
   writeFileSync(join(repo, '.artifacts', '2026-11-30', 'shots', 'home-390x844.png'), 'png');
   writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\n');
+  writeFileSync(join(repo, '.artifacts', 'design', 'references.md'), 'Likes 2 and 5.\n');
   out = check();
   assert.deepEqual(out.missing.map((m) => m.do), ['design brief B, "apply the fix list"']);
   writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items\n');
@@ -219,7 +221,7 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
 });
 
 test('stage cards are short and point at their briefs; the briefs exist and are only for agents', () => {
-  for (const [stage, briefs] of Object.entries({ design: ['contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
+  for (const [stage, briefs] of Object.entries({ design: ['look', 'contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
     const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8');
     assert.ok(card.length < 3500, `${stage} card is ${card.length} bytes`);
     assert.match(card, new RegExp(`done\.mjs" ${stage}`), `${stage} card ends with its done check`);

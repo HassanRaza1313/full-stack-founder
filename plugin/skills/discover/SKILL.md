@@ -16,7 +16,13 @@ A new product idea instead of a feature? Use `/founder:check`, then `/founder:pr
 
 Writes `product/features/<date>-<slug>.md` (fresh for 90 days). Label `status:exploring`.
 
-1. **Context**, only what's relevant: the issue and notes, `.agents/product-marketing.md`, `product-metrics.md`, the `INDEX.md` rows for research, voice and listen, the roadmap, open specs.
+**Size it first** (one line to the founder, they can change it), so a small change doesn't pay for a big review:
+- **Small** (wording, a tweak to a screen, a setting): no review. Straight to "spec it".
+- **Medium** (a new feature for the same customers and price): steps 1 to 6 below, in one `builder` (Sonnet) that reads only `product/plan.md`, the context in step 1 and the feedback; no web search. The technical review stays with `architect`.
+- **Big** (new customers, a new price, a new market, or anything that changes the plan's **Who it's for** or **Why it wins**): a lighter Check first: 2 `researcher` agents (competitors and customers for this change) and one `analyst` writing the case against, then steps 1 to 6.
+Whatever its size, a change that touches the plan's who, why, first version or price updates `product/plan.md` (with `updated:`) before the spec.
+
+1. **Context**, only what's relevant: `product/plan.md`, the issue and notes, `.agents/product-marketing.md`, `product-metrics.md`, the `INDEX.md` rows for research, voice and listen, the roadmap, open specs.
 2. **Product review:**
    - which persona, and how often they hit this
    - evidence, counted and linked ("none yet" is fine)

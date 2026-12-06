@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// The mechanics of a product's first deploy, so the chat only guides and asks: which host and parts it needs, which
+// tools are signed in, which settings are still missing in production (names only: values never pass through here),
+// and, once it's live, whether the production address answers and sends the security headers.
+//   node deploy.mjs check [--dir .] [--host vercel|cloudflare]
+//   node deploy.mjs smoke --url https://<production address>
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fail, parseArgs, productDir } from './lib.mjs';
+
+const args = parseArgs();
+const [cmd] = args._;
+const dir = resolve(args.dir ?? '.');
+const read = (p) => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
+const sh = (line) => { const r = spawnSync(line, { cwd: dir, shell: true, encoding: 'utf8', timeout: 60_000 }); return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }; };
+
+/** Setting names the product needs in production: .env.example's names, without the local-only ones. */
+export function neededNames(envExample) {
+  const local = new Set(['APP_URL']);
+  return [...envExample.matchAll(/^([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]).filter((n) => !local.has(n));
+}
+/** Which of the names appear in a host's listing (any format: a table or JSON), so no values are ever read. */
+export const presentIn = (listing, names) => names.filter((n) => new RegExp(`\\b${n}\\b`).test(listing));
+
+const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
+if (!isMain) {
+  // Imported for its helpers (tests): run nothing.
+} else if (cmd === 'check') {
+  const knowledge = productDir(dir);
+  const adr = read(join(dir, 'docs', 'adr', '0008-deployment-target.md'));
+  const arch = read(join(knowledge, 'discovery', '04-product', 'architecture.md')) || read(join(dir, 'docs', 'adr', '0001-architecture.md'));
+  const parts = arch.match(/^parts:\s*([a-z, ]+)$/im)?.[1].split(',').map((s) => s.trim()).filter(Boolean) ?? null;
+  const custom = /^stack:\s*custom\b/m.test(arch);
+  const pkg = read(join(dir, 'package.json')) + read(join(dir, 'apps', 'web', 'package.json'));
+  const host = args.host ?? (/@opennextjs\/cloudflare|wrangler/.test(pkg) ? 'cloudflare' : 'vercel');
+  const tools = {
+    vercel: host === 'vercel' ? (sh('vercel whoami').ok ? 'signed in' : sh('vercel --version').ok ? 'not signed in: the founder runs `vercel login`' : 'not installed: `npm i -g vercel`') : 'not needed',
+    wrangler: host === 'cloudflare' ? (sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
+    supabase: existsSync(join(dir, 'supabase')) ? (sh('supabase projects list').ok ? 'signed in' : 'not signed in: the founder runs `supabase login`') : 'not needed',
+  };
+  const names = neededNames(read(join(dir, '.env.example')));
+  let listing = '';
+  if (host === 'vercel' && tools.vercel === 'signed in') listing = sh('vercel env ls production').out;
+  if (host === 'cloudflare' && tools.wrangler === 'signed in') listing = sh('npx --yes wrangler secret list').out;
+  const set = listing ? presentIn(listing, names) : [];
+  const linked = existsSync(join(dir, 'supabase', '.temp', 'project-ref'));
+  const verifyDir = [join(knowledge, 'audits'), join(dir, 'audits')].find((d) => existsSync(d));
+  const lastVerify = verifyDir ? spawnSync('git', ['log', '-1', '--format=%cs', '--', verifyDir], { cwd: dir, encoding: 'utf8' }).stdout.trim() : '';
+  console.log(JSON.stringify({
+    ok: true, host, custom, parts, decided: /^Status:\s*accepted/m.test(adr),
+    tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `supabase link --project-ref <ref>`') : 'none',
+    settings: { needed: names.length, set: listing ? set.length : 'unknown until signed in', missing: listing ? names.filter((n) => !set.includes(n)) : names },
+    lastVerify: lastVerify || 'never',
+  }, null, 1));
+} else if (cmd === 'smoke') {
+  if (!args.url) fail('Usage: deploy.mjs smoke --url https://<production address>');
+  const base = String(args.url).replace(/\/$/, '');
+  const get = async (p) => { const t = Date.now(); try { const r = await fetch(base + p, { redirect: 'manual' }); return { path: p, status: r.status, ms: Date.now() - t, headers: r.headers }; } catch (e) { return { path: p, status: 0, error: e.message }; } };
+  const home = await get('/'); const health = await get('/api/health');
+  const h = home.headers ?? new Headers();
+  const headers = { hsts: Boolean(h.get('strict-transport-security')), csp: Boolean(h.get('content-security-policy')), nosniff: h.get('x-content-type-options') === 'nosniff', https: base.startsWith('https://') };
+  const problems = [
+    ...(home.status === 0 || home.status >= 400 ? [`home answered ${home.status || home.error}`] : []),
+    ...(health.status >= 500 || health.status === 0 ? [`health answered ${health.status || health.error}`] : []),
+    ...Object.entries(headers).filter(([, v]) => !v).map(([k]) => `missing ${k}`),
+  ];
+  console.log(JSON.stringify({ ok: problems.length === 0, url: base, home: { status: home.status, ms: home.ms }, health: health.status === 404 ? 'none' : health.status, headers, problems }, null, 1));
+  process.exit(problems.length ? 1 : 0);
+} else {
+  fail('Usage: deploy.mjs check [--dir .] [--host vercel|cloudflare] | smoke --url <production address>');
+}

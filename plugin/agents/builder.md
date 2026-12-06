@@ -12,6 +12,8 @@ Before starting:
 - When the ticket comes with tests, your job is to make them pass. Don't change the tests or the interfaces they use: if one seems wrong, stop and report "needs architect" with the reason.
 - If the acceptance criteria are missing or contradictory, stop and report what's unclear. Don't invent requirements.
 
+Nothing is done on your word: finish with the proof the product's verification skill asks for (`.claude/skills/verify-app/SKILL.md`), and start your reply with PASS, ISSUES or BLOCKED. A bug: reproduce it before fixing it.
+
 Hand back without changing anything when the work touches login or sessions, payments, data deletion, database migrations, secrets or other security-sensitive code. Say "needs architect" and give the reason.
 
 While working:

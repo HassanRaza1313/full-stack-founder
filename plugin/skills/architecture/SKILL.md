@@ -12,7 +12,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
 
 **Open** in up to three lines: "Before I set up <name>, I'll choose how it's built: what it runs on, where its data lives and how it grows. A few quick questions; 'not sure' is a fine answer. About 5 minutes."
 
-1. **Read first:** the brief, Prove's first version (`04-product/`), the verdict's conditions, and for existing code `00-intake/plan-vs-code.md` and the code's own setup. Whatever they already answer is not asked again.
+1. **Read first:** the brief and `plan.md` (no plan yet, as after "build it anyway" from Check: one `architect` writes it first from the brief, the verdict and Check's files, as `${CLAUDE_PLUGIN_ROOT}/references/plan.md` says, with everything Prove would have tested under **Still untested**; the founder approves it), and for existing code `00-intake/plan-vs-code.md` and the code's own setup. Whatever they already answer is not asked again.
 2. **How involved?** One question, with the default for their detail level (`workspace.mjs show`):
    - "**Pick the best setup for me**" (default for `plain`): ask at most the first three questions below; the rest is inferred from the brief, and each inference is said in one line.
    - "**Show me the choices**" (default for `technical`): every question that isn't answered yet, then two or three setups side by side.

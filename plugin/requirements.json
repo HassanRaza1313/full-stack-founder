@@ -412,10 +412,7 @@
       "id": "docker",
       "stage": "build",
       "title": "Docker",
-      "when": {
-        "service": "docker"
-      },
-      "why": "Runs a product's local database. Only products that list a database need it.",
+      "why": "Runs the attack scan of a product's running app (OWASP ZAP) at verify, and a product's local database when it has one.",
       "check": {
         "cmd": "docker --version"
       },

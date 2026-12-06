@@ -1,0 +1,138 @@
+// The 0.10 rethink: the plan, the money check, references-first design, proof per ticket, security scans, the first
+// deploy, the brand kit, the content library and the department lines. Scripts only; no network, browser or Docker.
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
+import { fromText, moneyCheck } from '../scripts/money.mjs';
+import { neededNames, presentIn } from '../scripts/deploy.mjs';
+import { FAMILIES, render } from '../scripts/specimens.mjs';
+
+const product = (s, name, files = {}) => gitRepo(join(s.root, name), { 'product/services.json': '{"commands":{"test":"node --test"}}', 'product/STATE.md': 'stage: building\nnext: say: verify it\n\n## Where I left off\n\n- **Done:** x\n', ...files });
+const write = (root, files) => { for (const [f, body] of Object.entries(files)) { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), body); } };
+
+test('money check: pays, thin or does not pay, from the synthesis block', () => {
+  assert.equal(moneyCheck({ price: 20, reachable: 40000, conversion: [1, 3], costToServe: 4, fixedMonthly: 3000 }).result, 'pays');
+  assert.equal(moneyCheck({ price: 20, reachable: 10000, conversion: [1, 3], costToServe: 4, fixedMonthly: 3000 }).result, 'thin');
+  assert.equal(moneyCheck({ price: 5, reachable: 40000, costToServe: 6 }).result, 'does not pay');
+  assert.equal(moneyCheck({ price: 240, per: 'year', reachable: 1000, conversion: [10, 10] }).monthlyPrice, 20);
+  assert.throws(() => moneyCheck({ price: 0, reachable: 10 }), /price/);
+  const block = '# Synthesis\n\n```json money\n{"price": 30, "reachable": 5000, "conversion": [2, 4], "costToServe": 3, "fixedMonthly": 500, "sources": ["competitors.md"]}\n```\n';
+  assert.equal(fromText(block).price, 30);
+  assert.throws(() => fromText('no block'), /json money/);
+  const s = sandbox();
+  write(s.root, { 'syn.md': block });
+  const r = json(s.run('money.mjs', ['--from', join(s.root, 'syn.md'), '--out', join(s.root, 'money-check.md')]));
+  assert.equal(r.result, 'pays');
+  assert.match(readFileSync(join(s.root, 'money-check.md'), 'utf8'), /^result: pays$/m);
+});
+
+test('done.mjs plan: the headings, two pages, and the founder\'s yes', () => {
+  const s = sandbox();
+  const idea = join(s.root, 'idea');
+  mkdirSync(idea, { recursive: true });
+  const run = () => json(s.run('done.mjs', ['plan', '--dir', idea]));
+  assert.ok(run().missing.some((m) => /plan was written/.test(m.what)));
+  const heads = ["Who it's for", 'The problem and the promise', 'Why it wins', 'The first version', 'Price and the money', 'Risks', 'Still untested', 'Changed from your idea'];
+  const plan = (approved) => `---\ntopic: plan\napproved: ${approved}\n---\n\n# X: the plan\n\n${heads.map((h) => `## ${h}\nA line.\n`).join('\n')}`;
+  writeFileSync(join(idea, 'plan.md'), plan(''));
+  assert.deepEqual(run().missing.map((m) => m.what), ['the founder approved the plan (approved: <date>)']);
+  writeFileSync(join(idea, 'plan.md'), plan('2026-12-06').replace('## Risks\n', ''));
+  assert.ok(run().missing.some((m) => /"## Risks"/.test(m.what)));
+  writeFileSync(join(idea, 'plan.md'), plan('2026-12-06'));
+  assert.equal(run().ok, true);
+});
+
+test('done.mjs build: plan review, threat model, key flows and proof for every ticket', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop');
+  write(repo, { '.artifacts/build/context.md': 'x', '.artifacts/build/tickets/2.md': 'x', '.artifacts/build/tickets/3.md': 'x', '.artifacts/build/review.md': 'x' });
+  const run = () => json(s.run('done.mjs', ['build', '--dir', repo]));
+  const what = run().missing.map((m) => m.what).join('\n');
+  for (const w of [/plan review/, /threat model/, /verification skill exists/, /every ticket has its proof .*2\.md, 3\.md/]) assert.match(what, w);
+  assert.equal(json(s.run('verify-skill.mjs', ['--dir', repo])).written, true);
+  assert.match(run().missing.map((m) => m.what).join('\n'), /key flows/);
+  const skill = join(repo, '.claude', 'skills', 'verify-app', 'SKILL.md');
+  writeFileSync(skill, readFileSync(skill, 'utf8').replace(/^- \(to fill\).*$/m, '- Plan a week: / → Start → seven dinners'));
+  write(repo, { '.artifacts/build/plan-review.md': 'x', 'docs/threat-model.md': 'x', '.artifacts/build/evidence/2.md': 'status: PASS\n', '.artifacts/build/evidence/3.md': 'status: ISSUES\n' });
+  assert.deepEqual(run().missing.map((m) => m.what).filter((w) => !/committed/.test(w)), ['every ticket has its proof (status: PASS in .artifacts/build/evidence/; missing or not passing: 3.md)']);
+  assert.equal(json(s.run('verify-skill.mjs', ['--dir', repo])).written, false, 'a filled-in skill is never overwritten without --force');
+});
+
+test('state.mjs: one line per department under "## Departments", replaced in place', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop');
+  s.run('state.mjs', ['set', 'design=Calm, 4 screens', 'next=say: build it', '--dir', repo]);
+  s.run('state.mjs', ['set', 'security=P1 0', '--dir', repo]);
+  s.run('state.mjs', ['set', 'design=Calm, 5 screens', '--dir', repo]);
+  const md = readFileSync(join(repo, 'product', 'STATE.md'), 'utf8');
+  assert.match(md, /^next: say: build it$/m);
+  assert.equal(md.match(/- \*\*Design:\*\*/g).length, 1);
+  assert.match(md, /## Departments\n\n- \*\*Design:\*\* Calm, 5 screens\n- \*\*Security:\*\* P1 0\n/);
+  assert.ok(md.indexOf('## Departments') < md.indexOf('## Where I left off'));
+});
+
+test('deploy.mjs: production settings by name only, never values', () => {
+  const names = neededNames('APP_URL=http://localhost:3000\nNEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1\n# comment\nSENTRY_DSN=\nRESEND_API_KEY= # founder:email\n');
+  assert.deepEqual(names, ['NEXT_PUBLIC_SUPABASE_URL', 'SENTRY_DSN', 'RESEND_API_KEY']);
+  assert.deepEqual(presentIn(' name               value      environments\n SENTRY_DSN         Encrypted  Production\n', names), ['SENTRY_DSN']);
+  assert.deepEqual(presentIn('[{"name":"RESEND_API_KEY","type":"secret_text"}]', names), ['RESEND_API_KEY']);
+  const s = sandbox();
+  assert.match(s.run('deploy.mjs', ['smoke']).stderr + s.run('deploy.mjs', ['smoke']).stdout, /Usage/);
+});
+
+test('pipeline.mjs rows: every lead for the founder\'s Sheet, status first', () => {
+  const s = sandbox();
+  const file = join(s.root, 'Sales', 'pipeline.csv');
+  write(s.root, { 'leads.csv': 'name,company,email\nAna,Acme,ana@acme.test\nBo,Beta,bo@beta.test\n' });
+  s.run('pipeline.mjs', ['import', join(s.root, 'leads.csv'), '--file', file]);
+  const r = json(s.run('pipeline.mjs', ['rows', '--file', file]));
+  assert.deepEqual(r.values[0].slice(0, 5), ['status', 'next_date', 'tier', 'score', 'name']);
+  assert.equal(r.values.length, 3);
+  assert.match(r.range, /^Leads!A1:L3$/);
+});
+
+test('content.mjs: a piece goes in as a draft, moves to posted, and the list counts it', () => {
+  const s = sandbox();
+  const repo = product(s, 'shop', { 'marketing/post/launch.md': 'We launched.\n' });
+  assert.match(s.run('content.mjs', ['add', '--channel', 'fax', '--dir', repo]).stderr, /Usage/);
+  const added = json(s.run('content.mjs', ['add', '--channel', 'linkedin', '--title', 'Launch', '--copy', join(repo, 'marketing/post/launch.md'), '--dir', repo])).added;
+  assert.equal(added.status, 'draft');
+  assert.equal(added.copy, 'marketing/post/launch.md');
+  json(s.run('content.mjs', ['status', added.id, 'posted', '--url', 'https://example.test/p/1', '--dir', repo]));
+  const list = json(s.run('content.mjs', ['list', '--dir', repo]));
+  assert.deepEqual(list.byStatus, { draft: 0, approved: 0, posted: 1 });
+  assert.ok(existsSync(join(repo, 'product', 'marketing', 'library.json')));
+});
+
+test('specimens: eight families of our own, each with the product\'s name, escaped', () => {
+  assert.equal(Object.keys(FAMILIES).length, 8);
+  for (const k of Object.keys(FAMILIES)) {
+    const html = render(k, 'Tom & <Jerry>');
+    assert.match(html, /Tom &amp; &lt;Jerry&gt;/);
+    assert.ok(!html.includes('<Jerry>'));
+  }
+});
+
+test('brand kit: colours with codes and type roles, read from the brand files as people write them', async () => {
+  const { colours, fonts } = await import('../scripts/brandkit.mjs');
+  assert.deepEqual(colours('- **Primary** #1f6feb: buttons and links\n| Ink | #111 | text |\nno colour here'), [
+    { name: 'Primary', hex: '#1f6feb', use: 'buttons and links' }, { name: 'Ink', hex: '#111', use: 'text' }]);
+  assert.deepEqual(fonts('Display: Fraunces\n- **Body** — Inter, 16px\nA note about Inter.'), [{ role: 'Display', font: 'Fraunces' }, { role: 'Body', font: 'Inter' }]);
+});
+
+test('the new steps are wired in: plan, look and feel, deploy, proof, threat model', () => {
+  const read = (p) => readFileSync(join(plugin, p), 'utf8');
+  assert.match(read('skills/prove/SKILL.md'), /references\/plan\.md/);
+  assert.match(read('skills/check/SKILL.md'), /money\.mjs/);
+  assert.match(read('skills/design/SKILL.md'), /`look\.md`/);
+  assert.match(read('skills/design/SKILL.md'), /moodboard\.mjs/);
+  assert.match(read('skills/spec/SKILL.md'), /threat-model\.md/);
+  assert.match(read('skills/build/briefs/ticket.md'), /status: PASS/);
+  assert.match(read('skills/release/SKILL.md'), /fresh check/i);
+  assert.match(read('skills/deploy/SKILL.md'), /deploy\.mjs" check/);
+  assert.match(read('skills/deploy/SKILL.md'), /Never type, read back or print a password, key or token/);
+  assert.match(read('skills/ceo/SKILL.md'), /put it online/);
+  for (const p of ['architecture', 'spec', 'brand']) assert.match(read(`skills/${p}/SKILL.md`), /plan\.md/, `${p} reads the plan`);
+});

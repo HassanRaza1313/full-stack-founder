@@ -8,7 +8,7 @@ user-invocable: false
 
 # /founder:brand
 
-Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly**), `knowledge.md`. Gate: `build` (the logo and social kit need `showcase`'s tools; ask for them just in time). Reads the brief, the verdict, `02-strategy/` (positioning, who it's for), the research on competitors (their names, colours and claims) and `.agents/product-marketing.md`.
+Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly**), `knowledge.md`. Gate: `build` (the logo and social kit need `showcase`'s tools; ask for them just in time). Reads the brief, `plan.md` (who it's for, why it wins, price), the research on competitors (their names, colours and claims) and `.agents/product-marketing.md`.
 
 ## 1. The checklist
 
@@ -46,8 +46,12 @@ For each, show **3 options (5 for names), best first**, each in one or two lines
 
 Show each visual option as an image (Playwright CLI screenshot of a small HTML preview, in `.artifacts/brand/`), never as a description only.
 
-## 3. Close
+## 3. The kit, any time
 
-`Done · <what was made>`, `Saved: <links>`, then "Say **showcase it** to put it in front of people", or "**pause**".
+"**Show my brand kit**" (and at the end of every brand run): `node "${CLAUDE_PLUGIN_ROOT}/scripts/brandkit.mjs" --dir . --media "<media>/<Name>"` makes `brand/kit.html` from the files above, plus an image of it: show the image and say where the page is. "**Change the colours**" (or the logo, the type, the voice) reruns only that item of step 2, then the kit again; whatever depends on it (the tokens, the social kit) is listed for the founder's yes.
+
+## 4. Close
+
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set "growth=brand kit <date> · <what's made>" --commit "Brand" --add <the brand files>`, then `Done · <what was made>`, `Saved: <links>`, then "Say **showcase it** to put it in front of people", or "**pause**".
 
 **Rules:** no invented numbers, quotes or testimonials. Every option is the product's own, never a copy of a competitor's mark or name. The founder posts and sends everything.

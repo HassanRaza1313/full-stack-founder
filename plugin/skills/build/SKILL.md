@@ -21,6 +21,6 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
    2. **The skeleton:** `architect` with `skeleton.md`. It makes the context pack too.
    3. **The tickets:** one fresh agent per packet in `.artifacts/build/tickets/`, in parallel where they don't touch the same files, with `ticket.md` and its packet; the packet's `agent:` line says which agent type. A "needs architect" reply goes to `architect` with the same packet.
    4. **The review:** `architect` with `review.md` and the build's first commit. Its fixes go to the agent type it names, with `ticket.md` and the finding as the packet.
-4. **Mark the idea** `status:building` (`gh issue edit`), then `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set stage=building "next=say: verify it" --commit "Build <spec>"`.
+4. **Mark the idea** `status:building` (`gh issue edit`), then `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set stage=building "engineering=<spec> built, <n> tests, review <counts>" "next=say: verify it" --commit "Build <spec>"`.
 5. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" build --dir .`. Do whatever it lists, then run it again.
 6. **Close** with the PR link for the user to review, then: say "**verify it**" to check it before anything goes public, or "**pause**" to stop for the day.

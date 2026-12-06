@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Every scripted check verify needs, in one call, so the chat spends one turn instead of fifteen: the product's own
 // check, typecheck, build and audit commands (from services.json), the tests (env.mjs test), garbled text
-// (env.mjs text), gitleaks over the full history and Semgrep. Full logs go to .artifacts/<date>/verify/; the chat
+// (env.mjs text), gitleaks over the full history, Semgrep, Supabase's security advisors and OWASP ZAP's baseline scan of
+// the running app (in Docker). Full logs go to .artifacts/<date>/verify/; the chat
 // gets one short JSON summary.
 //   node verify.mjs [--dir .] [--skip build,semgrep] [--only test,text]
 import { spawnSync } from 'node:child_process';
@@ -63,20 +64,39 @@ const steps = [
     return `${semgrep} scan --config p/owasp-top-ten --config p/secrets ${extra.map((c) => `--config ${c}`).join(' ')} --metrics=off --quiet --json -o "${join(out, 'semgrep.json')}"`;
   }, () => { try { const j = JSON.parse(readFileSync(join(out, 'semgrep.json'), 'utf8')); const by = {}; for (const f of j.results ?? []) by[f.extra?.severity ?? 'INFO'] = (by[f.extra?.severity ?? 'INFO'] ?? 0) + 1; return { findings: (j.results ?? []).length, bySeverity: by }; } catch { return {}; } }],
   ['audit', () => commands.audit],
+  // Supabase's own security advisors on the local database: tables without row-level security, exposed auth data.
+  ['advisors', () => (existsSync(join(dir, 'supabase')) && has('supabase') ? 'supabase db advisors --type security --level warn -o json' : null),
+    (r) => { try { const j = JSON.parse(r.all.slice(r.all.search(/[[{]/))); const list = Array.isArray(j) ? j : j.lints ?? j.advisors ?? []; return { findings: list.length, errors: list.filter((x) => /error/i.test(x.level ?? '')).length }; } catch { return {}; } }],
+  // OWASP ZAP's baseline scan of the running app (headers, cookies, CSP, session flags), in Docker, reaching the app
+  // on this computer through host.docker.internal.
+  ['zap', () => {
+    if (!appUp || !has('docker')) return null;
+    const target = commands.url.replace(/\/\/(localhost|127\.0\.0\.1)\b/, '//host.docker.internal');
+    return `docker run --rm --add-host=host.docker.internal:host-gateway -v "${out}:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t ${target} -J zap.json -I`;
+  }, () => { try { const j = JSON.parse(readFileSync(join(out, 'zap.json'), 'utf8')); const by = { high: 0, medium: 0, low: 0 }; for (const s of j.site ?? []) for (const a of s.alerts ?? []) { const k = { 3: 'high', 2: 'medium', 1: 'low' }[a.riskcode]; if (k) by[k]++; } return { findings: by.high + by.medium + by.low, byRisk: by }; } catch { return {}; } }],
 ];
+// The attack scan needs the app running; each step that can't run says why.
+const appUp = commands.url ? await fetch(commands.url).then(() => true, () => false) : false;
+const whyNot = {
+  gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
+  advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
+  zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running: say "set everything up"',
+};
 
 const results = [];
 for (const [name, cmd, parse] of steps) {
   if (skip.has(name) || (only && !only.has(name))) continue;
   const line = cmd();
-  if (!line) { results.push({ name, ran: false, why: name === 'gitleaks' || name === 'semgrep' ? `${name} isn't installed` : `no "${name}" command in services.json` }); continue; }
-  const r = sh(line, { timeoutMin: name === 'build' || name === 'semgrep' ? 20 : 15 });
+  if (!line) { results.push({ name, ran: false, why: whyNot[name] ?? `no "${name}" command in services.json` }); continue; }
+  const r = sh(line, { timeoutMin: ['build', 'semgrep', 'zap'].includes(name) ? 20 : 15 });
   const log = join(out, `${name}.log`);
   writeFileSync(log, r.all);
   // Semgrep and gitleaks exit non-zero when they find something; the findings decide, not the exit code.
   const extra = parse ? parse(r) : {};
   // Semgrep ran only if it wrote its report: a crash before scanning is a failure, not a clean result.
-  const ok = name === 'semgrep' ? extra.findings !== undefined : name === 'gitleaks' ? (extra.findings ?? 0) === 0 : r.status === 0;
+  // ZAP ran only if it wrote its report, and fails on a high alert; the advisors fail on an error-level finding.
+  const ok = name === 'semgrep' ? extra.findings !== undefined : name === 'gitleaks' ? (extra.findings ?? 0) === 0
+    : name === 'zap' ? extra.findings !== undefined && extra.byRisk.high === 0 : name === 'advisors' ? r.status === 0 && !extra.errors : r.status === 0;
   results.push({ name, ran: true, ok, seconds: Math.round(r.ms / 1000), ...(r.timedOut && { timedOut: true }), ...extra, ...(!ok && { tail: tail(r.all) }), log: log.slice(dir.length + 1) });
 }
 const failed = results.filter((r) => r.ran && !r.ok).map((r) => r.name);

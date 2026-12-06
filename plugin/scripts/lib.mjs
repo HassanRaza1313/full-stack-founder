@@ -94,6 +94,31 @@ export function addUserPath(dir) {
   return `${dir} is on your PATH`;
 }
 
+/** Starts the product with commands.dev from services.json unless it already answers at commands.url; stop() ends it
+ *  and its children. Used by shots.mjs and app-check.mjs. */
+export async function startApp(repoDir) {
+  const commands = (() => { try { return JSON.parse(readFileSync(join(productDir(repoDir), 'services.json'), 'utf8')).commands ?? {}; } catch { return {}; } })();
+  if (!commands.dev || !commands.url) throw new Error('services.json needs commands.dev and commands.url to start the app.');
+  const up = () => fetch(commands.url).then(() => true, () => false);
+  if (await up()) return { url: commands.url, commands, started: false, stop() {} };
+  const { spawn } = await import('node:child_process');
+  let app = spawn(commands.dev, { cwd: repoDir, shell: true, stdio: 'ignore', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }, detached: !isWin });
+  const stop = () => {
+    if (!app?.pid) return;
+    if (isWin) spawnSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+    else try { process.kill(-app.pid); } catch {}
+    app = null;
+  };
+  process.on('exit', stop);
+  const until = Date.now() + 180_000;
+  while (Date.now() < until && app?.exitCode === null) {
+    await new Promise((r) => setTimeout(r, 1500));
+    if (await up()) return { url: commands.url, commands, started: true, stop };
+  }
+  stop();
+  throw new Error(`The app didn't answer at ${commands.url} within 3 minutes (${commands.dev}).`);
+}
+
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

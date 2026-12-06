@@ -126,7 +126,7 @@ if (!local && ideaFolder && existsSync(ideaFolder)) {
   for (const e of readdirSync(ideaFolder)) {
     if (e === 'INDEX.md' || e === 'MOVED.md') continue;
     const src = join(ideaFolder, e);
-    const dest = e === 'runs.md' ? join(target, 'product', e)
+    const dest = e === 'runs.md' || e === 'plan.md' ? join(target, 'product', e)
       : statSync(src).isDirectory() && departments.has(e) ? join(target, 'product', e)
       : join(target, 'product', 'discovery', e);
     mkdirSync(dirname(dest), { recursive: true });

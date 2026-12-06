@@ -12,12 +12,15 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` and the engineering rules (
 
 Load each of Pocock's skills by reading it: `node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" <name>` prints its path. Then follow that file.
 
-1. **Target:** `#<n>`, or `mvp` (the "Now" section of the roadmap), or else the top `validated` idea. If it isn't validated, recommend `/founder:discover` (a feature) or `/founder:prove` (a new product); the user can override. For `mvp`, start from Prove's first version (`04-product/` or the MVP section startup-design wrote) and the verdict's conditions.
-2. **Context:** the issue and notes, the idea's brief (`brief.md`), how it's built (`discovery/04-product/architecture.md`: the spec stays inside that setup, and a feature that needs a new part says so and updates it), and its `features/` review. Feed the brief into the grilling, so it asks only what's still open. The Pocock skills read the glossary and ADRs themselves.
-3. Follow `grill-with-docs`, then `to-spec`.
+1. **Target:** `#<n>`, or `mvp` (the "Now" section of the roadmap), or else the top `validated` idea. If it isn't validated, recommend `/founder:discover` (a feature) or `/founder:prove` (a new product); the user can override. For `mvp`, start from `product/plan.md`'s **The first version** and **Risks**.
+2. **Context:** the issue and notes, `product/plan.md`, the idea's brief (`brief.md`), how it's built (`discovery/04-product/architecture.md`: the spec stays inside that setup, and a feature that needs a new part says so and updates it), and its `features/` review. Feed the brief into the grilling, so it asks only what's still open. The Pocock skills read the glossary and ADRs themselves.
+3. Follow `grill-with-docs`, then `to-spec`. The spec also carries, from Addy Osmani's spec-driven method:
+   - **Boundaries:** what agents must never touch (other products' data, the payment provider's settings, production, the migrations already shipped) and what needs the founder's yes.
+   - **Performance budgets:** page weight, time to first screen on a phone, API response times, from the plan's numbers or sensible defaults (`references/architecture.md`).
 4. **Gate:** the user approves the spec, which adds the `approved` label.
-5. Follow `to-tickets`.
-6. **Close:**
+5. **The threat model,** before the tickets: one `architect` reads the spec, `product/plan.md`, the architecture and `${CLAUDE_PLUGIN_ROOT}/references/security.md`, and writes `docs/threat-model.md` (one page): what's worth protecting, who might abuse it and how, the guard for each, and which ASVS Level 1 items apply. The skeleton builds the guards; verify checks them.
+6. Follow `to-tickets`, with each ticket **a thin vertical slice**: it works from screen to data on its own and can be checked on the running app, rather than "all the database work" in one ticket and "all the screens" in another.
+7. **Close:**
    - On the idea: `status:specced`, `spec: #<n>`, `next: say: build <name>`.
    - Commit and push the docs.
    - Report the ticket counts by complexity, and what needs the user.

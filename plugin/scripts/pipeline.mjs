@@ -9,13 +9,15 @@
 //   move <id> <status> [--note "…"] [--next YYYY-MM-DD]
 //   due [--date YYYY-MM-DD]        today's sends: follow-ups due, then new leads up to the daily cap
 //   stats                          counts by stage and the reply rate, with no names (safe for the repo)
+//   rows                           every lead as rows for the founder's own "Leads" Google Sheet (the Sheets connector
+//                                  writes them); the CSV stays the record, the Sheet is the view
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fail, parseArgs } from './lib.mjs';
 
 const args = parseArgs();
 const [cmd, ...rest] = args._;
-if (!['import', 'score', 'move', 'due', 'stats'].includes(cmd) || !args.file) fail('Usage: node pipeline.mjs import|score|move|due|stats --file <pipeline.csv> [--rubric <rubric.md>]');
+if (!['import', 'score', 'move', 'due', 'stats', 'rows'].includes(cmd) || !args.file) fail('Usage: node pipeline.mjs import|score|move|due|stats|rows --file <pipeline.csv> [--rubric <rubric.md>]');
 
 const STAGES = ['found', 'contacted', 'replied', 'demo', 'won', 'lost'];
 const COLS = ['id', 'name', 'company', 'email', 'url', 'source', 'signals', 'score', 'tier', 'why', 'status', 'first_touch', 'last_touch', 'next_date', 'notes'];
@@ -134,6 +136,13 @@ if (cmd === 'import') {
     .sort((a, b) => rank[a.tier] - rank[b.tier] || Number(b.score) - Number(a.score)).slice(0, room)
     .map((l) => ({ id: l.id, name: l.name, company: l.company, tier: l.tier, why: l.why }));
   print({ date: today, followUps, newToday: fresh, cap, alreadyContactedToday: contactedToday, note: 'Drafts only: the founder sends every message.' });
+} else if (cmd === 'rows') {
+  // The Sheet's columns, in the order a founder scans them: status and next step first.
+  const cols = ['status', 'next_date', 'tier', 'score', 'name', 'company', 'email', 'url', 'why', 'last_touch', 'notes', 'id'];
+  const order = Object.fromEntries(STAGES.map((s, i) => [s, i]));
+  const rows = [...leads].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || String(a.next_date).localeCompare(String(b.next_date)))
+    .map((l) => cols.map((c) => String(l[c] ?? '')));
+  print({ range: `Leads!A1:${String.fromCharCode(64 + cols.length)}${rows.length + 1}`, values: [cols, ...rows], note: 'Write to the founder\'s own Sheet in their Drive, never a shared or public one.' });
 } else {
   const by = Object.fromEntries(STAGES.map((s) => [s, leads.filter((l) => l.status === s).length]));
   const reached = leads.filter((l) => l.first_touch).length;

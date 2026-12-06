@@ -20,10 +20,27 @@ const lines = readFileSync(file, 'utf8').split(/\r?\n/);
 let end = lines.findIndex((l) => !l.trim() || l.startsWith('#'));
 if (end < 0) end = lines.length;
 const changed = {};
+// Department keys (product, design, engineering, security, ship, growth) each keep one line under "## Departments":
+// the page the CEO reads instead of each department's files.
+const DEPTS = { product: 'Product', design: 'Design', engineering: 'Engineering', security: 'Security', ship: 'Ship', growth: 'Growth' };
+function setDept(label, value) {
+  let head = lines.findIndex((l) => /^## Departments\b/.test(l));
+  const line = `- **${label}:** ${value}`;
+  if (head < 0) { lines.splice(end, 0, '', '## Departments', '', line); return; }
+  let next = lines.findIndex((l, n) => n > head && l.startsWith('#'));
+  if (next < 0) next = lines.length;
+  const bullets = [];
+  for (let n = head + 1; n < next; n++) if (lines[n].startsWith('- **')) bullets.push(n);
+  const same = bullets.find((n) => lines[n].startsWith(`- **${label}:**`));
+  if (same !== undefined) { lines[same] = line; return; }
+  if (bullets.length) lines.splice(bullets.at(-1) + 1, 0, line);
+  else lines.splice(head + 1, 0, '', line);
+}
 for (const p of pairs) {
   const i = p.indexOf('=');
   if (i < 1) fail(`"${p}" isn't key=value`);
   const key = p.slice(0, i).trim(); const value = p.slice(i + 1).trim();
+  if (DEPTS[key.toLowerCase()]) { setDept(DEPTS[key.toLowerCase()], value); changed[key] = value; continue; }
   const at = lines.slice(0, end).findIndex((l) => l.startsWith(`${key}:`));
   if (at >= 0) lines[at] = `${key}: ${value}`; else { lines.splice(end, 0, `${key}: ${value}`); end++; }
   changed[key] = value;

@@ -23,6 +23,8 @@ fresh_until: 2027-02-24
 **What's risky**
 - Up to 3 points, most serious first, each linked.
 
+**Can it pay?** (Check only) one line from `01-discovery/money-check.md`: "Pays only if 3% of the people it can reach sign up; 140 customers to break even." Prove replaces it with its own numbers.
+
 **What would change this:** one or two facts that would flip the light.
 
 **What we filled in** (only if the brief left points open): one line each, "You weren't sure who it's for: the research points to …".
