@@ -16,7 +16,7 @@ export const site = {
     { name: "Cloudflare", purpose: "hosting" }, // founder:!captcha
     { name: "Stripe", purpose: "payments and invoices" }, // founder:payments
     { name: "Resend", purpose: "account and service emails" }, // founder:email
-    { name: "Sentry", purpose: "error reports" },
+    ...(process.env.SENTRY_DSN ? [{ name: "Sentry", purpose: "error reports" }] : []), // listed only once error reports are on
     { name: "PostHog", purpose: "product analytics" }, // founder:analytics
     { name: "Upstash", purpose: "rate limiting" }, // founder:ratelimit
   ],

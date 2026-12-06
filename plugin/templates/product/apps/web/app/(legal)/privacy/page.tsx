@@ -19,8 +19,18 @@ export default function PrivacyPage() {
         {/* founder:auth { */}
         <li><strong>Account details:</strong> your email address, name and sign-in method.</li>
         {/* founder:} */}
+        {/* founder:db { */}
         <li><strong>Your content:</strong> what you create or upload in {site.name}.</li>
+        {/* founder:} */}
+        {/* founder:!db { */}
+        <li><strong>Your content:</strong> what you enter in {site.name} stays in your browser, on your device. We don't receive it.</li>
+        {/* founder:} */}
+        {/* founder:analytics { */}
         <li><strong>Usage and device data:</strong> pages visited, actions taken, browser type and IP address.</li>
+        {/* founder:} */}
+        {/* founder:!analytics { */}
+        <li><strong>Request data:</strong> our host keeps standard request logs (such as IP address and browser type) for a short time, to run the service and keep it secure.</li>
+        {/* founder:} */}
         {/* founder:db { */}
         <li><strong>Feedback you send:</strong> your message, the page you sent it from, your browser type and, if you give it, your email address.</li>
         {/* founder:} */}
@@ -38,7 +48,9 @@ export default function PrivacyPage() {
         <li>To provide {site.name} (performance of our contract with you).</li>
         {/* founder:} */}
         <li>To keep the service secure, prevent abuse and fix errors (our legitimate interests).</li>
+        {/* founder:analytics { */}
         <li>To understand and improve how {site.name} is used (our legitimate interests, or your consent where required).</li>
+        {/* founder:} */}
         {/* founder:payments { */}
         <li>To process payments and keep the records the law requires (legal obligation).</li>
         {/* founder:} */}
@@ -73,7 +85,10 @@ export default function PrivacyPage() {
         {/* founder:auth { */}
         We use cookies that are necessary to keep you signed in.
         {/* founder:} */}
-        {/* founder:!auth { */}
+        {/* founder:!auth,!analytics { */}
+        {site.name} doesn&apos;t set cookies.
+        {/* founder:} */}
+        {/* founder:!auth,analytics { */}
         We use only the cookies {site.name} needs to work.
         {/* founder:} */}
         {/* founder:analytics { */}

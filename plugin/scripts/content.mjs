@@ -9,7 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { fail, parseArgs, productDir } from './lib.mjs';
 
 export const SIZES = { linkedin: '1080x1350', instagram: '1080x1350', story: '1080x1920', x: '1600x900', email: '1200x600' };
@@ -64,14 +64,21 @@ if (cmd === 'add') {
   const words = (p) => { try { return readFileSync(join(dir, p), 'utf8').replace(/^---[\s\S]*?---/, '').trim().slice(0, 600); } catch { return '(words file missing)'; } };
   const out = join(dir, '.artifacts', 'marketing');
   mkdirSync(out, { recursive: true });
+  // Pictures are copied beside the page, so it works opened from disk and served for its screenshot.
+  const pic = (i) => {
+    if (!i.image || !existsSync(i.image)) return '';
+    const name = `${i.id}-${basename(i.image)}`.replace(/[^\w.-]/g, '-');
+    mkdirSync(join(out, 'img'), { recursive: true }); copyFileSync(i.image, join(out, 'img', name));
+    return `img/${name}`;
+  };
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Content library</title><style>body{margin:0;padding:32px;background:#f5f5f3;color:#16161a;font:15px/1.45 system-ui,sans-serif}h1{margin:0 0 18px}
 h2{margin:28px 0 12px;font-size:18px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.i{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .i img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#eee}.c{padding:12px 14px}.m{color:#777;font-size:13px}.w{white-space:pre-wrap;margin:8px 0 0;font-size:14px;max-height:9.5em;overflow:hidden}</style></head><body>
 <h1>Content library · ${items.length} piece${items.length === 1 ? '' : 's'}</h1>
-${STATUSES.map((s) => { const list = items.filter((i) => i.status === s); return list.length ? `<h2>${s[0].toUpperCase() + s.slice(1)} (${list.length})</h2><div class="g">${list.map((i) => `<div class="i">${i.image ? `<img src="${pathToFileURL(i.image).href}" alt="">` : ''}<div class="c"><b>${esc(i.title)}</b><div class="m">${esc(i.channel)} · ${esc(i.date)}${i.url ? ` · <a href="${esc(i.url)}">live</a>` : ''} · ${esc(i.id)}</div><p class="w">${esc(words(i.copy))}</p></div></div>`).join('')}</div>` : ''; }).join('')}
+${STATUSES.map((s) => { const list = items.filter((i) => i.status === s); return list.length ? `<h2>${s[0].toUpperCase() + s.slice(1)} (${list.length})</h2><div class="g">${list.map((i) => `<div class="i">${pic(i) ? `<img src="${esc(pic(i))}" alt="">` : ''}<div class="c"><b>${esc(i.title)}</b><div class="m">${esc(i.channel)} · ${esc(i.date)}${i.url ? ` · <a href="${esc(i.url)}">live</a>` : ''} · ${esc(i.id)}</div><p class="w">${esc(words(i.copy))}</p></div></div>`).join('')}</div>` : ''; }).join('')}
 ${items.length ? '' : '<p>Nothing yet. Say "write a LinkedIn post about …" to make the first one.</p>'}</body></html>`;
   writeFileSync(join(out, 'library.html'), html, 'utf8');
-  const r = spawnSync(process.execPath, [join(here, 'shots.mjs'), '--url', pathToFileURL(`${out}/`).href, '--routes', 'library.html', '--sizes', `1440x${200 + Math.max(1, Math.ceil(items.length / 3)) * 560}`, '--out', out], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [join(here, 'shots.mjs'), '--serve', out, '--routes', '/library.html', '--sizes', `1440x${200 + Math.max(1, Math.ceil(items.length / 3)) * 760}`, '--out', out], { encoding: 'utf8' });
   const saved = (() => { try { return JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))).saved?.[0]; } catch { return null; } })();
   print({ ok: true, page: join(out, 'library.html'), image: saved ? join(out, saved) : null, count: items.length });
 } else {

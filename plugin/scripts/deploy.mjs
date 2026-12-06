@@ -33,13 +33,17 @@ if (!isMain) {
   const parts = arch.match(/^parts:\s*([a-z, ]+)$/im)?.[1].split(',').map((s) => s.trim()).filter(Boolean) ?? null;
   const custom = /^stack:\s*custom\b/m.test(arch);
   const pkg = read(join(dir, 'package.json')) + read(join(dir, 'apps', 'web', 'package.json'));
-  const host = args.host ?? (/@opennextjs\/cloudflare|wrangler/.test(pkg) ? 'cloudflare' : 'vercel');
+  // The host: asked for, else what the code is set up for, else the hosting record's first hosting row, else Vercel.
+  const recorded = adr.match(/^\|[^|\n]*hosting[^|\n]*\|([^|\n]+)/im)?.[1] ?? '';
+  const host = args.host ?? (/@opennextjs\/cloudflare|wrangler/.test(pkg) || /cloudflare/i.test(recorded) ? 'cloudflare' : 'vercel');
   const tools = {
     vercel: host === 'vercel' ? (sh('vercel whoami').ok ? 'signed in' : sh('vercel --version').ok ? 'not signed in: the founder runs `vercel login`' : 'not installed: `npm i -g vercel`') : 'not needed',
     wrangler: host === 'cloudflare' ? (sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
     supabase: existsSync(join(dir, 'supabase')) ? (sh('supabase projects list').ok ? 'signed in' : 'not signed in: the founder runs `supabase login`') : 'not needed',
   };
-  const names = neededNames(read(join(dir, '.env.example')));
+  // Settings the hosting record rules out (no error service) aren't asked for.
+  const noErrors = /^\|\s*Errors?\s*\|\s*None\b/im.test(adr);
+  const names = neededNames(read(join(dir, '.env.example'))).filter((n) => !(noErrors && /SENTRY/.test(n)));
   let listing = '';
   if (host === 'vercel' && tools.vercel === 'signed in') listing = sh('vercel env ls production').out;
   if (host === 'cloudflare' && tools.wrangler === 'signed in') listing = sh('npx --yes wrangler secret list').out;
