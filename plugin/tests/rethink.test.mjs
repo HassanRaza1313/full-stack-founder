@@ -125,6 +125,22 @@ test('specimens: eight families of our own, each with the product\'s name, escap
   }
 });
 
+test('looks: eight families, five live sites each, every one with why and differs; ours fill after the founder links', async () => {
+  const looks = JSON.parse(readFileSync(join(plugin, 'references', 'looks.json'), 'utf8'));
+  delete looks.$comment;
+  assert.deepEqual(Object.keys(looks).sort(), Object.keys(FAMILIES).sort());
+  for (const [k, list] of Object.entries(looks)) {
+    assert.equal(list.length, 5, k);
+    for (const r of list) { assert.match(r.url, /^https:\/\//); assert.ok(r.title && r.why && r.differs, `${k}: ${r.url}`); }
+    assert.equal(new Set(list.map((r) => new URL(r.url).hostname)).size, 5, `${k}: one per site`);
+  }
+  const { pick } = await import('../scripts/moodboard.mjs');
+  const { show, spare } = pick([{ url: 'https://www.mine.com/' }, { url: 'https://linear.app/about' }], looks['dark-product']);
+  assert.deepEqual(show.map((r) => new URL(r.url).hostname), ['www.mine.com', 'linear.app', show[2] && new URL(show[2].url).hostname]);
+  assert.equal(show.length + spare.length, 6);
+  assert.ok(existsSync(join(plugin, 'assets', 'families.png')));
+});
+
 test('brand kit: colours with codes and type roles, read from the brand files as people write them', async () => {
   const { colours, fonts } = await import('../scripts/brandkit.mjs');
   assert.deepEqual(colours('- **Primary** #1f6feb: buttons and links\n| Ink | #111 | text |\nno colour here'), [

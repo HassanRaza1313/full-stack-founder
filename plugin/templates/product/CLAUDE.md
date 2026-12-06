@@ -38,4 +38,4 @@ Studio product (`{{SLUG}}`). Stage and next step: `product/STATE.md`.
   - When the user stops or pauses: `/founder:pause`.
 - Results live under `product/`, as dated files with a summary header. Check `product/INDEX.md` before researching again.
 - Anything that names a person goes in the media folder, never this repo.
-- Before spec, design or build work, read `docs/engineering.md`. It covers spec contents, ticket routing (`builder` or `architect`), one PR per spec, and design rules.
+- Before spec, design or build work, read `docs/engineering.md`. It covers spec contents, ticket routing (`builder` or `architect`), one PR per spec, and design rules. Design work goes through `/founder:design`, not Impeccable on its own.

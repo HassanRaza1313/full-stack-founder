@@ -1,0 +1,27 @@
+- generic [active] [ref=e1]:
+  - heading "How should it feel? Pick a number, or say “not sure”." [level=1] [ref=e2]
+  - generic [ref=e3]:
+    - paragraph [ref=e6]:
+      - generic [ref=e7]: "1"
+      - text: Calm and professionalClear and trustworthy; stays out of the way
+    - paragraph [ref=e10]:
+      - generic [ref=e11]: "2"
+      - text: Bold and colourfulLoud colour and big type; hard to forget
+    - paragraph [ref=e14]:
+      - generic [ref=e15]: "3"
+      - text: EditorialReads like a good magazine; words first
+    - paragraph [ref=e18]:
+      - generic [ref=e19]: "4"
+      - text: PlayfulRounded, bright and fun to use
+    - paragraph [ref=e22]:
+      - generic [ref=e23]: "5"
+      - text: Dense and technicalLots on screen, precise, made for experts
+    - paragraph [ref=e26]:
+      - generic [ref=e27]: "6"
+      - text: Quiet luxurySpace, restraint, fine type
+    - paragraph [ref=e30]:
+      - generic [ref=e31]: "7"
+      - text: Warm and friendlySoft colours and photos; feels human
+    - paragraph [ref=e34]:
+      - generic [ref=e35]: "8"
+      - text: Dark productDark, sharp and modern; built for focus

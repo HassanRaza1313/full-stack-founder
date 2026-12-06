@@ -24,7 +24,7 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
 - **An independent assessment before you invest.** The case for and the case against are written separately, with a rough money check ("Can it pay?"), followed by a 🟢 🟡 🔴 verdict with sources. The decision remains yours.
 - **One product plan.** Proving an idea ends in two pages you approve: who it's for, why it wins, the first version, the price and the risks. Every later step works from it.
 - **An architecture fitted to the product.** A few plain questions ("not sure" is acceptable), then a recommended setup, or two or three to compare, from a simple web app to real-time, streaming or AI systems. Each comes with a free test version and the expected cost for real customers.
-- **Design from what you like.** Say it in words, share sites or screenshots, or say "not sure": live examples are gathered on one mood board, you point at what you like, and you refine the chosen look in plain words.
+- **Design from what you like.** Pick one of eight style families from a picture (or say "not sure"), then one of three live sites in it, and say what you'd change. Refine the look in plain words any time.
 - **Engineering to professional standards.** A written spec with a threat model, test-first development in thin slices, and proof for every change: tests and screenshots, never an agent's word. Security is checked against a named standard (OWASP ASVS Level 1) with free scanners, including an attack scan of the running app, before each release.
 - **A guided first deploy.** Hosting, accounts, the production database, settings, the address and monitoring, one step at a time. You sign in and paste every key yourself.
 - **Material to show.** A brand kit you can open and change at any time, a case study, a live demo (on free hosting where it fits the free limits), and posts with their images in one content library.
@@ -67,7 +67,7 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
    - Customers, channels to reach them, the first version and the economics.
    - You speak with 3 to 5 real people, each asked for a free commitment (the waitlist at the stated price, a pilot date or a letter of intent); a board of three advisers then votes, choosing between your version and the stronger one when both were tested.
    - It ends in the product plan, which you approve.
-4. **Build:** the architecture, a name (five options, best first) and a private repository, then the spec and threat model, a mood board and design options, a build where every change carries its proof, and a final check in a real browser, including security scans and a load test against your stated scale.
+4. **Build:** the architecture, a name (five options, best first) and a private repository, then the spec and threat model, a look picked from a style family and three live sites, a build where every change carries its proof, and a final check in a real browser, including security scans and a load test against your stated scale.
 5. **Put it online:** a guided first deploy for paying customers, ending with a check that the live address answers safely, and a one-page runbook.
 6. **Launch and grow:** a brand kit and launch checklist, already ticked for how the product sells (positioning, colours, type, logo, brand guide, social images and launch pieces, each with three ranked options), then a case study, demo, posts, outreach, leads and weekly listening. You approve and send everything.
 

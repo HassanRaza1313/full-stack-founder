@@ -1,0 +1,59 @@
+{
+ "$comment": "Five live sites per style family, checked by screenshot on 2026-12-07. The first three differ in one visible way (how much is on screen, how strong the colour is, or the type); the last two are spares when a site won't load. Links only: the screenshots are taken live and never shipped.",
+ "calm-professional": [
+  { "url": "https://www.notion.com", "title": "Notion", "why": "A white page, one clear headline and the product shown working right under it", "differs": "light and sparse, sans type" },
+  { "url": "https://www.mercury.com", "title": "Mercury", "why": "A calm photo behind small, quiet type: trust without shouting", "differs": "full-bleed photo, muted colour" },
+  { "url": "https://cal.com", "title": "Cal.com", "why": "Mostly the product itself, framed in grey, with one bold headline", "differs": "product-first, black-and-white" },
+  { "url": "https://attio.com", "title": "Attio", "why": "Soft gradients and a precise product preview; very little colour", "differs": "almost no colour" },
+  { "url": "https://www.intercom.com", "title": "Intercom", "why": "Light serif-free headlines set beside warm photography", "differs": "photos at the edges" }
+ ],
+ "bold-colourful": [
+  { "url": "https://gumroad.com", "title": "Gumroad", "why": "Hot pink shapes and thick outlines; every element has a hard edge", "differs": "flat colour shapes, outlines" },
+  { "url": "https://www.oatly.com", "title": "Oatly", "why": "Hand-made type and packaging-style layouts that feel like a poster wall", "differs": "busy, hand-drawn type" },
+  { "url": "https://mailchimp.com", "title": "Mailchimp", "why": "One strong yellow, a serif headline and big product photos", "differs": "one loud colour, serif type" },
+  { "url": "https://www.figma.com", "title": "Figma", "why": "Large confident type over colourful tiles of work", "differs": "colour from the content" },
+  { "url": "https://www.lemonade.com", "title": "Lemonade", "why": "Pink accents and line illustrations that make insurance feel light", "differs": "illustration-led" }
+ ],
+ "editorial": [
+  { "url": "https://aeon.co", "title": "Aeon", "why": "A large image, a serif headline and generous reading width", "differs": "image-led, dark hero" },
+  { "url": "https://kinfolk.com", "title": "Kinfolk", "why": "Almost empty: small serif capitals, one cover, lots of space", "differs": "sparse and quiet" },
+  { "url": "https://every.to", "title": "Every", "why": "A newspaper front page for the web: a dense grid of stories with bold art", "differs": "dense, many stories" },
+  { "url": "https://press.stripe.com", "title": "Stripe Press", "why": "Book covers in a scrolling 3D scene with an italic serif bar", "differs": "immersive, dark" },
+  { "url": "https://www.itsnicethat.com", "title": "It's Nice That", "why": "A magazine grid with a strong masthead and coloured section bands", "differs": "grid of features" }
+ ],
+ "playful": [
+  { "url": "https://www.duolingo.com", "title": "Duolingo", "why": "Characters, rounded type and one bright green button", "differs": "mascots, white page" },
+  { "url": "https://www.headspace.com", "title": "Headspace", "why": "Orange shapes and round, soft type: friendly without being childish", "differs": "big warm colour blocks" },
+  { "url": "https://tally.so", "title": "Tally", "why": "Black-and-white with hand-drawn doodles around a simple product", "differs": "mostly monochrome, doodles" },
+  { "url": "https://www.gather.town", "title": "Gather", "why": "A pixel-art world as the product preview, with a plain page around it", "differs": "game-like illustration" },
+  { "url": "https://pitch.com", "title": "Pitch", "why": "Huge rounded type on a purple gradient; the product floats in front", "differs": "loud gradient" }
+ ],
+ "dense-technical": [
+  { "url": "https://tailscale.com", "title": "Tailscale", "why": "A calm white page that still fits many features in a tidy grid", "differs": "light, tidy grid" },
+  { "url": "https://sentry.io", "title": "Sentry", "why": "Deep purple, a playful illustration and real dashboards on show", "differs": "dark purple, illustrated" },
+  { "url": "https://planetscale.com", "title": "PlanetScale", "why": "Monospaced text everywhere and a wall of customer logos: built for engineers", "differs": "monospace, very dense" },
+  { "url": "https://clickhouse.com", "title": "ClickHouse", "why": "Black with one yellow accent; numbers and benchmarks up front", "differs": "dark, one accent" },
+  { "url": "https://grafana.com", "title": "Grafana", "why": "Gradient headline, a search box and dashboards in the first view", "differs": "gradient accent" }
+ ],
+ "quiet-luxury": [
+  { "url": "https://www.lemaire.fr", "title": "Lemaire", "why": "Full-height photographs, tiny type in the corners, nothing else", "differs": "photo-only" },
+  { "url": "https://www.vitsoe.com", "title": "Vitsœ", "why": "Plain sans type, a white page and calm product photos in a grid", "differs": "light, gridded" },
+  { "url": "https://www.teklafabrics.com", "title": "Tekla", "why": "Soft, warm photography split in panels; very little text", "differs": "warm split photos" },
+  { "url": "https://www.byredo.com", "title": "Byredo", "why": "A dark, cinematic image with a single wide wordmark", "differs": "dark, cinematic" },
+  { "url": "https://framacph.com", "title": "Frama", "why": "Earthy tones and close-up product photos with small type", "differs": "earthy close-ups" }
+ ],
+ "warm-friendly": [
+  { "url": "https://www.ollie.com", "title": "Ollie", "why": "A happy photo filling the screen, soft pink buttons and a warm serif", "differs": "full photo, serif" },
+  { "url": "https://lovevery.com", "title": "Lovevery", "why": "Warm red and natural wood tones, with real families in the pictures", "differs": "strong warm colour" },
+  { "url": "https://www.babbel.com", "title": "Babbel", "why": "Orange accents, rounded cards and small photos of people", "differs": "light page, small photos" },
+  { "url": "https://www.faire.com", "title": "Faire", "why": "Shop photos and a serif headline, like a friendly local catalogue", "differs": "catalogue of photos" },
+  { "url": "https://www.airbnb.com", "title": "Airbnb", "why": "Plain white, one coral accent and rounded search: friendly through restraint", "differs": "white, one accent" }
+ ],
+ "dark-product": [
+  { "url": "https://linear.app", "title": "Linear", "why": "Near-black, small precise type and the real product as the hero", "differs": "black, product-first" },
+  { "url": "https://www.raycast.com", "title": "Raycast", "why": "One bold red light streak on black; everything else recedes", "differs": "one dramatic accent" },
+  { "url": "https://modal.com", "title": "Modal", "why": "Green wireframe 3D shapes on black, with crisp developer copy", "differs": "neon green, 3D" },
+  { "url": "https://www.framer.com", "title": "Framer", "why": "A glowing blue product shot under a big white headline", "differs": "blue glow" },
+  { "url": "https://railway.com", "title": "Railway", "why": "A painted night sky behind the product: dark with atmosphere", "differs": "illustrated backdrop" }
+ ]
+}

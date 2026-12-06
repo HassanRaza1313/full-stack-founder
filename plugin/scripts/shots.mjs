@@ -37,6 +37,8 @@ const cli = (a) => spawnSync('playwright-cli', win ? a.map((x) => (/[\s&()]/.tes
 if (cli(['--version']).status !== 0) { console.error('Playwright CLI isn\'t installed: say "set everything up" (build stage) to add it.'); process.exit(1); }
 
 const session = `-s=founder-shots-${process.pid}`;
+// --settle (live sites): wait for the page to finish drawing, then hide cookie banners and pop-ups (hidden, never accepted).
+const SETTLE = "async () => { await new Promise((r) => setTimeout(r, 2500)); for (const e of document.querySelectorAll('[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[id*=onetrust i],[class*=gdpr i],[aria-modal=true],[role=dialog]')) e.style.setProperty('display', 'none', 'important'); for (const e of document.body.querySelectorAll('*')) { const s = getComputedStyle(e); if (s.position === 'fixed' && e.offsetWidth >= innerWidth * 0.9 && e.offsetHeight >= innerHeight * 0.9) e.style.setProperty('display', 'none', 'important'); } document.documentElement.style.overflow = 'auto'; document.body.style.overflow = 'auto'; }";
 // Open on a blank page: a start URL that 404s (a folder of previews) would fail the open itself.
 const tryOpen = (extra) => cli([session, 'open', 'about:blank', ...extra]).status === 0;
 if (!tryOpen([]) && !tryOpen(['--browser', 'msedge'])) { console.error('No browser would start (Chrome or Edge).'); process.exit(1); }
@@ -48,7 +50,7 @@ try {
       const url = new URL(r, args.url).href;
       const name = `${(r.replace(/^\/|\/$/g, '') || 'home').replace(/[^a-z0-9]+/gi, '-')}-${w}x${h}.png`;
       const file = join(out, name);
-      const ok = cli([session, 'goto', url]).status === 0 && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
+      const ok = cli([session, 'goto', url]).status === 0 && (!args.settle || (cli([session, 'eval', SETTLE]), true)) && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
       (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h} (is the app running at ${args.url}?)`);
     }
   }

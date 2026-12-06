@@ -1,64 +1,96 @@
 #!/usr/bin/env node
-// The look-and-feel board, in one call: screenshots of the live sites the founder named or the researcher found, the
-// founder's own screenshots, and our eight style specimens with the product's name, numbered on one page, plus a single
-// image of that page to show in the chat. Screenshots stay in .artifacts/ (never committed, never shipped).
-//   node moodboard.mjs --name "<Product>" [--line "<what it does>"] [--refs .artifacts/design/references.json] [--no-specimens] [--out .artifacts/design]
-// references.json: [{ "url": "https://…", "title": "…", "why": "what's worth taking" } | { "file": "<a screenshot>", "title": "…", "why": "…" }]
+// The look in two picks. First a style family from the sheet the plugin ships (a picture, no browser), then one of three
+// live sites in that family: the founder's own links or screenshots first, then our list (references/looks.json), all
+// shot in one browser. Screenshots stay in .artifacts/ (never committed, never shipped).
+//   node moodboard.mjs families                     → the sheet of the eight families, to show in the chat
+//   node moodboard.mjs refs --family <key> [--refs .artifacts/design/references.json] [--out .artifacts/design]
+//   node moodboard.mjs make-sheet                   → (maintainers) redraws assets/families.png from specimens.mjs
+// references.json (the founder's or the researcher's, optional): [{ "url", "title", "why" } | { "file": "<a screenshot>", "title", "why" }]
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib.mjs';
 import { FAMILIES, render } from './specimens.mjs';
 
-const args = parseArgs();
-if (!args.name) { console.error('Usage: moodboard.mjs --name "<Product>" [--line "<what it does>"] [--refs <references.json>] [--no-specimens] [--out .artifacts/design]'); process.exit(1); }
 const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(args.out ?? join('.artifacts', 'design'));
-const refsFile = resolve(args.refs ?? join(out, 'references.json'));
-const refs = existsSync(refsFile) ? JSON.parse(readFileSync(refsFile, 'utf8')) : [];
-const shots = (a) => { const r = spawnSync(process.execPath, [join(here, 'shots.mjs'), ...a], { encoding: 'utf8', timeout: 240_000 }); try { return JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))); } catch { return { ok: false, saved: [], failed: [r.stderr.trim().split('\n').pop()] }; } };
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tiles = []; const failed = [];
+const root = join(here, '..');
+const sheet = join(root, 'assets', 'families.png');
+// One line each on how the family feels, for the sheet and the chat.
+export const FEELS = {
+  'calm-professional': 'Clear and trustworthy; stays out of the way',
+  'bold-colourful': 'Loud colour and big type; hard to forget',
+  editorial: 'Reads like a good magazine; words first',
+  playful: 'Rounded, bright and fun to use',
+  'dense-technical': 'Lots on screen, precise, made for experts',
+  'quiet-luxury': 'Space, restraint, fine type',
+  'warm-friendly': 'Soft colours and photos; feels human',
+  'dark-product': 'Dark, sharp and modern; built for focus',
+};
+const parse = (r) => { try { return JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))); } catch { return { ok: false, saved: [], failed: [String(r.stderr ?? '').trim().split('\n').pop() || 'no screenshot'] }; } };
+const shots = (a) => parse(spawnSync(process.execPath, [join(here, 'shots.mjs'), ...a], { encoding: 'utf8', timeout: 300_000 }));
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+// shots.mjs names a file after its route: "https://linear.app" → "https-linear-app-1440x900.png".
+const shotName = (url) => `${url.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-')}-1440x900.png`;
 
-refs.forEach((ref, i) => {
-  const folder = join(out, 'refs', String(i + 1));
-  mkdirSync(folder, { recursive: true });
-  if (ref.file) {
-    if (!existsSync(ref.file)) { failed.push(`${ref.title ?? ref.file}: file not found`); return; }
-    const dest = join(folder, basename(ref.file)); copyFileSync(ref.file, dest);
-    tiles.push({ kind: 'yours', title: ref.title ?? 'Your screenshot', why: ref.why, img: dest });
-    return;
+/** The three to show: the founder's own first, then the family's list, one per site, in order; the rest are spares. */
+export function pick(own, list, n = 3) {
+  const seen = new Set(); const all = [];
+  for (const r of [...own, ...list]) {
+    const key = r.file ?? host(r.url);
+    if (!seen.has(key)) { seen.add(key); all.push(r); }
   }
-  const r = shots(['--url', ref.url, '--routes', '/', '--sizes', '1440x900', '--out', folder]);
-  if (r.saved?.length) tiles.push({ kind: 'site', title: ref.title ?? new URL(ref.url).hostname, why: ref.why, url: ref.url, img: join(folder, r.saved[0]) });
-  else failed.push(`${ref.url}: ${r.failed?.[0] ?? 'no screenshot'}`);
-});
-
-if (!args['no-specimens']) {
-  const folder = join(out, 'specimens');
-  mkdirSync(folder, { recursive: true });
-  const keys = Object.keys(FAMILIES);
-  for (const k of keys) writeFileSync(join(folder, `${k}.html`), render(k, args.name, args.line), 'utf8');
-  const r = shots(['--serve', folder, '--routes', keys.map((k) => `/${k}.html`).join(','), '--sizes', '1440x900']);
-  for (const k of keys) {
-    const img = join(folder, `${k}-html-1440x900.png`);
-    if (existsSync(img)) tiles.push({ kind: 'specimen', title: FAMILIES[k].label, why: 'One of our style families, with your name in it.', img, family: k });
-    else failed.push(`specimen ${k}: ${r.failed?.[0] ?? 'no screenshot'}`);
-  }
+  return { show: all.slice(0, n), spare: all.slice(n) };
 }
 
-tiles.forEach((t, i) => { t.n = i + 1; });
-const rel = (p) => p.slice(out.length + 1).replace(/\\/g, '/');
-const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(args.name)} · look and feel</title>
-<style>body{margin:0;padding:32px;background:#f4f4f2;color:#16161a;font:15px/1.45 system-ui,sans-serif}h1{margin:0 0 4px;font-size:30px}p.s{margin:0 0 24px;color:#5b5b63}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.t{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.t img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-bottom:1px solid #eee}.c{padding:12px 14px}
-.n{display:inline-block;min-width:30px;padding:3px 9px;border-radius:14px;background:#16161a;color:#fff;font-weight:700;margin-right:8px;text-align:center}
-.k{font-size:12px;color:#7a7a82;margin-left:6px}.w{margin:6px 0 0;color:#3d3d45}</style></head><body>
-<h1>${esc(args.name)}: which of these feels right?</h1><p class="s">Say the numbers you like and what you like about them, the ones you don't, or "you pick".</p>
-<div class="g">${tiles.map((t) => `<div class="t"><img src="${rel(t.img)}" alt=""><div class="c"><span class="n">${t.n}</span><b>${esc(t.title)}</b><span class="k">${{ site: 'live site', yours: 'yours', specimen: 'our specimen' }[t.kind]}</span><p class="w">${esc(t.why)}</p></div></div>`).join('')}</div></body></html>`;
-writeFileSync(join(out, 'moodboard.html'), html, 'utf8');
-const height = 160 + Math.ceil(tiles.length / 3) * 400;
-const board = shots(['--serve', out, '--routes', '/moodboard.html', '--sizes', `1440x${height}`]);
-console.log(JSON.stringify({ ok: tiles.length > 0, board: join(out, 'moodboard.html'), image: board.saved?.[0] ? join(out, board.saved[0]) : null, tiles: tiles.map((t) => ({ n: t.n, title: t.title, kind: t.kind, ...(t.url && { url: t.url }), ...(t.family && { family: t.family }) })), failed }, null, 1));
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const args = parseArgs();
+const cmd = isMain ? args._[0] : null;
+if (!isMain) { /* imported for pick() */ } else if (cmd === 'families') {
+  console.log(JSON.stringify({ ok: existsSync(sheet), image: sheet, families: Object.keys(FAMILIES).map((k, i) => ({ n: i + 1, key: k, label: FAMILIES[k].label, feel: FEELS[k] })) }, null, 1));
+} else if (cmd === 'refs') {
+  const looks = JSON.parse(readFileSync(join(root, 'references', 'looks.json'), 'utf8'));
+  const family = String(args.family ?? '');
+  if (!looks[family]) { console.error(`Usage: moodboard.mjs refs --family <${Object.keys(looks).filter((k) => k[0] !== '$').join('|')}>`); process.exit(1); }
+  const out = resolve(args.out ?? join('.artifacts', 'design'));
+  const refsFile = resolve(args.refs ?? join(out, 'references.json'));
+  // A references.json this script wrote earlier holds our own picks: only the founder's or the researcher's count here.
+  const own = existsSync(refsFile) ? JSON.parse(readFileSync(refsFile, 'utf8')).filter((r) => !r.ours) : [];
+  const { show, spare } = pick(own, looks[family].map((r) => ({ ...r, ours: true })));
+  const folder = join(out, 'refs'); mkdirSync(folder, { recursive: true });
+  const shown = []; const failed = [];
+  let batch = show;
+  // Up to three rounds: a site that won't load is swapped for the next one on the list.
+  for (let round = 0; round < 3 && batch.length; round++) {
+    for (const r of batch.filter((x) => x.file)) {
+      if (existsSync(r.file)) { const dest = join(folder, basename(r.file)); copyFileSync(r.file, dest); shown.push({ ...r, img: dest }); } else failed.push(`${r.file}: file not found`);
+    }
+    const sites = batch.filter((r) => r.url);
+    if (sites.length) {
+      const res = shots(['--url', sites[0].url, '--routes', sites.map((r) => r.url).join(','), '--sizes', '1440x900', '--settle', '--out', folder]);
+      for (const r of sites) (res.saved?.includes(shotName(r.url)) ? shown.push({ ...r, img: join(folder, shotName(r.url)) }) : failed.push(`${r.url}: no screenshot`));
+    }
+    batch = spare.splice(0, Math.max(0, 3 - shown.length));
+  }
+  const picks = shown.slice(0, 3).map((r, i) => ({ n: i + 1, title: r.title ?? host(r.url ?? r.file), url: r.url, file: r.file, why: r.why, differs: r.differs, ours: Boolean(r.ours), img: r.img }));
+  writeFileSync(join(out, 'references.json'), JSON.stringify(picks, null, 1));
+  console.log(JSON.stringify({ ok: picks.length > 0, family, label: FAMILIES[family]?.label ?? family, picks, failed }, null, 1));
+  process.exit(picks.length ? 0 : 1);
+} else if (cmd === 'make-sheet') {
+  const tmp = mkdtempSync(join(tmpdir(), 'families-'));
+  const keys = Object.keys(FAMILIES);
+  for (const k of keys) writeFileSync(join(tmp, `${k}.html`), render(k, 'Your product'), 'utf8');
+  const s = shots(['--serve', tmp, '--routes', keys.map((k) => `/${k}.html`).join(','), '--sizes', '1440x900']);
+  if (!s.ok) { console.error(JSON.stringify(s)); process.exit(1); }
+  const tiles = keys.map((k, i) => `<div class="t"><img src="${k}-html-1440x900.png"><p><b>${i + 1}</b> ${FAMILIES[k].label}<br><span>${FEELS[k]}</span></p></div>`).join('');
+  writeFileSync(join(tmp, 'sheet.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:28px 32px;background:#f4f4f2;font:15px/1.35 system-ui,sans-serif;color:#1a1a1a}h1{font-size:22px;margin:0 0 18px}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #ddd;display:block}p{margin:8px 2px 0}b{display:inline-block;min-width:22px}span{color:#666;font-size:13px}</style></head><body><h1>How should it feel? Pick a number, or say “not sure”.</h1><div class="g">${tiles}</div></body></html>`, 'utf8');
+  const r = shots(['--serve', tmp, '--routes', '/sheet.html', '--sizes', '1600x760']);
+  if (!r.ok) { console.error(JSON.stringify(r)); process.exit(1); }
+  mkdirSync(dirname(sheet), { recursive: true });
+  copyFileSync(join(tmp, 'sheet-html-1600x760.png'), sheet);
+  console.log(JSON.stringify({ ok: true, image: sheet }, null, 1));
+} else {
+  console.error('Usage: moodboard.mjs families | refs --family <key> [--refs <references.json>] [--out <folder>] | make-sheet');
+  process.exit(1);
+}

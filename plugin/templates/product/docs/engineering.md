@@ -34,9 +34,9 @@ Tickets get `complexity:low|medium|high`, `area:*` and `risk:*`. Track-2-only wo
 ## Design: `/founder:design` (Impeccable)
 
 - **Order:** tokens first (colour, type, spacing, radius, in `DESIGN.md` and `packages/shared/src/tokens.ts`), then components, then pages. A last pass for hover and focus states, motion, and a check at 390 px wide.
-- **New UI:** `shape`, then build, with `generate` for variants to pick from. `document` keeps `DESIGN.md` current.
-- **Before shipping:** `critique`, `audit` and `polish`.
-- **Motion:** the GSAP skills. **Landing, marketing and portfolio pages:** MengTo's `build-awwwards-quality-sites`. **Quality gate on all UI:** `no-ai-design-slop`.
+- **All design work goes through `/founder:design`**, never Impeccable on its own: the first look is picked once (a style family, then a live reference); later features extend `DESIGN.md`; `document` keeps it current.
+- **Before shipping:** the design critique, then verify (accessibility and speed are checked there).
+- **Motion:** CSS transitions in the product's screens. **Landing, marketing and portfolio pages:** MengTo's `build-awwwards-quality-sites` and `no-ai-design-slop`, with GSAP.
 - **Tokens** live in `packages/shared/src/tokens.ts`, and the Tailwind and shadcn theme follows them.
 - **Brand assets** (wordmark, favicons, a 1024² app icon, OG template) go in `apps/web/public/` and the media folder's `Brand/`.
 - **Always:** WCAG 2.2 AA contrast and focus, a reduced-motion fallback for every animation, and the spec's performance budgets.

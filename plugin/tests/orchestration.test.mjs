@@ -125,15 +125,15 @@ test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1
   assert.equal(s.run('contrast.mjs', ['#000 on #fff']).status, 0);
 });
 
-test('design: the directions agent writes the contract for its pick, so the recommended one needs no second agent', () => {
+test('design: a family, then three references, then one contract from the pick, with no previews', () => {
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
-  assert.match(card, /Another pick/);
-  assert.match(card, /Picking the recommended one needs no agent|the contract for its pick/);
+  assert.match(card, /moodboard\.mjs" families/);
+  assert.match(card, /moodboard\.mjs" refs --family/);
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
-  assert.match(brief, /For the recommended one, write the contract straight away/);
+  assert.match(brief, /take properties from the pick, never its content/);
   assert.match(brief, /contrast\.mjs/);
-  assert.match(brief, /shots\.mjs" --serve/);
-  assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /Don't open Impeccable, any design reference, the spec or the tickets/);
+  assert.match(brief, /No previews/);
+  assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /craft-floor\.md/);
 });
 
 test('session-state hook: hands a product session its stage and next step; silent elsewhere', () => {

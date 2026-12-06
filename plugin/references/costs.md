@@ -22,8 +22,8 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 | Product setup, custom stack | 3M | measured: 2.98M, 17 min, $1.79: name, repo, a web app, phone app and video relay scaffolded, 16 tests passing |
 | Brand checklist (to colours and type, with the kit) | 1.6M | measured 2026-12-07: 1.64M, 4.5 min (checklist, positioning, voice, colours, type, the kit page) |
 | `/founder:spec` | 0.6–0.7M | measured: 576k and 710k, 3 min (MVP, to the approval stop) |
-| `/founder:design` | 3–4M | measured, the whole stage on its own: 3.6M, 15 min, $3.13: main chat 0.4M; directions with the contract 1.0M, screens 0.8M, critique 0.5M, fixes 1.1M; 13 of 13 critique items fixed |
-| Look and feel (design step 0) | 0.3M | estimate: one researcher finding sites; the mood board, screenshots and specimens are by script |
+| `/founder:design` | 2–3M | estimate for the family-and-reference flow, until a run measures it: main chat 0.3M; the contract about 0.2M; screens about 1M; critique 0.5M; fixes about 0.7M |
+| Look and feel (design steps 0–1) | 0–0.1M | estimate: the family sheet and the three references are by script; a researcher only for a look no family covers |
 | Build stage, end to end | 12–16M | measured with every step enforced (design critique and fixes, template trim, browser tests, review fixes, findings filed): 15.7M, 57 min, $11.50: main chat 3.8M; setup and spec 1.7M; design 2.7M; build 6.5M; verify agents 1.3M; 78 unit and 6 browser tests, 0 serious problems. On a Pro plan, expect it to span more than one 5-hour window. The agent's own estimate was 2.5–3M: trust the measurement |
 | `/founder:build` | 5–7M | measured, the build stage alone on a designed one-feature app: 6.9M, 30 min, $5.84: main chat 0.8M; Opus skeleton (core code and every ticket's tests) 2.6M; 4 Sonnet packets 2.0M; Opus review 0.7M; fixes 0.8M; 72 unit and 15 browser tests |
 | `/founder:verify` | 1.5–2.5M | measured 2026-12-07 on a one-page app: 2.32M, 8 min (browser QA at two sizes, Semgrep, Lighthouse, the security review; 2 agents) |
