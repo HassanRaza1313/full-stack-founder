@@ -86,6 +86,20 @@ function overlay(dir) {
 }
 overlay(template);
 if (!custom) {
+  // create-next-app's placeholder title and description become the product's own, for search results and link previews.
+  const layout = join(target, 'apps', 'web', 'app', 'layout.tsx');
+  const meta = /export const metadata: Metadata = \{[\s\S]*?\n\};/;
+  if (existsSync(layout) && meta.test(readFileSync(layout, 'utf8'))) {
+    // The import goes just before the stylesheet's (the last import), so the linter's import order still holds.
+    let text = readFileSync(layout, 'utf8');
+    text = /^import "\.\/globals\.css";/m.test(text)
+      ? text.replace(/^import "\.\/globals\.css";/m, 'import { site } from "@/lib/site";\nimport "./globals.css";')
+      : `import { site } from "@/lib/site";\n${text}`;
+    const filled = ['export const metadata: Metadata = {', '  metadataBase: new URL(site.url),',
+      '  title: { default: site.name, template: `%s · ${site.name}` },', '  description: site.description || undefined,',
+      '  openGraph: { siteName: site.name, type: "website" },', '};'].join('\n');
+    writeUtf8(layout, text.replace(meta, () => filled));
+  } else console.warn('The page layout has no metadata block to fill: set the title and description in apps/web/app/layout.tsx.');
   const t = trim(target, usesList);
   step(t.dropped.length ? `Leaving out what it doesn't use: ${t.dropped.map((p) => PARTS[p]).join('; ')}` : 'Keeping every part of the template');
 }

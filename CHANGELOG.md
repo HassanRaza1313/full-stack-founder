@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.1 · not released yet
+## 0.10.1 · 2026-12-07
 
 - **Hunting with no field in mind:** "find me ideas anywhere" (or "surprise me" with nothing in your portfolio yet) scans across fields for growing problems: wish lists, rising searches, new rules and platform changes. It suggests three fields, each with linked signals, and hunts the one you pick.
 - **Hunting limits you can see and change:** every hunt first shows its default limits in one line (business or consumer customers, one person building it in weeks, about $0 to start, software, 6 ideas). Change them for that hunt, or "from now on" (saved as `hunt.limits` in the workspace settings). Each hunt's file records the limits it ran with.
@@ -13,7 +13,9 @@
 - **Cloudflare first for hosting:** demos go on Cloudflare Workers' free plan at your own domain (`<product>.<your domain>`, with its DNS on Cloudflare) or a `workers.dev` address; production defaults to Workers Paid ($5 a month for the account). Vercel Pro only if a product outgrows Workers.
 - **Help that starts short:** three lines and the words to say, with everything else on request, grouped by where you are. Next steps everywhere are words you can say back, never a command missing from the `/` menu. "Make it a real product" and "weekly check-in" now reach their flows; before, nothing led to them.
 - **Plain words for every level:** simple words first, with the real term once in brackets where it helps you search for it or talk to a developer. Several decisions due together still come as one question with recommended answers.
-- **A lighter install:** the plugin no longer carries its own test suite, or six bundled skills nothing used (`implement-spec`, `implement`, `tdd` and `code-review`, whose method the build briefs carry; `seo-audit`; `aso`).
+- **A lighter install:** the plugin no longer carries its own test suite, two bundled skills whose process the build briefs replace (`implement-spec`, `implement`), or the test files and OpenAI configs that come with some upstream skills.
+- **Better tests and reviews:** the architect writes each build's tests by Matt Pocock's test guides (behaviour through public interfaces, expected values from the spec, mocks only at the edges), and the review adds his two checks: against the spec (missing work, work nobody asked for) and against code standards, with a baseline of classic code smells.
+- **Found in search:** new products come with a sitemap, a robots file and their own title and description. Before a product goes public, a launch check runs Corey Haines's `seo-audit` and adds a social preview image. A phone app heading to the App Store or Google Play also gets its store listing (`aso`).
 - **Fixes from a full run of every stage** (adopt, check, a hunt, prove, a small build, verify, the deploy check, the brand kit and a launch post):
   - The build could stall at the end: Claude Code doesn't let agents edit files under `.claude/`, where the product's key flows live. They now go in by script (`verify-skill.mjs --flows`), from the build and from QA.
   - The money check read nothing when the conversion range was written as low and high fields. Check now says the format, and the script accepts both.

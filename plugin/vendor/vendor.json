@@ -36,6 +36,14 @@
         "grilling": {
           "path": "skills/productivity/grilling",
           "hash": "7b15616e84ca7bbe"
+        },
+        "tdd": {
+          "path": "skills/engineering/tdd",
+          "hash": "5db6522e5473bb94"
+        },
+        "code-review": {
+          "path": "skills/engineering/code-review",
+          "hash": "1da84120993ba3e0"
         }
       },
       "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
@@ -117,6 +125,14 @@
         "churn-prevention": {
           "path": "skills/churn-prevention",
           "hash": "a579fce61fbcb944"
+        },
+        "seo-audit": {
+          "path": "skills/seo-audit",
+          "hash": "d3e9fca3b56c7a6f"
+        },
+        "aso": {
+          "path": "skills/aso",
+          "hash": "0559fe9c3eec59c1"
         }
       },
       "sha": "5b2b400eec1e7e1cec76245a715d0b0d4fd2a9c1",

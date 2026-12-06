@@ -3,6 +3,9 @@
 // set it only after "write the legal pages" has matched them to the product and someone has reviewed them.
 export const site = {
   name: "{{NAME}}",
+  // Shown in search results and link previews. The launch check writes it from the plan's promise.
+  description: "",
+  url: process.env.APP_URL ?? "http://localhost:3000",
   operator: "{{OWNER_NAME}}",
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
   jurisdiction: "", // for example "England and Wales"; empty means the operator's home country

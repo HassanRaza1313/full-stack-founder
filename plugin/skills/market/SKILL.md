@@ -25,7 +25,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 | `email <purpose>` | Waitlist, launch, onboarding or win-back emails | `emails` |
 | `case-study` | Problem, research highlights, personas, USP, design, architecture, demo, what's next | `copywriting` |
 | `announce <feature\|vX.Y.Z>` | A post, an email update and a changelog line, from the release notes | `social`, `emails` |
-| `launch` | A cheap real-world test first, then a dated countdown, the launch-day run sheet (Product Hunt kit, directories, community posts) and the first 30 days | `launch`, `directory-submissions` |
+| `launch` | Showcase's launch check first if it hasn't run (search and link previews; the store listing for a phone app). A cheap real-world test first, then a dated countdown, the launch-day run sheet (Product Hunt kit, directories, community posts) and the first 30 days | `launch`, `directory-submissions` |
 | `plan` | `marketing/plan.md`: ICP, positioning, messaging (3 pillars with proof), channels, 90-day calendar, budget, KPIs | `marketing-plan` |
 | `calendar` | The next 4 weeks in `marketing/calendar.md` | `content-strategy` |
 

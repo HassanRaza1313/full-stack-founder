@@ -11,12 +11,12 @@ Studio skills target, add context, save and track. The work itself is done by th
 | Customers, competitors, pricing, offers | `customer-research`, `competitor-profiling`, `pricing`, `offers` (Corey Haines, marketingskills) | research, finance |
 | Board of directors (Offers, Monopoly and Product lenses) | `founder-board` (Jakeschincariol/founder-skill) | board, prove |
 | Unit economics, break-even, cash needed | `founder-cfo` (founder-skill; needs Python) | finance |
-| Brief, copy, CRO, social, launch, plan, calendar, emails, onboarding, directories | `product-marketing`, `copywriting`, `cro`, `social`, `launch`, `marketing-plan`, `content-strategy`, `emails`, `onboarding`, `directory-submissions` (Corey Haines) | market, showcase |
+| Brief, copy, CRO, social, launch, plan, calendar, emails, onboarding, directories; search (SEO) and the app-store listing (ASO, phone apps only) at the launch check | `product-marketing`, `copywriting`, `cro`, `social`, `seo-audit`, `aso`, `launch`, `marketing-plan`, `content-strategy`, `emails`, `onboarding`, `directory-submissions` (Corey Haines) | market, showcase |
 | Prospects, outreach, sales assets | `prospecting`, `cold-email`, `sales-enablement` (Corey Haines) | sales |
 | Retention | `churn-prevention` (Corey Haines) | support |
 | Interviewing you about what you want, around your files | `grilling` (Matt Pocock) | capture (for work already done) |
 | Spec and tickets | `grill-with-docs`, `to-spec`, `to-tickets` (Matt Pocock) | spec |
-| Build | Matt Pocock's test-first method (implement-spec, tdd, code-review), written into the build briefs; `diagnosing-bugs` (Matt Pocock) for a bug that won't reproduce | build |
+| Build | Matt Pocock's test-first method, written into the build briefs; his `tdd` (only its two test guides, for the skeleton's tests), `code-review` (its checks, in the review) and `diagnosing-bugs` (a bug that won't reproduce) | build |
 | Adopting an existing repo | `product-marketing` (Corey Haines), for positioning from the README | adopt |
 | Repo setup | `setup-matt-pocock-skills` (Matt Pocock) | setup-product |
 | Product UI, design system, reviews | `impeccable` (Paul Bakaus): only named reference files, per agent (the contract: foundations and the mode; the builder: the craft floor and the mode; the critique: the rubric and the craft floor); `animate` (Emil Kowalski) for the product's motion tokens | design |
