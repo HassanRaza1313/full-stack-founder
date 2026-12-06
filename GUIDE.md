@@ -1,8 +1,10 @@
 # Full Stack Founder: the guide
 
-From install to your first launch, step by step.
+From install to paying customers, step by step. No experience needed.
 
-**Contents:** [1. Install](#1-install) · [2. Try it](#2-try-it-no-setup) · [3. Set up](#3-set-up) · [4. Idea to launch](#4-from-idea-to-launch) · [5. More ideas and features](#5-more-ideas-and-features) · [6. Run your portfolio](#6-run-your-portfolio) · [7. Save tokens](#7-save-tokens) · [8. If something breaks](#8-if-something-breaks)
+**How it works:** you type in plain words and it does the work. It stops and asks you whenever a decision is yours. Type the short commands shown here, or just say what you want to `/founder:ceo`.
+
+**Contents:** [1. Install](#1-install) · [2. Start](#2-start-say-what-youre-bringing) · [3. Check](#3-check-an-idea-about-10-minutes) · [4. Prove](#4-prove-it-will-people-pay) · [5. Build](#5-build-it) · [6. Put it online](#6-put-it-online) · [7. Launch and sell](#7-launch-brand-and-customers) · [8. Your own code](#8-bring-in-what-you-already-have) · [9. Every day](#9-every-day) · [10. Set up](#10-set-up) · [11. Save tokens](#11-save-tokens) · [Words](#words-youll-see) · [If something breaks](#if-something-breaks)
 
 ---
 
@@ -18,18 +20,10 @@ claude plugin install founder@full-stack-founder
 claude plugin list
 ```
 
-- `claude plugin list` should show `founder@full-stack-founder` as enabled.
-- It installs for your user, so every project gets it.
+- `claude plugin list` should show `founder@full-stack-founder` as enabled. It installs for your user, so every project gets it.
 - **Start a new Claude Code session.** Plugins load only when a session starts.
 
-**Or inside a Claude Code chat:**
-
-```
-/plugin marketplace add https://github.com/HassanRaza1313/full-stack-founder.git
-/plugin install founder@full-stack-founder
-```
-
-Then type `/exit` and start `claude` again.
+**Or inside a Claude Code chat:** `/plugin marketplace add https://github.com/HassanRaza1313/full-stack-founder.git`, then `/plugin install founder@full-stack-founder`, then close Claude Code and open it again.
 
 **Check it worked:** type `/founder` and you should see the command list.
 
@@ -41,247 +35,208 @@ Then type `/exit` and start `claude` again.
 /founder:ceo
 ```
 
-- **It asks one thing first: what are you bringing?** Any mix of the idea in your head, your goals, notes or documents, and code (a folder or a GitHub link). Most people have more than one. Or just tell it.
-- **Nothing to set up for an idea or documents.** You get the verdict in about 10 minutes: what's promising, what's risky, and a stronger version of your idea if the research finds one.
-- **Want to keep it?** Say "keep it". It sets up a private place on GitHub then (about 5 minutes) and moves the idea in.
-- **Code?** It brings it in properly on the way: one home, a private backup, and a check that it runs.
+- **It asks one thing first: what are you bringing?** Any mix of the idea in your head, your goals, notes or documents, and code (a folder or a GitHub link).
+- **Nothing to install for an idea or documents.** Setup happens only when a step needs it, and it says why first.
+- **Want to keep it?** Say "keep it". The first time, it sets up a private place on GitHub (about 5 minutes) and moves the idea in.
 
 ---
 
-## 3. Set up
-
-```
-/founder:ceo set everything up
-```
-
-- **You rarely need to run it.** Each step sets up what it needs, when it needs it, says why and how long, then carries on. Run it yourself to get everything ready up front ("set everything up").
-- Setup checks your machine first and shows: `ready · automatic · need you`.
-- **Automatic** items are installed in one batch. You approve the batch once.
-- **Need you** items come one at a time, each with steps and a link. Say `done` or `skip`.
-- Setup never asks for passwords, keys or tokens in chat.
-- You can stop at any point and run it again later. It picks up where it stopped.
-
-**See what's missing, and change nothing:** `/founder:ceo set everything up: just check`
-
-### Set up only what you need
-
-Each stage includes the ones before it. Start with **ideas** and add the rest when you need them.
-
-| Stage | Run | For |
-|---|---|---|
-| Ideas | `/founder:ceo set up for ideas` | Save and research ideas privately (Git, GitHub, your workspace) |
-| Build | `/founder:ceo set up for building` | Build products on your machine (adds Node packages, Python, Docker, testing tools) |
-| Showcase | `/founder:ceo set up for the showcase` | Case studies, demos, videos and posts |
-| Graduate | coming later | Running a product with paying customers |
-
-### Ideas stage (free, about 10 minutes)
-
-**Claude does:**
-- Git, Node.js, pnpm, the GitHub CLI and Python
-- your git name, with GitHub's private no-reply email
-- your private workspace repo on GitHub, with its labels
-- runs routine helpers on Sonnet, to save tokens
-
-**You do:**
-- Have a GitHub account. A free one works.
-- Sign in once, in your browser, when setup asks (`gh auth login --web`).
-- On a Mac: install Homebrew first (brew.sh).
-
-**Your choices:**
-
-| Choice | Default | Options |
-|---|---|---|
-| Workspace repo | `<you>/studio-workspace`, private | Any name. An existing workspace repo gets cloned |
-| Products folder | a roomy non-system drive (e.g. `D:\Code`), else `~/Code` | Any folder |
-| Heavy tools (Windows, small C drive) | off | Move tools and Docker to another drive |
-
-### Build stage (free)
-
-**Claude does:**
-- TypeScript support, so Claude sees type errors as it edits
-- Context7, so Claude codes against current library docs
-- Impeccable, for UI design and reviews
-- Playwright and its browser, so Claude clicks through your app to test it
-- gitleaks, which keeps keys out of your code
-
-**You do:**
-- Docker, but only when a product needs a database. Setup shows you the exact steps.
-  - Mac: OrbStack, which is lighter.
-
-### Showcase stage (free, or about $10 a year with a domain)
-
-**Claude does:**
-- FFmpeg and the video skills, for demos and launch clips
-- the Vercel command-line tool
-- read-only access to your early-access signups
-
-**You do:**
-- Sign in to Vercel. Use "Continue with GitHub".
-- Create one free Supabase project named `studio`, for waitlists and demos.
-- Build your portfolio site, using the plugin itself. Setup shows you how.
-
-**Your choices:**
-
-| Choice | Free option | Paid option |
-|---|---|---|
-| **Site address** | `yourname.vercel.app`. This is the default | Your own domain, about $10 a year through Cloudflare. Demos then get `<product>.yourdomain.com` |
-| **Media folder** (videos, images, slides) | Any local folder | Google Drive for desktop, if you want to share or back up media |
-| **Bot protection** on forms | Cloudflare Turnstile, which is free | |
-
-- You can start free and add a domain later. Run `/founder:ceo set up for the showcase` again when you're ready.
-- Vercel's free plan is for non-commercial use. That fits showcases and demos. Paid products move to paid hosting when they graduate.
-
----
-
-## 4. From idea to launch
-
-Say it in plain words to `/founder:ceo`, or run each step yourself. Before each journey runs, you see what it will cost and where you can stop.
-
-An idea goes **Idea → Checked → Proven → Built → Live**. Its card in your catalog on GitHub shows where it stands, the verdict, and what to say next.
-
-### Step 1: Check it (about 10 minutes)
+## 3. Check an idea (about 10 minutes)
 
 ```
 check my idea: <your idea, in a sentence or two>
 ```
 
-- **First, how far along are you?** Just an idea, some goals in mind, or work already done (notes, a plan, Word docs, code: drop them in).
-- **Then a few questions about what you want,** never about the market: up to 3 for an idea, up to 6 with goals, and only the gaps if you brought files. "Not sure" is a fine answer: the research fills it in, and the verdict says what it found.
+- **A few questions about what you want,** never about the market: up to 3 for an idea, up to 6 with goals, and only the gaps if you brought files. "Not sure" is a fine answer: the research fills it in.
 - **You confirm "your idea, as it stands"** before anything judges it.
 - **It researches** the market, the rules and the competitors.
-- **You get** one screen: 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then what's promising, what's risky, what would change the verdict, and a stronger version of your idea if the research finds one: what changes, its selling point, and its own light beside yours.
-- **You decide:** prove it (your idea and the stronger version are tested together), build it anyway, or park it. The verdict is advice: building anyway is your call, and it's recorded.
+- **You get one screen:** 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then what's promising, what's risky, **whether it can pay** (price × the customers it can reach × the cost to serve, as one line), what would change the verdict, and a stronger version of your idea if the research finds one.
 
-### Step 2: Prove it (about 20 minutes of work, plus your conversations)
+**Then say:** **prove it**, **build it anyway** (your call; the verdict is only advice, and your decision is recorded), **keep it** or **park it**.
+
+---
+
+## 4. Prove it (will people pay?)
 
 ```
 prove <idea>
 ```
 
 - **Customers and demand:** who has the problem, in their own words, and how to reach them.
-- **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. You talk to 3 to 5 and tell it what you heard. Each conversation ends with a free commitment ask (join the waitlist at the price, a pilot date, or a letter of intent), because a commitment says more than praise.
+- **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. **You talk to 3 to 5** and tell it what you heard, in any form. Each talk ends with one free ask (the waitlist at the price, a pilot date or a letter of intent): a yes means more than praise.
 - **The shape and the money:** who exactly it's for, the first version (what's in and out), pricing, costs and break-even.
-- **One board vote:** "build it?", or with a stronger version, "build yours, build version 2, or neither?", with any conditions in plain words. It can fix the conditions and vote again.
-- **You decide:** build it, change it, park it or drop it.
+- **One board vote:** three advisers vote "build it?", or with a stronger version, "build yours, build version 2, or neither?", with any conditions in plain words.
+- **The product plan:** two pages you approve: who it's for, the problem and the promise, why it wins, the first version, the price and the money, the risks, what's still untested and what changed from your idea. Every later step works from it instead of asking you again.
 
-Everything here feeds the build: the spec, design and marketing read it instead of asking you again.
+**Then say:** build it (or "build version 2"), change it, park it or drop it.
 
-### Step 3: Build
+---
+
+## 5. Build it
 
 ```
-/founder:ceo build <idea>
+build <idea>
 ```
 
 | It does | You decide |
 |---|---|
-| Chooses how it's built: a few plain questions ("not sure" is fine), then one recommended setup, or two or three to compare, each with a free test version and the cost for real customers | Pick the setup, or say "pick for me" |
-| Creates a private GitHub repo for the product | Confirm the name (5 options, best first) |
-| Writes the spec and tickets, after asking you questions | Approve the spec |
-| Designs it and shows you options | Pick a direction |
-| Builds it, test-first, as one pull request | Review and merge |
-| Tests it in a real browser, with performance, load and security checks | Fix anything serious first |
-| Offers the brand and launch checklist: what to make, already ticked for how it sells; 3 ranked options for each | Tick what you want, then pick |
+| Asks a few plain questions about how big and how live it needs to be ("not sure" is fine), then recommends how to build it, or two or three setups to compare, each with a free test version and the cost for real customers | Yes, "show me the choices" or "pick for me" |
+| Suggests 5 names, best first, and makes a private GitHub repo for the product | Yes to the name |
+| Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each) | Approve the spec |
+| **Asks how it should look:** words, sites or apps you like, screenshots, or "not sure". It gathers live examples that fit, and the competitors to stand apart from, on one numbered mood board | Point at what you like: "2 and 5, not the dark ones" |
+| Builds design directions from that on your real key screen | Pick one, then change it in plain words ("greener", "rounder buttons") as often as you like |
+| Builds it test-first, in thin slices. Every change comes with its proof: tests and screenshots, never an agent's word | Look it over and say yes |
+| Checks it in a real browser: speed, load against your stated scale, and security (secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app) against a named standard, OWASP ASVS Level 1 | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
+| Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
 
-- Stop for the day: `/founder:pause`. It saves your work and frees memory.
-- Come back: `/founder:resume`. It recaps where you left off.
-- New version out? A session tells you in one line. Say "update founder", then restart Claude Code. To stop the notice, add `"updateCheck": false` to `studio.config.json`.
-
-### Step 4: Launch
-
-```
-/founder:ceo launch <product>
-```
-
-- **You get:**
-  - a case study page with an early-access form
-  - a demo video and a launch clip
-  - screenshots, a carousel and posts
-  - the repo, checked for secrets, made public with a clean README
-  - an optional live demo with its own address
-- **Feedback from users:** every product has a quiet "Feedback" link in its footer, leading to one box at the bottom of the help page. Messages are stored privately with the page they came from, and "how are users reacting?" sorts them, with issues people open on GitHub, into bugs, ideas and questions for your yes.
-  - prospects and outreach messages
-- **You decide:** approve each public piece.
-- **You send:** every post and message. Nothing goes out without you.
-
-### Step 5: Listen
-
-- "How are users reacting?" weekly: signups, what customers said, and how close the product is to real demand.
-- When customers start paying, the product moves to paid infrastructure.
+Screenshots of other sites stay private: they guide the design and are never shipped.
 
 ---
 
-## 5. More ideas and features
+## 6. Put it online
 
-| You want | Type |
+**When:** it's checked with no serious problems, and you want paying customers.
+
+```
+/founder:ceo put <product> online
+```
+
+One step at a time, with the monthly cost of every part before you say yes:
+
+1. **Where it runs:** Vercel Pro (about $20 a month, simplest) or Cloudflare Workers Paid (about $5 a month, if the demo already runs there).
+2. **Accounts,** only for the parts your product uses (hosting, database, error alerts, and email, payments or analytics if it has them): what each is for, the exact page to open and what to click.
+3. **The production database,** with backups.
+4. **Settings:** it lists the ones still missing, by name only. **You paste every key yourself,** from the provider's page straight into the host. It never sees, types or prints a password, key or token.
+5. **The address:** the host's free one first, or your own domain with the exact DNS records to add.
+6. **Go live,** on your yes, then a check that it answers, uses HTTPS and sends the security headers. A problem rolls it back before trying again.
+7. **Watching it:** error alerts and an uptime check, with the steps.
+8. **Written down:** a one-page runbook (deploy, roll back, restore the database, change a key).
+
+Payments go live only on your word, after your business details are in. Later versions: say "**release it**". A fresh agent re-checks the exact version before it ships.
+
+---
+
+## 7. Launch, brand and customers
+
+| You want | Say |
 |---|---|
-| Ideas from real complaints, reviews and gaps | `/founder:ceo find me ideas in fintech` |
-| Save an idea for later | `/founder:ceo add an idea: <idea>` |
-| A feature for a product | `/founder:ceo add dark mode to <product>` |
-| Answers from past research | `/founder:ask what did we find about pricing?` |
-| Bring in code you already have | `/founder:ceo bring in my code: you/my-app`, or a folder |
+| A name, colours, type, a logo or a brand guide | `/founder:ceo brand <product>` |
+| Your brand kit on one page, to look at or change | "show my brand kit", then "change the colours" |
+| A case study with an early-access form, demo, launch clip, posts and video | `/founder:ceo launch <product>` |
+| Every post, with its words and its picture together, as draft, approved or posted | "show my content" |
+| People to sell to, with email drafts in your Gmail and LinkedIn messages ready to copy | `/founder:ceo find customers for <product>` |
+| Your leads in a Google Sheet | "show my leads" |
+| What users are saying, every week | `/founder:ceo how are users reacting to <product>?` |
+| Help with customer questions | `/founder:ceo triage support for <product>` |
 
-### Bring in code you already have
+- **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes.
+- **You post and send everything yourself.** It only writes drafts.
+
+---
+
+## 8. Bring in what you already have
 
 ```
 /founder:ceo bring in my code: you/my-app
 /founder:ceo bring in my code: "C:\Users\you\Desktop\My App"
 ```
 
-Or just tell `/founder:ceo` "I built an app, it's in this folder", or paste the GitHub link. It's the same front door as an idea: it notices the code and brings it in.
+Or just say "my app is in this folder, and my plans are in this Word doc", or paste the GitHub link. It's the same front door as an idea.
 
-- **It's the same journey as a new idea, with code attached:** your idea as it stands, then Check, then the plan.
-- **It asks for your ideas first.** Tell it, or drop notes, Word docs or old plans into the folder it gives you. Your ideas go through the same review as any other: nothing skips it.
-- **It compares your plan with your code:** what's built as planned, built differently, planned but not built, and built but in no plan. It asks you only about the places they disagree.
-- **One home for your code.** It moves the code into your products folder. Other copies on your computer are merged in (their own files kept) and put aside, never deleted.
-- **No GitHub copy yet?** It offers to save your code privately on GitHub, with passwords and keys kept out.
-- **It gets everything working:** installs what the code needs, repairs a moved setup, and runs the tests once.
-- **Then it checks it like any idea** (recommended if no real users have tried it yet), and makes the plan forward from what's really built.
-- **You finish with a checklist:** one home, your idea as it stands, set up, tests pass, checked, the plan, ideas reviewed. Then it says what to say next.
+- **It asks for your ideas first.** Tell it, or drop notes, Word docs or old plans into the folder it gives you.
+- **It compares your plan with your code:** what's built as planned, built differently, planned but not built, and built but in no plan. It asks you only where they disagree.
+- **One home for your code** in your products folder. Other copies are merged in and put aside, never deleted.
+- **A private backup on GitHub,** with passwords and keys kept out.
+- **It gets it working:** installs what the code needs, repairs a moved setup and runs the tests once.
+- **Then it checks it like any idea** and plans forward from what's really built.
+- **It never changes your code** without a yes.
 
-- **It never changes your code** without a yes. The only change it offers is the lean-code rules in `CLAUDE.md`.
-- **Where its plans and research live:**
-
-| Your code | Default | Why |
-|---|---|---|
-| A private GitHub repo | In the repo (`product/`) | Everything about the product in one place |
-| A public GitHub repo, or a folder | In your workspace (`products/<name>/product/`) | Research, pricing and plans stay private |
-
-- Then use it like any other product: "add <feature> to <name>", a showcase, or a customer test.
-
-**Features follow the same steps:** review, spec, build, release and announce, with a stop for each of your decisions.
+| Your code | Where its plans and research live |
+|---|---|
+| A private GitHub repo | In the repo (`product/`) |
+| A public GitHub repo, or a folder | In your workspace (`products/<name>/product/`), so research and pricing stay private |
 
 ---
 
-## 6. Run your portfolio
+## 9. Every day
 
-```
-/founder:ceo
-```
+| You want | Say |
+|---|---|
+| Where everything stands, what's waiting on you, the best next moves | `/founder:ceo` |
+| More detail on every product and idea | `/founder:ceo show the portfolio` |
+| Pick up where you left off | `/founder:resume` |
+| The next step and why | `/founder:ceo what next on <product>?` |
+| Stop for the day: save, back up, free your computer's memory | `/founder:pause` |
+| A feature for a product (reviewed, planned, built, released, with a stop for each decision) | `/founder:ceo add dark mode to <product>` |
+| Pricing, costs and when it pays for itself, with sources | `/founder:ceo can <product> make money?` |
+| A big decision (pivot, price, stop), voted on by three advisers | `/founder:ceo should <product> <your question>?` |
+| New ideas from real complaints and gaps | `/founder:ceo find me ideas in <topic>` |
+| Answers from past research and decisions | `/founder:ask what did we decide about pricing?` |
+| Customers, follow-ups and next week's posts | `/founder:ceo run the weekly` |
+| A newer version | "update founder", then restart Claude Code |
 
-- **You get:**
-  - where each product and idea stands
-  - the decisions waiting for you, each with a recommendation
-  - what's at risk
-  - the three best next moves
-- **Weekly:** `/founder:ceo run the weekly` checks what customers said, chases follow-ups and drafts next week's posts.
-- What one project teaches, the next one starts with.
+**On GitHub:** open your private workspace (usually `github.com/<you>/studio-workspace`) and click **Issues**. Each idea's card shows its stage (Idea → Checked → Proven → Built → Live), its verdict and what to say next. Each idea's folder opens with a "start here" page.
+
+**Level of detail:** say "show me the technical detail" (or "keep it plain").
 
 ---
 
-## 7. Save tokens
+## 10. Set up
 
-- **See the cost first.** Every journey shows its token estimate and where you can stop.
+You rarely need to run it: each step sets up what it needs, when it needs it, says why and how long, then carries on. To get everything ready up front:
+
+```
+/founder:ceo set everything up
+```
+
+- It checks your machine first and shows `ready · automatic · need you`.
+- **Automatic** items install in one batch you approve once. **Need you** items come one at a time, each with steps and a link: say `done` or `skip`.
+- It never asks for passwords, keys or tokens in chat. Stop at any point; it picks up where it stopped.
+- **See what's missing, and change nothing:** `/founder:ceo set everything up: just check`
+
+| Stage | Run | Cost | Claude does | You do |
+|---|---|---|---|---|
+| Ideas | `/founder:ceo set up for ideas` | Free, about 10 minutes | Git, Node.js, pnpm, the GitHub CLI, Python, your git name with GitHub's private email, your private workspace repo | Have a GitHub account and sign in once in your browser. On a Mac, install Homebrew first |
+| Build | `/founder:ceo set up for building` | Free | TypeScript support, current library docs (Context7), Impeccable for design, Playwright for browser tests, gitleaks for secrets | Install Docker (Mac: OrbStack, lighter) for the database and the attack scan; setup shows the steps |
+| Showcase | `/founder:ceo set up for the showcase` | Free, or about $10 a year with a domain | FFmpeg and the video skills, the Vercel tool, read-only access to your signups | Sign in to Vercel ("Continue with GitHub"), create one free Supabase project named `studio`, build your portfolio site with the plugin |
+| Going live | `/founder:ceo put <product> online` | The hosting you choose | Checks which tools are signed in and which settings are missing | Create each account and paste each key, one at a time ([section 6](#6-put-it-online)) |
+
+**Your choices:** the workspace repo name (default `<you>/studio-workspace`, private); the products folder (a roomy non-system drive, else `~/Code`); heavy tools on another drive (Windows, small C drive); your site address (`yourname.vercel.app`, or your own domain, then demos get `<product>.yourdomain.com`); the media folder (any local folder, or Google Drive for desktop to share it). Vercel's free plan is for non-commercial use, which fits showcases and demos; paying products move to paid hosting when they go online.
+
+---
+
+## 11. Save tokens
+
+- **See the cost first.** Every journey shows its estimate and where you can stop.
 - **Switch off connectors you don't need** (mail, calendar, docs) for founder sessions. Every helper agent loads them before it starts.
 - **Research runs lean by default.** A cheaper model gathers the evidence once, and the judging model reads only the notes.
 - **Stop after Check** when you only need a quick answer: it's enough to drop a weak idea.
+- **Better sources:** connect Claude in Chrome. Research then reads sites that block automated reading (Reddit, G2, Indie Hackers) through your own browser, read-only.
 
-**Better sources:** connect Claude in Chrome. Research then reads sites that block automated reading (Reddit, G2, Indie Hackers) through your own browser, read-only, instead of relying on search snippets.
+---
 
-## 8. If something breaks
+## Words you'll see
+
+| Word | Means |
+|---|---|
+| **Workspace** | Your private place on GitHub for ideas and plans |
+| **Repo** | A product's own folder on GitHub, where its code lives |
+| **Verdict** | The one-screen answer: 🟢, 🟡 or 🔴, and why |
+| **Plan** | The two pages from Prove that every later step works from |
+| **Card** | The summary at the top of each idea on GitHub |
+| **Board** | Three advisers who vote on big decisions |
+| **Proof** | The tests and screenshots that show a change works |
+| **P1** | A serious problem. It ships only at zero |
+| **Tokens** | How Claude measures work. Each journey shows its estimate first |
+
+## If something breaks
+
+- **Not sure what's happening?** Say "where are we?"
+- **Something failed?** It tells you what happened and the one thing to do. If it doesn't, say "what went wrong?"
 
 | Problem | Fix |
 |---|---|
-| `Git clone timed out` | Some networks reach GitHub slowly, even when speed tests look fast. Set `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS=600000`, restart Claude Code, and run the install again. A VPN often helps |
+| `Git clone timed out` | Some networks reach GitHub slowly, even when speed tests look fast. Set `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS=600000`, restart Claude Code, and install again. A VPN often helps |
 | `Host key verification failed` | Use the `https://github.com/...git` address from step 1 |
 | `Plugin not found in marketplace` | `claude plugin marketplace update full-stack-founder`, then install again |
 | `already on disk` when adding | It's already added. Go straight to `claude plugin install` |

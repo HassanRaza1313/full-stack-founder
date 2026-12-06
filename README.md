@@ -95,7 +95,7 @@ Alternatively, in a Claude Code chat: `/plugin marketplace add …`, then `/plug
 - Sign-ins happen one at a time, in your browser. Passwords are never requested in chat.
 - To prepare everything in advance, say "set everything up".
 
-**New users: [How to use it](HOW-TO.md)** gives short steps for every flow. **[The full guide](GUIDE.md)** covers every detail.
+**New users: [the guide](GUIDE.md)** gives short steps for every flow, from install to paying customers.
 
 ## Everyday use
 
