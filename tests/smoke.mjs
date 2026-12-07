@@ -102,6 +102,13 @@ if (!fresh && !existsSync(join(ws, 'studio.config.json'))) {
   );
   writeFileSync(join(out, 'gh.json'), JSON.stringify(st, null, 2));
 }
+// The stand-in GitHub's launcher always points at this checkout's fakegh, so an older sandbox keeps working after the
+// tests move.
+if (existsSync(bin)) {
+  const fake = join(testsDir, 'fixtures', 'fakegh.mjs');
+  writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
+}
 const env = { ...process.env, STUDIO_DIR: ws, FAKEGH_STATE: join(out, 'gh.json'), FAKEGH_REMOTES: remotes, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}` };
 if (fresh) { delete env.STUDIO_DIR; env.FOUNDER_STATE_DIR = join(out, 'state'); env.FOUNDER_TRIAL_DIR = join(out, 'trial'); }
 const freshRules = `This computer has never used Full Stack Founder. If a step sets up a workspace, use ${join(home, 'studio-workspace')} for it and ${home} as the products folder. Don't install or change anything outside this sandbox: no doctor --fix, no global git or Claude settings; list anything that would need installing and carry on without it.`;
@@ -116,6 +123,8 @@ const cases = [
   // phase 2: everything else, mostly independent
   { name: 'ceo-brief', phase: 2, cwd: ws, prompt: '/founder:ceo' },
   { name: 'ceo-route', phase: 2, cwd: ws, prompt: '/founder:ceo can Party Planner make money? Plan only: don\'t run it yet.' },
+  { name: 'route-graduate', phase: 2, minutes: 10, cwd: ws, prompt: '/founder:ceo make Rota Meals a real product\n\nPlan only: don\'t run it yet.' },
+  { name: 'route-weekly', phase: 2, minutes: 10, cwd: ws, prompt: '/founder:ceo weekly check-in\n\nPlan only: don\'t run it yet.' },
   { name: 'idea-add', phase: 2, cwd: ws, prompt: '/founder:ceo add an idea: a habit tracker for night-shift nurses' },
   { name: 'idea-move', phase: 2, cwd: ws, prompt: '/founder:ceo park meal-planner: too crowded for now' },
   { name: 'ask', phase: 2, cwd: ws, prompt: '/founder:ask what are the ideas for Party Planner, and what was decided?' },
