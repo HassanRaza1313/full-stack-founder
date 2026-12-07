@@ -10,6 +10,8 @@ user-invocable: false
 
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the knowledge folder with `node "${CLAUDE_PLUGIN_ROOT}/scripts/where.mjs"`. The case study is published through the portfolio site, at the folder in `site.repo`. If it's missing, run `/founder:setup showcase`.
 
+**Launch prep alone** ("launch prep", "get it ready for search", or market's launch): only step 6's launch prep, on the product as it is, with no Ready check; then say what it made and what's left for going public.
+
 ## Showcase
 
 1. **Ready:** a `/founder:verify` from the last 7 days with no P1 bugs, and the MVP milestone done apart from `launch-blocker` tickets.
@@ -24,7 +26,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the
    It writes to the shared `waitlist` table, with `product_slug` and the UTM fields. No automated emails before graduation.
 4. **Media:** `/founder:market video demo`, `video vertical`, `video brag` and `carousel showcase`, plus screenshots at 1440×900 and 390×844. Everything goes in `<media>/<Name>/Marketing/<date>-showcase/`.
 5. **Posts:** `/founder:market post showcase` (an announcement, a build story, a lessons post) → `showcase/posts.md`.
-6. **Go public:** first the **launch check**, one `builder` with Corey Haines's `seo-audit` (`node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" seo-audit`): `site.ts`'s description from the plan's promise, page titles, the sitemap and robots, and a social preview image (`apps/web/app/opengraph-image.png`, 1200×630, from the brand). A phone app heading to the App Store or Google Play (the architecture's **Phones** row): the same agent also follows `aso` for the store listing. Then a README with a demo GIF, and `gitleaks` clean across the whole history. **Gate:** then run `gh repo edit --visibility public --accept-visibility-change-consequences`.
+6. **Go public:** first **launch prep** (it makes the changes; it isn't a report), one `builder` with Corey Haines's `seo-audit` (`node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" seo-audit`): `site.ts`'s description from the plan's promise, page titles, the sitemap and robots, and a social preview image (`apps/web/app/opengraph-image.png`, 1200×630, from the brand). A phone app heading to the App Store or Google Play (the architecture's **Phones** row): the same agent also follows `aso` for the store listing. Then a README with a demo GIF, and `gitleaks` clean across the whole history. **Gate:** then run `gh repo edit --visibility public --accept-visibility-change-consequences`.
 7. **Track:**
    - `status:showcased`
    - metadata `site:` and `next: say: how are users reacting to <name>?`

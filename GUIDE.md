@@ -132,7 +132,7 @@ Payments go live only on your word, after your business details are in. Later ve
 | A real, paid product: production, payments and the accounts it needs | "make <product> a real product" |
 
 - **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes.
-- **Found in search:** before a product goes public, a launch check sets its search description and titles, the sitemap and a link-preview image. A phone app also gets its App Store and Google Play listing.
+- **Found in search:** before a product goes public, launch prep (or say **launch prep** any time) sets its search description and titles, the sitemap and a link-preview image. A phone app also gets its App Store and Google Play listing.
 - **You post and send everything yourself.** It only writes drafts.
 
 ---

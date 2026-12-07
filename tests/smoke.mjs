@@ -151,6 +151,8 @@ const cases = [
   { name: 'stage-design', phase: 2, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design it\n\nTake the style you recommend. Of the three sites, pick 2, and make it a bit warmer. Don\'t push.' },
   // After stage-design: the landing page, with expressive motion and its review.
   { name: 'stage-landing', phase: 3, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design the landing page\n\nTake the recommended look. Don\'t push or deploy.' },
+  // Launch prep alone (search, link preview), nothing public. On rota-meals' built branch (build-test).
+  { name: 'stage-launch', phase: 2, minutes: 30, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo launch prep\n\nDon\'t change the repo\'s visibility, push, deploy or post.' },
   // For stage-build, first put rota-meals on a branch from its design commit.
   { name: 'stage-build', phase: 2, minutes: 60, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo build it\n\nBuild the approved spec on the design that\'s there. Don\'t push or open a pull request.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.

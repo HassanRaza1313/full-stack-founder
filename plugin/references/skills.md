@@ -11,7 +11,7 @@ Studio skills target, add context, save and track. The work itself is done by th
 | Customers, competitors, pricing, offers | `customer-research`, `competitor-profiling`, `pricing`, `offers` (Corey Haines, marketingskills) | research, finance |
 | Board of directors (Offers, Monopoly and Product lenses) | `founder-board` (Jakeschincariol/founder-skill) | board, prove |
 | Unit economics, break-even, cash needed | `founder-cfo` (founder-skill; needs Python) | finance |
-| Brief, copy, CRO, social, launch, plan, calendar, emails, onboarding, directories; search (SEO) and the app-store listing (ASO, phone apps only) at the launch check | `product-marketing`, `copywriting`, `cro`, `social`, `seo-audit`, `aso`, `launch`, `marketing-plan`, `content-strategy`, `emails`, `onboarding`, `directory-submissions` (Corey Haines) | market, showcase |
+| Brief, copy, CRO, social, launch, plan, calendar, emails, onboarding, directories; search (SEO) and the app-store listing (ASO, phone apps only) at launch prep | `product-marketing`, `copywriting`, `cro`, `social`, `seo-audit`, `aso`, `launch`, `marketing-plan`, `content-strategy`, `emails`, `onboarding`, `directory-submissions` (Corey Haines) | market, showcase |
 | Prospects, outreach, sales assets | `prospecting`, `cold-email`, `sales-enablement` (Corey Haines) | sales |
 | Retention | `churn-prevention` (Corey Haines) | support |
 | Interviewing you about what you want, around your files | `grilling` (Matt Pocock) | capture (for work already done) |
