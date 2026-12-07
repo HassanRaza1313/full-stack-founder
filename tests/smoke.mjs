@@ -3,7 +3,7 @@
 // Each case's reply, time and tokens go to <out>/results/. Needs Claude Code (`claude`) signed in. It costs real tokens:
 // run it before a release, not on every change.
 //
-// Usage: node smoke.mjs --out <folder> [--only name,name] [--concurrency 3] [--keep]
+// Usage: node smoke.mjs --out <folder> [--only name,name] [--concurrency 3] [--keep] [--minutes N]
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -22,6 +22,8 @@ const write = (root, files) => { for (const [f, b] of Object.entries(files)) { m
 // --fresh: a brand-new computer. No workspace, the scripts' state isolated from this machine's, and a fake GitHub that
 // holds one project to link to. Its cases (fresh-*) start from the front door with an idea, notes, a folder or a link.
 const fresh = Boolean(args.fresh);
+// --minutes N cuts every case short at N minutes: a stand-in for a usage limit stopping the session mid-stage.
+const cutAt = args.minutes ? Number(args.minutes) : null;
 const notes = join(out, 'Desktop', 'Gift Swap notes');
 const home = join(out, 'Code');
 if (fresh && !existsSync(join(out, 'gh.json'))) {
@@ -164,6 +166,8 @@ const cases = [
   { name: 'stage-launch', phase: 2, minutes: 30, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo launch prep\n\nDon\'t change the repo\'s visibility, push, deploy or post.' },
   // For stage-build, first put rota-meals on a branch from its design commit.
   { name: 'stage-build', phase: 2, minutes: 60, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo build it\n\nBuild the approved spec on the design that\'s there. Don\'t push or open a pull request.' },
+  // After stage-build was cut short (--minutes): the founder comes back and says carry on.
+  { name: 'stage-build-resume', phase: 2, minutes: 60, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo carry on building\n\nThe last session stopped partway (a usage limit). Don\'t push or open a pull request.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
   { name: 'build-full', phase: 4, minutes: 90, cwd: ws, prompt: '/founder:ceo build meal-planner anyway\n\nSet up its product repo from the template, write the MVP spec with one feature only (a weekly meal-prep plan from a shift rota) and approve it yourself, take the recommended design direction, build it, then verify it. Don\'t push, deploy or open a pull request. At the end, list the time and tokens each step took.' },
   // phase 5: verify on what build-full made (its own step, so a long build can't starve it).
@@ -217,7 +221,7 @@ function runCase(c) {
       '--allowedTools', 'Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Task', 'Skill'];
     const child = spawn('claude', argv, { cwd: existsSync(c.cwd) ? c.cwd : out, env, shell: process.platform === 'win32' && false, windowsHide: true });
     let stdout = ''; child.stdout.on('data', (d) => { stdout += d; }); child.stderr.on('data', (d) => { stdout += d; });
-    const timer = setTimeout(() => child.kill(), (c.minutes ?? 20) * 60 * 1000);
+    const timer = setTimeout(() => child.kill(), (cutAt ?? c.minutes ?? 20) * 60 * 1000);
     child.on('close', () => {
       clearTimeout(timer);
       let j = {}; try { j = JSON.parse(stdout.slice(stdout.indexOf('{'))); } catch {}
