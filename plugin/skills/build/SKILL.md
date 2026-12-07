@@ -14,9 +14,9 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
 1. **Target:** an `approved` spec, by default the newest one. Check `status:` in its header only; the skeleton reads the rest.
    - **Not in a product repo yet** (an idea, or a folder with no knowledge folder): run playbook `idea-to-launch` from step 4 in this chat, working in the product's folder once it exists, and stop at its **Stop:** points.
    - **No approved spec:** write one first (`skills/spec/SKILL.md`), then come back.
-   - **Stopped partway:** `done.mjs build --next` says where to carry on, without redoing finished work.
+   - **Stopped partway:** `done.mjs build --next` says where to carry on; redo nothing finished.
    - **No `DESIGN.md` yet** and the spec has screens: say so in one line and offer "**design it**" first; building without it is the founder's call.
-2. **The verdict, in one line, never a question.** From the idea's `verdict.md` header. Green: say nothing. Yellow, red or none: "The verdict was 🟡 on <date> (<call>); building anyway, as you asked." Not recorded yet: record it as their call (`decisions/<date>-your-call.md`). Then carry on: the verdict is advice, not a gate. Then: "About 30 minutes; on a Pro plan it may hit a usage limit. If it stops, say **resume**."
+2. **The verdict, in one line, never a question.** From the idea's `verdict.md` header. Green: say nothing. Yellow, red or none: "The verdict was 🟡 on <date> (<call>); building anyway, as you asked." Not recorded yet: record it as their call (`decisions/<date>-your-call.md`). Then carry on: the verdict is advice, not a gate. Then: "About 30 minutes; it may hit a usage limit. If it stops, say **resume**."
 3. **Build, in this order** (the briefs carry the test-first method):
    1. **The branch:** a build branch. Note its first commit (`git rev-parse HEAD`): the review diffs from it.
    2. **The skeleton:** `architect` with `skeleton.md`. It makes the context pack too.

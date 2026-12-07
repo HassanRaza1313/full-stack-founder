@@ -227,7 +227,8 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
 
 test('stage cards are short and point at their briefs; the briefs exist and are only for agents', () => {
   for (const [stage, briefs] of Object.entries({ design: ['look', 'contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
-    const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8');
+    // Line endings don't count: Windows checks the files out with two-byte ones.
+    const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
     assert.ok(card.length < 3500, `${stage} card is ${card.length} bytes`);
     assert.match(card, new RegExp(`done\.mjs" ${stage}`), `${stage} card ends with its done check`);
     assert.match(card, /never reads the briefs|never reads? the briefs|only their summaries|never reads/i);
