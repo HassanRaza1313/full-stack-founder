@@ -38,6 +38,7 @@ if (args.publish) {
   if (run('git', ['remote', 'get-url', 'origin'], { cwd: target, capture: true, allowFail: true }).out) fail(`${name} is already on GitHub.`);
   const leaks = run('gitleaks', ['detect', '--source', target, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
   if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then try again.');
+  if (leaks.code !== 0 && leaks.code !== 3) console.warn('Note: the secrets check (gitleaks) did not run, so nothing was checked before the push (the product repo has its own gitleaks check, which runs on GitHub).');
   publishRepo();
   // The research is in the repo now: the workspace copy kept as a backup gives way to a pointer.
   if (ideaFolder && existsSync(ideaFolder)) {
