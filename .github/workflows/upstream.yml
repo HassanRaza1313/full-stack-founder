@@ -5,6 +5,12 @@ on:
   schedule:
     - cron: '0 6 1 * *'
   workflow_dispatch:
+    inputs:
+      only:
+        description: Run one check only
+        type: choice
+        options: [both, upstream-skills, reference-sites]
+        default: both
 
 permissions:
   contents: read
@@ -12,6 +18,7 @@ permissions:
 
 jobs:
   check:
+    if: github.event_name == 'schedule' || inputs.only != 'reference-sites'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +43,7 @@ jobs:
           exit $code
 
   reference-sites:
+    if: github.event_name == 'schedule' || inputs.only != 'upstream-skills'
     # The design step's reference sites (references/looks.json): any that no longer load, or show only a bot check, fail
     # this job and are listed in its summary, to swap for others. No issue is opened.
     runs-on: ubuntu-latest
