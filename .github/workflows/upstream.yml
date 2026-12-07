@@ -1,5 +1,6 @@
-name: Upstream skills
+name: Upstream skills and reference sites
 # Monthly: have any pinned skills moved, been removed, or released a newer version? Opens (or updates) one issue.
+# Also: do the design step's reference sites still load?
 on:
   schedule:
     - cron: '0 6 1 * *'
@@ -32,4 +33,24 @@ jobs:
             else gh label create upstream --color BFD4F2 --description "Pinned skills changed upstream" --force
                  gh issue create --title "Pinned skills changed upstream" --label upstream --body-file report.md; fi
           fi
+          exit $code
+
+  reference-sites:
+    # The design step's reference sites (references/looks.json): any that no longer load, or show only a bot check, fail
+    # this job and are listed in its summary, to swap for others. No issue is opened.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the browser tool
+        run: npm install -g @playwright/cli@0.1.24 && playwright-cli install-browser
+      - name: Shoot every reference site
+        run: |
+          set +e
+          node plugin/scripts/moodboard.mjs check-sites --out shots > report.json
+          code=$?
+          cat report.json
+          { echo '## Reference sites'; node -e "const r=require('./report.json');console.log(r.ok?'All '+r.checked+' load.':r.broken.map(b=>'- '+b.family+': '+b.problem).join('\n'))"; } >> "$GITHUB_STEP_SUMMARY"
           exit $code

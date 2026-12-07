@@ -11,7 +11,7 @@ user-invocable: false
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. Usually offered by `/founder:prove` when the founder says "build it".
 
 0. **How it's built first:** no `04-product/architecture.md` in the idea folder yet → follow `${CLAUDE_PLUGIN_ROOT}/skills/architecture/SKILL.md`, then come back. Its `stack:` line decides what the script makes: the studio's web template, or (`custom`) only the studio's files, ready for the chosen stack.
-1. **Confirm:** the name. If there's no `03-brand/naming.md` yet, write it first as `skills/brand/SKILL.md` does for the name: 5 names, best first, each with `.com`/`.app` availability (`node "${CLAUDE_PLUGIN_ROOT}/scripts/names.mjs" "<name>" … --tlds com,app`, one call for all five), clashes with competitors and app-store listings, and a trademark search link, then a pick. Suggest the pick. Preview what happens: a private repo `<owner>/<name>` is created, the research moves in, and the media folder is renamed.
+1. **Confirm:** the name. If there's no `03-brand/naming.md` yet, write it first as `skills/brand/SKILL.md` does for the name: 5 names, best first, each with `.com`/`.app` availability (`node "${CLAUDE_PLUGIN_ROOT}/scripts/names.mjs" "<name>" … --tlds com,app`, one call for all five), clashes with competitors and app-store listings, and a trademark search link, then a pick. Suggest the pick. Preview what happens: a private repo `<owner>/<name>` is created (recommended: a backup, and every later step can use it), the research moves in, and the media folder is renamed. "Not on GitHub yet" is fine: add `--no-repo`, and say the code stays on this computer only until they say **back it up to GitHub**.
 2. **Script** (several minutes). Run it in the background and wait for it once, with one command that returns when it exits; never check on it repeatedly. It does every setup chore itself (scaffold, install, repo, labels, the move, the first commit): never redo a step of it by hand. If it fails, report the step and stop:
    ```
    node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-product.mjs" --slug <slug> --name "<Product Name>"
@@ -31,5 +31,9 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. Usually off
    7. **`Content log` Sheet** in the media folder, with columns `date, campaign, channel, asset path, post URL, impressions, reactions, comments, clicks, signups, notes`. Use the Sheets connector, otherwise an `.xlsx`. Link it in `STATE.md`.
    8. **Commit and push** `Add brief, roadmap and backlog`. The repo stays private until `/founder:showcase`.
 4. **Next:** the spec (`skills/spec/SKILL.md`), carrying on in this chat, in the product's folder. Stop any time with `/founder:pause`.
+
+**"Back it up to GitHub"** (a product set up with `--no-repo`): `setup-product.mjs --slug <slug> --name "<Product Name>" --publish`. It checks for secrets first, creates the private repo, pushes, and adds the labels. Then do the steps of 3 that need GitHub and were skipped (the backlog issues, the Pocock tracker).
+
+**No repo yet** (`--no-repo`): in step 3 skip what needs GitHub (backlog issues: keep the list in `product/roadmap.md`; the Pocock tracker: local markdown) and commit without pushing.
 
 **Template test:** `--local --out <scratch>` scaffolds only (about 700 MB). Put it on a roomy drive and delete it afterwards.

@@ -159,11 +159,12 @@ const products = await Promise.all(entries.filter((e) => isProduct(e.meta) && !e
   const repoName = m.repo ? m.repo.split('/').pop() : m.local;
   const local = config.productsDir && existsSync(join(config.productsDir, repoName, '.git')) ? join(config.productsDir, repoName) : null;
   // Knowledge in the workspace (public repos, or repos kept clean): read it from the workspace repo instead.
-  const inWorkspace = m.knowledge === 'workspace' || !m.repo;
+  // A product set up with no repo yet keeps its knowledge in its own folder (`knowledge: repo`), read from this computer.
+  const inWorkspace = m.knowledge === 'workspace' || (!m.repo && m.knowledge !== 'repo');
   const [kRepo, kBase] = inWorkspace ? [config.studioRepo, `products/${repoName}/product`] : [m.repo, 'product'];
   const kLocal = inWorkspace ? join(dir, 'products', repoName, 'product') : local && join(local, 'product');
   const [remote, localSync, blockers] = await Promise.all([
-    fromGitHub(kRepo, kBase),
+    kRepo ? fromGitHub(kRepo, kBase) : null,
     local ? sync(local) : null,
     m.repo ? gh(['issue', 'list', '-R', m.repo, '--state', 'open', '--label', 'launch-blocker', '--limit', '20', '--json', 'number,title']) : [],
   ]);
@@ -171,7 +172,7 @@ const products = await Promise.all(entries.filter((e) => isProduct(e.meta) && !e
   const media = m.drive && config.driveRoot ? join(config.driveRoot, m.drive) : null;
   return {
     name: issue.title, slug: m.slug ?? repoName, issue: issue.number, catalogStatus: st, repo: m.repo ?? null, localOnly: !m.repo,
-    source: remote ? 'github' : src ? 'this computer (GitHub unreachable)' : 'unavailable', knowledge: inWorkspace ? 'workspace' : 'repo',
+    source: remote ? 'github' : src ? `this computer (${m.repo || inWorkspace ? 'GitHub unreachable' : 'not on GitHub yet'})` : 'unavailable', knowledge: inWorkspace ? 'workspace' : 'repo',
     ...(src?.stateText ? state(src.stateText) : { stateMissing: true }),
     listen: src?.listen ?? null, finance: src?.finance ?? null, pipeline: src?.pipeline ?? null,
     staleResults: src?.staleResults ?? null,
@@ -215,7 +216,7 @@ console.log(JSON.stringify({
   counts: {
     products: products.length, ideas: ideas.length,
     outOfSync: products.filter((p) => p.sync && !p.sync.inSync).length,
-    offline: products.filter((p) => p.source.startsWith('this computer')).length,
+    offline: products.filter((p) => p.source.includes('unreachable')).length,
     unavailable: products.filter((p) => p.source === 'unavailable').length,
     unfinishedRuns: ideaRuns.length + products.reduce((n, p) => n + p.runs.length, 0),
   },

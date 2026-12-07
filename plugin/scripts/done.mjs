@@ -2,6 +2,7 @@
 // Checks that a stage really finished, from the files it must leave behind (references/stages.md), so a step can't
 // be skipped by accident: the chat runs this before closing a stage and does whatever it lists.
 //   node done.mjs plan|design|build|verify [--dir .]   (plan: --dir is the idea's folder or the product repo)
+//   node done.mjs build --next [--dir .]               (where a build that stopped partway carries on)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -46,6 +47,19 @@ if (stage === 'design') {
   need(Boolean(critique), 'the critique was written (.artifacts/design/critique.md)', 'design brief C (the critique), with fresh screenshots');
   need(/^Applied:/m.test(critique), 'the critique\'s fixes were applied (its last line "Applied: …")', 'design brief B, "apply the fix list"');
   need(walk(artifacts).some((f) => /[\\/]shots[\\/].+\.png$/i.test(f) && recent(f)), 'screenshots from this week (.artifacts/…/shots/)', 'shots.mjs, as brief C says');
+}
+
+// build --next: where a build that stopped partway (a usage limit, a closed laptop) carries on, from what it left behind.
+if (stage === 'build' && args.next) {
+  const b = join(artifacts, 'build');
+  const packets = existsSync(join(b, 'tickets')) ? readdirSync(join(b, 'tickets')).filter((f) => f.endsWith('.md')).sort() : [];
+  const open = packets.filter((t) => !/^status:\s*PASS\b/m.test(read(join(b, 'evidence', t))));
+  const next = !packets.length ? { step: 'skeleton', say: 'nothing built yet: start with the skeleton' }
+    : open.length ? { step: 'ticket', packet: `.artifacts/build/tickets/${open[0]}`, say: `${packets.length - open.length} of ${packets.length} tickets done: carry on with ${open[0]}` }
+    : !existsSync(join(b, 'review.md')) ? { step: 'review', say: 'every ticket done: the review is next' }
+    : { step: 'finish', say: 'reviewed: apply its fixes if any are open, then steps 4 to 6' };
+  console.log(JSON.stringify(next, null, 1));
+  process.exit(0);
 }
 
 if (stage === 'build') {

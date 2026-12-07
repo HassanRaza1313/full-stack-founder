@@ -1,6 +1,7 @@
 // Creates a product repo from the studio template: scaffold, overlay, install, first commit, and (unless --local) the
 // GitHub repo, labels, media folders, the move of the idea's knowledge files, and the idea issue's metadata.
 // Usage: node setup-product.mjs --slug meal-planner --name "Meal Planner" [--stack template|custom] [--local] [--out <folder>] [--skip-install]
+//        --no-repo: no GitHub repo yet (everything else as usual); later, --publish (same --slug and --name) creates it.
 // --stack custom (or an idea whose 04-product/architecture.md says `stack: custom`) skips the web template's code and
 // keeps only the studio's habits (docs, CI checks, product/ knowledge); the architect then scaffolds the chosen stack.
 // --uses db,auth,... (or the architecture's `parts:` line) keeps only those parts of the template (trim-template.mjs); without
@@ -15,7 +16,7 @@ import { PARTS, resolveUses, trim } from './trim-template.mjs';
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = parseArgs();
 const { slug, name } = args;
-if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !name) fail('Usage: setup-product.mjs --slug <kebab-case> --name "<Product Name>" [--local] [--out <folder>] [--skip-install]');
+if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !name) fail('Usage: setup-product.mjs --slug <kebab-case> --name "<Product Name>" [--no-repo | --publish] [--local] [--out <folder>] [--skip-install]');
 
 const local = Boolean(args.local);
 const studio = local ? workspaceDir({ required: false }) : workspaceDir();
@@ -29,9 +30,28 @@ if (!parent) fail('No products folder. Say "set everything up", or pass --out <f
 const target = join(resolve(parent), repoName);
 const template = join(pluginRoot, 'templates', 'product');
 const mediaFolder = config.driveRoot ? join(config.driveRoot, name) : '';
-if (existsSync(target)) fail(`${target} already exists. Pick another name or remove it first.`);
-if (!local && !owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
 const ideaFolder = studio ? join(studio, 'ideas', slug) : '';
+// --publish: a product set up with --no-repo gets its private GitHub repo now ("back it up to GitHub").
+if (args.publish) {
+  if (!owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
+  if (!existsSync(join(target, '.git'))) fail(`${target} isn't a product set up on this computer.`);
+  if (run('git', ['remote', 'get-url', 'origin'], { cwd: target, capture: true, allowFail: true }).out) fail(`${name} is already on GitHub.`);
+  const leaks = run('gitleaks', ['detect', '--source', target, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
+  if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then try again.');
+  publishRepo();
+  // The research is in the repo now: the workspace copy kept as a backup gives way to a pointer.
+  if (ideaFolder && existsSync(ideaFolder)) {
+    for (const e of readdirSync(ideaFolder)) if (e !== 'INDEX.md') rmSync(join(ideaFolder, e), { recursive: true, force: true });
+    writeFileSync(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`, 'utf8');
+  }
+  updateIssue({ repo: `${owner}/${repoName}` }, ['local']);
+  console.log(`\nBacked up ${name} to the private repo https://github.com/${owner}/${repoName}`);
+  process.exit(0);
+}
+if (existsSync(target)) fail(`${target} already exists. Pick another name or remove it first.`);
+// --no-repo: everything on this computer for now; the research is copied (the workspace keeps it, backed up) until --publish.
+const noRepo = Boolean(args['no-repo']);
+if (!local && !owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
 const architectureFile = ideaFolder && join(ideaFolder, '04-product', 'architecture.md');
 const plannedStack = architectureFile && existsSync(architectureFile)
   ? readFileSync(architectureFile, 'utf8').match(/^stack:\s*(template|custom)\b/m)?.[1] : undefined;
@@ -156,9 +176,9 @@ if (!local && ideaFolder && existsSync(ideaFolder)) {
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(src, dest, { recursive: true });
     rmSync(join(dest, '.gitkeep'), { force: true });
-    rmSync(src, { recursive: true, force: true });
+    if (!noRepo) rmSync(src, { recursive: true, force: true });
   }
-  writeUtf8(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`);
+  if (!noRepo) writeUtf8(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`);
 }
 // How it's built becomes the first decision record for a custom stack (the template brings its own).
 const movedArchitecture = join(target, 'product', 'discovery', '04-product', 'architecture.md');
@@ -175,11 +195,7 @@ inTarget('git', ['add', '-A']);
 inTarget('git', ['commit', '-q', '-m', custom ? `Set up ${name} with the studio files (custom stack)` : `Scaffold ${name} from the studio template`]);
 
 if (!local) {
-  step(`Creating the private GitHub repo ${owner}/${repoName}`);
-  inTarget('gh', ['repo', 'create', `${owner}/${repoName}`, '--private', '--source', '.', '--remote', 'origin', '--push']);
-  for (const l of JSON.parse(readFileSync(join(pluginRoot, 'templates', 'labels-product.json'), 'utf8'))) {
-    inTarget('gh', ['label', 'create', l.name, '--repo', `${owner}/${repoName}`, '--color', l.color, '--description', l.description, '--force']);
-  }
+  if (!noRepo) publishRepo();
 
   if (mediaFolder) {
     step(`Setting up the media folder ${mediaFolder}`);
@@ -191,25 +207,38 @@ if (!local) {
     for (const sub of ['Finance', 'Research', 'Brand', 'Marketing', 'Sales', 'Shared']) mkdirSync(join(mediaFolder, sub), { recursive: true });
   }
 
-  step('Updating the idea issue');
-  const issues = JSON.parse(run('gh', ['issue', 'list', '--repo', config.studioRepo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,body,labels'], { capture: true }).out);
-  const issue = issues.find((i) => new RegExp(`^slug:\\s*${slug}\\s*$`, 'm').test(i.body));
-  if (issue) {
-    let body = issue.body;
-    // Only machine-independent values: each computer finds the repo under its own productsDir and the media under its own driveRoot.
-    const values = { repo: `${owner}/${repoName}`, drive: mediaFolder ? name : '', next: 'say: spec it', updated: new Date().toLocaleDateString('en-CA') };
-    for (const [k, v] of Object.entries(values)) {
-      const re = new RegExp(`^${k}:.*$`, 'm');
-      body = re.test(body) ? body.replace(re, `${k}: ${v}`) : body.replace(/^-->/m, `${k}: ${v}\n-->`);
-    }
-    const bodyFile = join(tmpdir(), `studio-issue-${issue.number}.md`);
-    writeUtf8(bodyFile, body);
-    // The stage label stays as it is: spec sets status:specced and build sets status:building, in that order.
-    run('gh', ['issue', 'edit', String(issue.number), '--repo', config.studioRepo, '--body-file', bodyFile]);
-    rmSync(bodyFile, { force: true });
-  } else {
-    console.warn(`No idea issue with slug '${slug}' in ${config.studioRepo}; metadata not updated.`);
+  // A product not on GitHub yet is `local:` (its folder name), as adopt records a folder with no repo.
+  updateIssue({ ...(noRepo ? { local: repoName, knowledge: 'repo' } : { repo: `${owner}/${repoName}` }), drive: mediaFolder ? name : '', next: 'say: spec it' });
+}
+
+console.log(`\nCreated ${target}${noRepo ? ' (on this computer only: say "back it up to GitHub" to keep a private copy)' : ''}${custom ? ' (custom stack: scaffold it from docs/adr/0001-architecture.md next)' : ''}`);
+
+// The private GitHub repo for the product folder, pushed, with the product labels.
+function publishRepo() {
+  step(`Creating the private GitHub repo ${owner}/${repoName}`);
+  // run() with cwd, not inTarget: --publish calls this before inTarget is defined.
+  run('gh', ['repo', 'create', `${owner}/${repoName}`, '--private', '--source', '.', '--remote', 'origin', '--push'], { cwd: target });
+  for (const l of JSON.parse(readFileSync(join(pluginRoot, 'templates', 'labels-product.json'), 'utf8'))) {
+    run('gh', ['label', 'create', l.name, '--repo', `${owner}/${repoName}`, '--color', l.color, '--description', l.description, '--force'], { cwd: target });
   }
 }
 
-console.log(`\nCreated ${target}${custom ? ' (custom stack: scaffold it from docs/adr/0001-architecture.md next)' : ''}`);
+// The idea issue's metadata block: set these values, drop the keys named. Only machine-independent values: each computer
+// finds the repo under its own productsDir and the media under its own driveRoot.
+function updateIssue(values, drop = []) {
+  step('Updating the idea issue');
+  const issues = JSON.parse(run('gh', ['issue', 'list', '--repo', config.studioRepo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,body,labels'], { capture: true }).out);
+  const issue = issues.find((i) => new RegExp(`^slug:\\s*${slug}\\s*$`, 'm').test(i.body));
+  if (!issue) { console.warn(`No idea issue with slug '${slug}' in ${config.studioRepo}; metadata not updated.`); return; }
+  let body = issue.body;
+  for (const k of drop) body = body.replace(new RegExp(`^${k}:.*\\r?\\n`, 'm'), '');
+  for (const [k, v] of Object.entries({ ...values, updated: new Date().toLocaleDateString('en-CA') })) {
+    const re = new RegExp(`^${k}:.*$`, 'm');
+    body = re.test(body) ? body.replace(re, `${k}: ${v}`) : body.replace(/^-->/m, `${k}: ${v}\n-->`);
+  }
+  const bodyFile = join(tmpdir(), `studio-issue-${issue.number}.md`);
+  writeFileSync(bodyFile, body, 'utf8');
+  // The stage label stays as it is: spec sets status:specced and build sets status:building, in that order.
+  run('gh', ['issue', 'edit', String(issue.number), '--repo', config.studioRepo, '--body-file', bodyFile]);
+  rmSync(bodyFile, { force: true });
+}

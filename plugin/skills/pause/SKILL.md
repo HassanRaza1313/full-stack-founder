@@ -15,7 +15,7 @@ Quick, with no questions unless something's wrong.
    - Run `git status`. If it's clean, skip to step 3.
    - **Never commit to `main`.** If on `main`, branch to `wip/<date>-<topic>` first.
    - Leave out anything that looks like a secret or personal data (`.env*`, keys, lead lists), and say so.
-   - Commit `WIP: <what changed>`, then `git push -u origin <branch>`. If there's no remote or the push fails, keep the commit local and say so.
+   - Commit `WIP: <what changed>`, then `git push -u origin <branch>`. If the push fails, keep the commit local and say so. No remote (a product not on GitHub yet): keep it local and add, once, "Only on this computer: say **back it up to GitHub** to keep a private copy."
 3. **Note where things stand.** Update "Where I left off" in the knowledge folder's `STATE.md` (journey.md), so a fresh session on any computer can pick up from it alone. Name branches, tickets and files by their repo path, never by a path on this computer:
    - the date
    - what's done
