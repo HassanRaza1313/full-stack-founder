@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.4 · 2026-12-08
+
+- **Launch prep, any time:** say **launch prep** or "get it ready for search" and one agent sets up how the product shows in search and link previews: its description, page titles, a sitemap, a robots file and a 1200×630 preview image (plus the store listing for a phone app). It used to be a "launch check" at the end of showcase, which could read as a report and waited on the case study and videos. Showcase and the market launch still run it first.
+- **Draft policies stay out of search:** new products' sitemaps leave out the privacy and terms pages until the legal pages are reviewed.
+
 ## 0.10.3 · 2026-12-08
 
 - **Design fixes are checked on screen:** after the design review's fixes, the screens are photographed again at phone size and looked at, and the design step can't close until that newer picture exists. Before, the fixes could go in unchecked.
