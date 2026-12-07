@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.3 · 2026-12-08
+
+- **Design fixes are checked on screen:** after the design review's fixes, the screens are photographed again at phone size and looked at, and the design step can't close until that newer picture exists. Before, the fixes could go in unchecked.
+- **Any long stage can run on its own:** once nothing is left for you to decide (after your pick in design, or a build), the rest runs in one stage agent even when you started that stage directly, so your chat stays light.
+
 ## 0.10.2 · 2026-12-08
 
 - **Picking a look again is instant:** reference-site screenshots are kept on your computer for 30 days, and kept sites are shown first, so a second pick opens no browser. A page that loads blank (a bot check or a pop-up) no longer counts: the next site on the list takes its place.
