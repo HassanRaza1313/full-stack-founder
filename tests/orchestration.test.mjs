@@ -1,7 +1,7 @@
 // The deterministic parts of orchestration: the scripts that replace chat turns, and the hooks that run without one.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
@@ -217,8 +217,20 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
   writeFileSync(join(repo, '.artifacts', 'design', 'references.md'), 'Likes 2 and 5.\n');
   out = check();
   assert.deepEqual(out.missing.map((m) => m.do), ['design brief B, "apply the fix list"']);
-  writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items\n');
+  writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items (the 390 px re-shoot was not run)\n');
+  assert.ok(check().missing.some((m) => /checked on screen/.test(m.what)), 'fixes nobody looked at keep the stage open');
+  writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items; checked: .artifacts/2026-11-30/shots/home-390x844.png (existing)\n');
+  assert.ok(check().missing.some((m) => /checked on screen/.test(m.what)), "the critique's own shot doesn't count");
+  mkdirSync(join(repo, '.artifacts', 'design', 'after'), { recursive: true });
+  const after = join(repo, '.artifacts', 'design', 'after', 'home-390x844.png');
+  writeFileSync(after, 'png');
+  const old = new Date(Date.now() - 60_000);
+  utimesSync(join(repo, '.artifacts', '2026-11-30', 'shots', 'home-390x844.png'), old, old);
+  writeFileSync(join(repo, '.artifacts', 'design', 'critique.md'), '1. Home: tap targets too small\nApplied: 2026-11-30, 1 of 1 items; checked: `.artifacts/design/after/home-390x844.png` (hero)\n');
   assert.equal(check().ok, true);
+  utimesSync(after, new Date(Date.now() - 120_000), new Date(Date.now() - 120_000));
+  assert.equal(check().ok, false, 'a re-shoot older than the critique\'s shot is stale');
+  utimesSync(after, new Date(), new Date());
   writeFileSync(join(repo, 'src-new.tsx'), 'export {}\n');
   assert.ok(check().missing.some((m) => /work is committed \(1 file not saved: src-new\.tsx\)/.test(m.what)), 'unsaved work keeps the stage open');
   const build = json(s.run('done.mjs', ['build', '--dir', repo]));

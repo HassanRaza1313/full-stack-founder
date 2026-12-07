@@ -46,6 +46,15 @@ if (stage === 'design') {
   const critique = read(join(artifacts, 'design', 'critique.md'));
   need(Boolean(critique), 'the critique was written (.artifacts/design/critique.md)', 'design brief C (the critique), with fresh screenshots');
   need(/^Applied:/m.test(critique), 'the critique\'s fixes were applied (its last line "Applied: …")', 'design brief B, "apply the fix list"');
+  // The fixes were looked at after they were made: the newest Applied line names a re-shoot in design/after/, newer than
+  // the critique's own shot of that screen.
+  const applied = (critique.match(/^Applied:.*$/gm) ?? []).pop() ?? '';
+  const named = applied.match(/checked:\s*`?([^\s`),;]+)/)?.[1] ?? '';
+  const shot = /^\.artifacts[\\/]design[\\/]after[\\/].+\.png$/i.test(named) ? resolve(dir, named) : '';
+  // The critique's shots are in .artifacts/<date>/shots/ (evidence folders hold later proof shots: not compared).
+  const before = shot ? walk(artifacts).filter((f) => /\.artifacts[\\/]\d{4}-\d\d-\d\d[\\/]shots[\\/]/.test(f) && f.split(/[\\/]/).pop() === shot.split(/[\\/]/).pop()) : [];
+  const fresh = Boolean(shot) && existsSync(shot) && before.every((f) => statSync(f).mtimeMs < statSync(shot).mtimeMs);
+  need(!applied || /checked:\s*no visual fixes/i.test(applied) || fresh, 'the fixes were checked on screen after they were made ("Applied: …; checked: .artifacts/design/after/<image>", newer than the critique\'s shot)', 'design brief B: the 390 px re-shoot with shots.mjs --start --out .artifacts/design/after, then name it on the Applied line');
   need(walk(artifacts).some((f) => /[\\/]shots[\\/].+\.png$/i.test(f) && recent(f)), 'screenshots from this week (.artifacts/…/shots/)', 'shots.mjs, as brief C says');
 }
 

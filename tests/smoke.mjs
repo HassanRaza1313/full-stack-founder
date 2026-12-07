@@ -148,7 +148,9 @@ const cases = [
   // One stage at a time, on a product build-full already made (--out its sandbox): cheaper than the whole stage when only
   // one part changed. For stage-design, first put rota-meals on a branch from its spec commit.
   { name: 'stage-verify', phase: 2, minutes: 40, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo verify it\n\nRun the whole check. Don\'t file issues, push or deploy: write the findings to the audit files only.' },
-  { name: 'stage-design', phase: 2, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design it\n\nTake the recommended direction. Don\'t push.' },
+  { name: 'stage-design', phase: 2, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design it\n\nTake the style you recommend. Of the three sites, pick 2, and make it a bit warmer. Don\'t push.' },
+  // After stage-design: the landing page, with expressive motion and its review.
+  { name: 'stage-landing', phase: 3, minutes: 45, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo design the landing page\n\nTake the recommended look. Don\'t push or deploy.' },
   // For stage-build, first put rota-meals on a branch from its design commit.
   { name: 'stage-build', phase: 2, minutes: 60, cwd: join(products, 'rota-meals'), prompt: '/founder:ceo build it\n\nBuild the approved spec on the design that\'s there. Don\'t push or open a pull request.' },
   // phase 4: the whole Build stage on a new product, from the template: setup-product → spec → design → build → verify.
