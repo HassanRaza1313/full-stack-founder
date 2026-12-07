@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.2 · 2026-12-08
+
+- **Picking a look again is instant:** reference-site screenshots are kept on your computer for 30 days, and kept sites are shown first, so a second pick opens no browser. A page that loads blank (a bot check or a pop-up) no longer counts: the next site on the list takes its place.
+- **Reference sites stay fresh:** a monthly check loads every site on the list and flags any that broke, to swap for another.
+- **Not on GitHub yet:** at the name step you can keep a new product on your computer only. Its research stays backed up in your workspace, and steps that need GitHub say so. Say **back it up to GitHub** any time: it checks for secrets, then makes the private repo.
+- **Builds that stop carry on:** a build says up front that it takes about 30 minutes and may hit a usage limit. If it stops, say **resume**: it picks up at the first unfinished part and never redoes finished work.
+- **A lighter chat on long runs:** in a playbook, build, verify and the rest of design after your pick each run in one stage agent, so your chat keeps only the results. A stage you start on its own ("build it") still runs in the chat. Older Claude Code versions fall back to the chat automatically.
+
 ## 0.10.1 · 2026-12-07
 
 - **Hunting with no field in mind:** "find me ideas anywhere" (or "surprise me" with nothing in your portfolio yet) scans across fields for growing problems: wish lists, rising searches, new rules and platform changes. It suggests three fields, each with linked signals, and hunts the one you pick.

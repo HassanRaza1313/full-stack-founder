@@ -68,7 +68,7 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
    - Customers, channels to reach them, the first version and the economics.
    - You speak with 3 to 5 real people, each asked for a free commitment (the waitlist at the stated price, a pilot date or a letter of intent); a board of three advisers then votes, choosing between your version and the stronger one when both were tested.
    - It ends in the product plan, which you approve.
-4. **Build:** the architecture, a name (five options, best first) and a private repository, then the spec and threat model, a look picked from a style family and three live sites, a build where every change carries its proof, and a final check in a real browser, including security scans and a load test against your stated scale.
+4. **Build:** the architecture, a name (five options, best first) and a private repository (or keep it on your computer for now), then the spec and threat model, a look picked from a style family and three live sites, a build where every change carries its proof, and a final check in a real browser, including security scans and a load test against your stated scale.
 5. **Put it online:** a guided first deploy for paying customers, ending with a check that the live address answers safely, and a one-page runbook.
 6. **Launch and grow:** a brand kit and launch checklist, already ticked for how the product sells (positioning, colours, type, logo, brand guide, social images and launch pieces, each with three ranked options), then a case study, demo, posts, outreach, leads and weekly listening. You approve and send everything.
 
@@ -170,7 +170,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Testing
 
-- **Every stage, headless,** in a sandbox with a stand-in GitHub: bringing in existing code, Check, a hunt with no field in mind, Prove to an approved plan, a one-page build with proof for every ticket, verify (browser QA, Semgrep, Lighthouse and the security review), the deploy readiness check, the brand kit and a launch post. Every problem found was fixed. The style-and-reference design step, motion and the launch check are covered by automated tests; their first live end-to-end run is next. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
+- **Every stage, headless,** in a sandbox with a stand-in GitHub: bringing in existing code, Check, a hunt with no field in mind, Prove to an approved plan, a one-page build with proof for every ticket, verify (browser QA, Semgrep, Lighthouse and the security review), the deploy readiness check, the brand kit and a launch post. Every problem found was fixed. The reference-site pick and nested stage agents have run live; the design contract, motion and the launch check are covered by automated tests, and their first live end-to-end run is next. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
 - **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`tests/`](tests/)).
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
 - **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.

@@ -82,7 +82,10 @@ if (!isMain) { /* imported for pick() */ } else if (cmd === 'families') {
   const refsFile = resolve(args.refs ?? join(out, 'references.json'));
   // A references.json this script wrote earlier holds our own picks: only the founder's or the researcher's count here.
   const own = existsSync(refsFile) ? JSON.parse(readFileSync(refsFile, 'utf8')).filter((r) => !r.ours) : [];
-  const { show, spare } = pick(own, looks[family].map((r) => ({ ...r, ours: true })));
+  // Sites already kept come first, so a repeat pick shows the same ones and opens no browser.
+  const list = looks[family].map((r) => ({ ...r, ours: true }));
+  if (!args.fresh) list.sort((a, b) => Number(Boolean(cached(b.url))) - Number(Boolean(cached(a.url))));
+  const { show, spare } = pick(own, list);
   const folder = join(out, 'refs'); mkdirSync(folder, { recursive: true });
   const shown = []; const failed = [];
   let batch = show;
@@ -116,7 +119,10 @@ if (!isMain) { /* imported for pick() */ } else if (cmd === 'families') {
   const out = resolve(args.out ?? cacheDir); mkdirSync(out, { recursive: true });
   const broken = []; let checked = 0;
   for (const [family, list] of Object.entries(looks).filter(([k]) => k[0] !== '$')) {
-    const { failed } = shoot(list.map((r) => r.url), out);
+    const first = shoot(list.map((r) => r.url), out);
+    // A slow page fails now and then: only a site that fails twice is reported.
+    const again = list.map((r) => r.url).filter((u) => !first.ok[u]);
+    const { failed } = again.length ? shoot(again, out) : { failed: [] };
     checked += list.length;
     broken.push(...failed.map((f) => ({ family, problem: f })));
   }
