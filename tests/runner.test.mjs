@@ -113,3 +113,17 @@ test('the runner: an untagged story and a failing suite become fixes; a ticket t
   assert.equal(r.step, 'fixes');
   assert.match(r.run[0].task, /user stories 1/);
 });
+
+test('learn.mjs: a kind of mistake seen twice becomes a proposed rule, once accepted it is not proposed again', () => {
+  const p = product();
+  p.put('.artifacts/build-2026-01-01/review.md', 'tests: 3/3\n- [P2] a.tsx: raw colour #ff0000 → use the token (agent: builder)\n');
+  p.put('.artifacts/build/review.md', 'tests: 3/3\n- [P2] b.tsx: hard-coded colour in the button → token (agent: builder)\n- [P3] a nit\n');
+  p.put('.artifacts/build/run.json', JSON.stringify({ tickets: { a: { feedback: 'changed tests the skeleton wrote (only the architect may): x' } } }));
+  p.put('docs/engineering.md', '# Engineering\n');
+  const learn = (...a) => JSON.parse(spawnSync('node', [script('learn.mjs'), '--dir', p.dir, ...a], { encoding: 'utf8' }).stdout);
+  const r = learn();
+  assert.deepEqual(r.proposals.map((x) => [x.kind, x.seen, x.builds]), [['raw-styles', 2, 2]], 'one ticket edit is not yet a pattern');
+  assert.equal(learn('--accept', 'raw-styles').accepted, 'raw-styles');
+  assert.match(readFileSync(join(p.dir, 'docs', 'engineering.md'), 'utf8'), /## Learned rules[\s\S]*\(raw-styles, /);
+  assert.deepEqual(learn().proposals, []);
+});

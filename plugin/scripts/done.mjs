@@ -2,7 +2,7 @@
 // Checks that a stage really finished, from the files it must leave behind (references/stages.md), so a step can't
 // be skipped by accident: the chat runs this before closing a stage and does whatever it lists.
 //   node done.mjs plan|design|build|verify [--dir .]   (plan: --dir is the idea's folder or the product repo)
-//   node done.mjs build --next [--dir .]               (where a build that stopped partway carries on)
+//   (a build that stopped partway: the build runner, build.mjs next, knows where it carries on)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -58,16 +58,9 @@ if (stage === 'design') {
   need(walk(artifacts).some((f) => /[\\/]shots[\\/].+\.png$/i.test(f) && recent(f)), 'screenshots from this week (.artifacts/…/shots/)', 'shots.mjs, as brief C says');
 }
 
-// build --next: where a build that stopped partway (a usage limit, a closed laptop) carries on, from what it left behind.
+// build --next: older cards asked this; the build runner now knows where a stopped build carries on.
 if (stage === 'build' && args.next) {
-  const b = join(artifacts, 'build');
-  const packets = existsSync(join(b, 'tickets')) ? readdirSync(join(b, 'tickets')).filter((f) => f.endsWith('.md')).sort() : [];
-  const open = packets.filter((t) => !/^status:\s*PASS\b/m.test(read(join(b, 'evidence', t))));
-  const next = !packets.length ? { step: 'skeleton', say: 'nothing built yet: start with the skeleton' }
-    : open.length ? { step: 'ticket', packet: `.artifacts/build/tickets/${open[0]}`, say: `${packets.length - open.length} of ${packets.length} tickets done: carry on with ${open[0]}` }
-    : !existsSync(join(b, 'review.md')) ? { step: 'review', say: 'every ticket done: the review is next' }
-    : { step: 'finish', say: 'reviewed: apply its fixes if any are open, then steps 4 to 6' };
-  console.log(JSON.stringify(next, null, 1));
+  console.log(JSON.stringify({ step: 'runner', say: 'carry on with: node build.mjs next --dir . (it knows where the build stopped)' }, null, 1));
   process.exit(0);
 }
 
@@ -80,11 +73,11 @@ if (stage === 'build') {
   const verifySkill = read(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'));
   need(Boolean(verifySkill), "the product's verification skill exists (.claude/skills/verify-app/SKILL.md)", 'verify-skill.mjs --dir .');
   need(!verifySkill || !/^- \(to fill\)/m.test(verifySkill), 'the verification skill lists the key flows (no "(to fill)" left)', 'verify-skill.mjs --dir . --flows .artifacts/build/flows.md (the skeleton writes the flows)');
-  // Proof per ticket: a PASS evidence file for every packet (pstack's rule: nothing is done on an agent's word).
-  const evidence = join(artifacts, 'build', 'evidence');
-  const unproven = tickets.filter((t) => !/^status:\s*PASS\b/m.test(read(join(evidence, t))));
-  need(tickets.length === 0 || unproven.length === 0, `every ticket has its proof (status: PASS in .artifacts/build/evidence/; missing or not passing: ${unproven.slice(0, 5).join(', ')})`, 'build brief: the ticket, for each one listed');
-  need(existsSync(join(artifacts, 'build', 'review.md')), 'the review was written (.artifacts/build/review.md)', 'build brief: the review');
+  // The proof is the runner's, not the agents' (pstack's rule: nothing is done on an agent's word): it re-ran every
+  // ticket's tests, the full suites, the review and its re-reviews, and CI.
+  const ledger = (() => { try { return JSON.parse(read(join(artifacts, 'build', 'run.json'))); } catch { return null; } })();
+  need(ledger?.phase === 'done', `the build runner finished (.artifacts/build/run.json says done${ledger ? `; it says ${ledger.phase}` : ''})`, 'node build.mjs next --dir ., followed to "done"');
+  need(!ledger || Object.values(ledger.suites ?? {}).every((v) => v.ok), 'the full suites passed when the runner last ran them', 'node build.mjs next --dir .');
   need(/^stage: building\b/m.test(read(join(knowledge, 'STATE.md'))), 'STATE.md says "stage: building"', 'state.mjs set stage=building');
 }
 

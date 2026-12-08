@@ -1,15 +1,23 @@
 {
   "$comment": "How to work on this product. 'services' is what needs running while you work: /founder:resume starts only what the next task needs, /founder:pause stops everything; 'use' is a built-in (docker, supabase), anything else gives 'run' (a long-running command) or 'start' and 'stop'. Remove supabase if the product has no database. 'commands' and 'paths' tell verify, design, release, legal, market and support how this product works, so they fit any stack: leave out what the product doesn't have.",
   "services": [
-    { "id": "supabase", "use": "supabase", "why": "Local database, auth and storage" }
+    {
+      "id": "supabase",
+      "use": "supabase",
+      "why": "Local database, auth and storage"
+    }
   ],
   "commands": {
     "install": "pnpm install",
     "dev": "pnpm dev",
     "url": "http://localhost:3000",
     "check": "pnpm check",
+    "checkFiles": "pnpm exec biome check {files}",
     "typecheck": "pnpm typecheck",
     "test": "pnpm test",
+    "testFiles": "pnpm --filter web exec vitest run {names}",
+    "e2e": "pnpm --filter web test:e2e",
+    "e2eFiles": "pnpm --filter web exec playwright test {names}",
     "build": "pnpm build",
     "audit": "pnpm audit --audit-level high",
     "seed": "pnpm db:reset"

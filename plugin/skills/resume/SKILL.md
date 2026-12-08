@@ -19,4 +19,4 @@ argument-hint: "[product] | up <service>"
    - DB work, end-to-end tests or a demo recording need the database.
 
    Use `session.mjs up <ids>`, or say "Nothing needs to run yet."
-6. Offer to start the next step as the recommended option. **A build that stopped partway** (a usage limit): if `.artifacts/build/tickets/` exists, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" build --next --dir <repo>`; any `step` but `finish` means it stopped: say its `say` line and carry on the build from there (`skills/build/SKILL.md`). `/founder:pause` ends the session.
+6. Offer to start the next step as the recommended option. **A build that stopped partway** (a usage limit): if `.artifacts/build/run.json` exists and doesn't say `"phase": "done"`, it stopped: say so in one line and carry on with the build card's step 3 (`skills/build/SKILL.md`); the runner knows where. `/founder:pause` ends the session.

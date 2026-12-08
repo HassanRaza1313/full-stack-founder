@@ -25,23 +25,15 @@ test('moodboard: a kept shot is reused for 30 days; a blank or old one is shot a
   assert.equal(cached(url, dir), null, 'a blank page');
 });
 
-test('done.mjs build --next: a stopped build carries on from the first unfinished part', () => {
+test('a stopped build: older cards are sent to the runner; the done check reads a ledger saved with a byte-order mark', () => {
   const s = sandbox();
-  const repo = gitRepo(join(s.root, 'app'), { 'product/STATE.md': 'stage: specced\n' });
-  const next = () => json(s.run('done.mjs', ['build', '--next', '--dir', repo]));
-  assert.equal(next().step, 'skeleton');
+  const repo = gitRepo(join(s.root, 'app'), { 'product/STATE.md': 'stage: building\n' });
+  assert.equal(json(s.run('done.mjs', ['build', '--next', '--dir', repo])).step, 'runner');
   const b = join(repo, '.artifacts', 'build');
-  mkdirSync(join(b, 'tickets'), { recursive: true }); mkdirSync(join(b, 'evidence'), { recursive: true });
-  for (const t of ['01-core.md', '02-screens.md']) writeFileSync(join(b, 'tickets', t), 'agent: builder\n');
-  writeFileSync(join(b, 'evidence', '01-core.md'), 'status: PASS\n');
-  const t = next();
-  assert.equal(t.step, 'ticket');
-  assert.match(t.packet, /02-screens\.md$/);
-  assert.match(t.say, /1 of 2 tickets done/);
-  writeFileSync(join(b, 'evidence', '02-screens.md'), '﻿status: PASS\n'); // saved with a byte-order mark (Windows PowerShell does)
-  assert.equal(next().step, 'review');
-  writeFileSync(join(b, 'review.md'), '[P3] x\n');
-  assert.equal(next().step, 'finish');
+  mkdirSync(b, { recursive: true });
+  writeFileSync(join(b, 'run.json'), '﻿{"phase":"done","suites":{}}'); // Windows PowerShell saves one
+  const what = json(s.run('done.mjs', ['build', '--dir', repo])).missing?.map((m) => m.what).join('\n') ?? '';
+  assert.doesNotMatch(what, /runner finished/);
 });
 
 test('setup-product --no-repo, then --publish: on this computer first, a private repo when asked', () => {
@@ -79,9 +71,9 @@ test('setup-product --no-repo, then --publish: on this computer first, a private
 });
 
 test('the cards: carry on a stopped build, warn before it, stage agents, no repo yet, the monthly site check', () => {
-  assert.match(read('skills/build/SKILL.md'), /done\.mjs build --next/);
+  assert.match(read('skills/build/SKILL.md'), /build\.mjs" next/);
   assert.match(read('skills/build/SKILL.md'), /usage limit/);
-  assert.match(read('skills/resume/SKILL.md'), /build --next/);
+  assert.match(read('skills/resume/SKILL.md'), /run\.json/);
   const stage = read('agents/stage.md');
   assert.match(stage, /^tools:.*\bAgent\b/m);
   assert.match(stage, /NO-AGENTS/);

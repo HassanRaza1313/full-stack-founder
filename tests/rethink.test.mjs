@@ -50,13 +50,16 @@ test('done.mjs build: plan review, threat model, key flows and proof for every t
   write(repo, { '.artifacts/build/context.md': 'x', '.artifacts/build/tickets/2.md': 'x', '.artifacts/build/tickets/3.md': 'x', '.artifacts/build/review.md': 'x' });
   const run = () => json(s.run('done.mjs', ['build', '--dir', repo]));
   const what = run().missing.map((m) => m.what).join('\n');
-  for (const w of [/plan review/, /threat model/, /verification skill exists/, /every ticket has its proof .*2\.md, 3\.md/]) assert.match(what, w);
+  for (const w of [/plan review/, /threat model/, /verification skill exists/, /build runner finished/]) assert.match(what, w);
   assert.equal(json(s.run('verify-skill.mjs', ['--dir', repo])).written, true);
   assert.match(run().missing.map((m) => m.what).join('\n'), /key flows/);
   const skill = join(repo, '.claude', 'skills', 'verify-app', 'SKILL.md');
   writeFileSync(skill, readFileSync(skill, 'utf8').replace(/^- \(to fill\).*$/m, '- Plan a week: / → Start → seven dinners'));
-  write(repo, { '.artifacts/build/plan-review.md': 'x', 'docs/threat-model.md': 'x', '.artifacts/build/evidence/2.md': 'status: PASS\n', '.artifacts/build/evidence/3.md': 'status: ISSUES\n' });
-  assert.deepEqual(run().missing.map((m) => m.what).filter((w) => !/committed/.test(w)), ['every ticket has its proof (status: PASS in .artifacts/build/evidence/; missing or not passing: 3.md)']);
+  // An agent's PASS file counts for nothing; only the runner's ledger does.
+  write(repo, { '.artifacts/build/plan-review.md': 'x', 'docs/threat-model.md': 'x', '.artifacts/build/evidence/2.md': 'status: PASS\n', '.artifacts/build/run.json': JSON.stringify({ phase: 'tickets' }) });
+  assert.deepEqual(run().missing.map((m) => m.what).filter((w) => !/committed/.test(w)), ['the build runner finished (.artifacts/build/run.json says done; it says tickets)']);
+  write(repo, { '.artifacts/build/run.json': JSON.stringify({ phase: 'done', suites: { test: { ok: true } } }) });
+  assert.deepEqual(run().missing.map((m) => m.what).filter((w) => !/committed/.test(w)), []);
   assert.equal(json(s.run('verify-skill.mjs', ['--dir', repo])).written, false, 'a filled-in skill is never overwritten without --force');
 });
 
@@ -179,7 +182,7 @@ test('the new steps are wired in: plan, look and feel, deploy, proof, threat mod
   assert.match(read('skills/design/SKILL.md'), /`look\.md`/);
   assert.match(read('skills/design/SKILL.md'), /moodboard\.mjs/);
   assert.match(read('skills/spec/SKILL.md'), /threat-model\.md/);
-  assert.match(read('skills/build/briefs/ticket.md'), /status: PASS/);
+  assert.match(read('skills/build/briefs/ticket.md'), /the runner then re-runs/);
   assert.match(read('skills/release/SKILL.md'), /fresh check/i);
   assert.match(read('skills/deploy/SKILL.md'), /deploy\.mjs" check/);
   assert.match(read('skills/deploy/SKILL.md'), /Never type, read back or print a password, key or token/);

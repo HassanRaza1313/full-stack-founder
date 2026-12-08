@@ -245,7 +245,8 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
     assert.match(card, new RegExp(`done\.mjs" ${stage}`), `${stage} card ends with its done check`);
     assert.match(card, /never reads the briefs|never reads? the briefs|only their summaries|never reads/i);
     for (const b of briefs) {
-      assert.ok(card.includes(`\`${b}.md\``), `${stage} card hands out ${b}.md`);
+      // The build's briefs are handed out by its runner (build.mjs), which names each one in its reply.
+      if (stage === 'build') assert.match(card, /build\.mjs" next/); else assert.ok(card.includes(`\`${b}.md\``), `${stage} card hands out ${b}.md`);
       const brief = readFileSync(join(plugin, 'skills', stage, 'briefs', `${b}.md`), 'utf8');
       assert.match(brief, /in one turn/i, `${b}.md says to read in one turn`);
       assert.match(brief, /Stop\.\s*$/m, `${b}.md ends by stopping`);
