@@ -1,0 +1,12 @@
+language js
+
+`$s` where {
+  $s <: string(),
+  $s <: r"[\s\S]*#[0-9a-fA-F]{3,8}\b[\s\S]*",
+  not $filename <: r".*tokens\.tsx?$",
+  not $filename <: r".*icon\.tsx?$",
+  not $filename <: r".*opengraph-image\.tsx?$",
+  not $filename <: r".*\.test\.tsx?$",
+  not $filename <: r".*\.spec\.tsx?$",
+  register_diagnostic(span = $s, message = "A raw colour: use the theme's tokens (DESIGN.md) instead.", severity = "error")
+}

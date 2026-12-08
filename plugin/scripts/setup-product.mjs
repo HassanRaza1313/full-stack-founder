@@ -65,7 +65,7 @@ const plannedParts = architectureFile && existsSync(architectureFile)
 const usesList = String(args.uses ?? plannedParts ?? Object.keys(PARTS).join(',')).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
 try { resolveUses(usesList); } catch (e) { fail(e.message); }
 // The web template's own code and config: left out of a custom stack, which the architect scaffolds from architecture.md.
-const WEB_ONLY = new Set(['apps', 'packages', 'supabase', 'package.json', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json',
+const WEB_ONLY = new Set(['apps', '.biome', 'packages', 'supabase', 'package.json', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json',
   '.env.example', 'docs/adr', '.github/workflows/ci.yml', '.github/workflows/backup.yml', '.github/dependabot.yml']);
 
 const inTarget = (cmd, a) => run(cmd, a, { cwd: target });
@@ -158,6 +158,15 @@ if (!args['skip-install']) {
   const biome = JSON.parse(readFileSync(biomePath, 'utf8'));
   biome.vcs = { enabled: true, clientKind: 'git', useIgnoreFile: true };
   biome.css = { parser: { tailwindDirectives: true } };
+  // Quality in rules, not in reviews: what a review would otherwise keep finding fails the lint on write.
+  biome.plugins = ['./.biome/no-raw-colors.grit'];
+  biome.linter = { enabled: true, rules: {
+    recommended: true,
+    suspicious: { noExplicitAny: 'error', noConsole: { level: 'error', options: { allow: ['error', 'warn', 'info'] } } },
+    style: { noNonNullAssertion: 'error' },
+    correctness: { noUnusedImports: 'error', noUnusedVariables: 'error' },
+    complexity: { noExcessiveCognitiveComplexity: { level: 'error', options: { maxAllowedComplexity: 20 } } },
+  } };
   writeUtf8(biomePath, `${JSON.stringify(biome, null, 2)}\n`);
   if (usesDb) inTarget('pnpm', ['exec', 'supabase', 'init', '--force']);
   inTarget('pnpm', ['exec', 'biome', 'check', '--write', '.']);
