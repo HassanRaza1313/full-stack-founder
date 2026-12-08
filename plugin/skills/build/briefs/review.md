@@ -2,7 +2,7 @@
 
 You review the change as a whole, from the diff, not from anyone's history. About 15 turns. A **re-review** (your task says so) reads only the diff since the commit it names and checks the last review's findings: what's fixed, what isn't, what the fixes broke.
 
-**Read, in one turn:** `git diff --stat <the commit your task names>..HEAD`, then the diff of the files that matter (logic, data, routes, actions, anything touching input or secrets: not lockfiles, snapshots or generated files), the packets in `.artifacts/build/tickets/`, `docs/threat-model.md`, the spec's user stories and `docs/engineering.md`'s security rules. The design was already critiqued: don't re-read `DESIGN.md`.
+**Read, in one turn:** `.artifacts/build/review-input.md` (the runner wrote the suites' results and the diff there, without lockfiles, snapshots or generated files; a re-review reads `git diff <the commit your task names>..HEAD` instead), the packets in `.artifacts/build/tickets/`, `docs/threat-model.md`, the spec's user stories and `docs/engineering.md`'s security rules. The design was already critiqued: don't re-read `DESIGN.md`.
 
 **The suites:** the runner already ran the full suites (your task gives the results; a failure's output is in `.artifacts/build/run.json` under `suites`), and it re-ran each ticket's tests and checked no test the skeleton wrote was changed. Don't run them again. A failing suite is already a P1: add only what it tells you about the cause.
 

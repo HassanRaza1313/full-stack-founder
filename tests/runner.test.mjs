@@ -21,7 +21,7 @@ function product() {
   const { NODE_TEST_CONTEXT: _nested, ...env } = process.env; // else the product's own node --test reports to this runner
   const next = (...a) => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', ...a], { encoding: 'utf8', env }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
   const ledger = () => JSON.parse(readFileSync(join(dir, '.artifacts', 'build', 'run.json'), 'utf8'));
-  return { dir, put, git, commit, next, ledger };
+  return { dir, put, git, commit, next, ledger, env };
 }
 const packet = (id, extra) => `agent: builder\nfiles: src/${id}.mjs\ntests: tests/${id}.test.mjs\ne2e: none\nstories: ${extra}\n\n# Packet ${id}\n`;
 const skeletonFiles = {
@@ -58,6 +58,11 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   };
   inCopy(items[0], { 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
   inCopy(items[1], { 'tests/b.test.mjs': 'import { test } from "node:test";\ntest("[S2] doubles", () => {});\n' }, 'b cheats');
+  // The agent's own check is the runner's: a passes it in its copy, b's edited test fails it.
+  const prove = (it) => spawnSync('node', [script('build.mjs'), 'prove', it.id, '--dir', it.w.folder, '--since', it.from], { encoding: 'utf8', env: p.env });
+  const proved = prove(items[0]);
+  assert.equal(proved.status, 0, proved.stdout + proved.stderr);
+  assert.match(prove(items[1]).stdout, /changed tests the skeleton wrote/);
   r = p.next();
   assert.equal(r.step, 'tickets');
   const L = p.ledger();
@@ -73,6 +78,8 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   r = p.next();
   assert.equal(r.step, 'review', JSON.stringify(r));
   assert.match(r.run[0].task, /test pass/);
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'review-input.md'), 'utf8'), /src\/a\.mjs[\s\S]*a \+ b/, 'the reviewer gets the diff');
+  assert.equal(r.run.length, 1, 'no risky paths: one reviewer');
 
   // The review finds one P2; the fix comes in; the re-review is clean.
   p.put('.artifacts/build/review.md', 'tests: 2/2 unit\n- [P2] src/a.mjs: name the function better (agent: builder)\n- [P3] a nit\n');
@@ -82,6 +89,7 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   p.commit({ 'src/a.mjs': 'export const add = (left, right) => left + right;\n' }, 'fix');
   r = p.next();
   assert.equal(r.step, 're-review');
+  assert.equal(r.run[0].agent, 'builder', 'fixes off the risky paths are re-reviewed on Sonnet');
   p.put('.artifacts/build/review-2.md', 'tests: 2/2 unit\nAll fixed.\n');
   r = p.next();
   assert.equal(r.step, 'done', JSON.stringify(r));
@@ -112,6 +120,26 @@ test('the runner: an untagged story and a failing suite become fixes; a ticket t
   r = p.next();
   assert.equal(r.step, 'fixes');
   assert.match(r.run[0].task, /user stories 1/);
+});
+
+test('build.mjs run: starts each agent headless on its own model, logs what it cost, stops at needs-you', () => {
+  const p = product();
+  const log = `${p.dir}-claude.log`;
+  const fake = `${p.dir}-claude.mjs`;
+  // A stand-in for the claude CLI: it records how it was started and does nothing, so the skeleton fails twice.
+  writeFileSync(fake, [
+    "import { appendFileSync } from 'node:fs';",
+    "if (process.argv.includes('--version')) process.exit(0);",
+    `appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' ') + '\\n');`,
+    "console.log(JSON.stringify({ result: 'PASS', total_cost_usd: 0.5, duration_ms: 60000, num_turns: 3 }));",
+  ].join('\n'));
+  const r = spawnSync('node', [script('build.mjs'), 'run', '--dir', p.dir, '--no-push', '--spec', 'spec.md'], { encoding: 'utf8', env: { ...p.env, FOUNDER_CLAUDE: `node "${fake}"` } });
+  let o; try { o = JSON.parse(r.stdout); } catch { assert.fail(r.stdout + r.stderr); }
+  assert.equal(o.step, 'needs-you', r.stdout);
+  assert.deepEqual(o.spent, { opus: { agents: 2, usd: 1, minutes: 2 } });
+  const runs = readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(runs.length, 2);
+  assert.match(runs[0], /^-p --model opus --effort high --append-system-prompt-file .*architect\.prompt\.md/);
 });
 
 test('learn.mjs: a kind of mistake seen twice becomes a proposed rule, once accepted it is not proposed again', () => {

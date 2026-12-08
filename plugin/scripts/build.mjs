@@ -4,12 +4,16 @@
 // the full suites, CI), records the result in .artifacts/build/run.json (only this script writes it), then says what
 // comes next. Nothing counts as done on an agent's word.
 //   node build.mjs next [--dir .] [--spec <spec.md>] [--no-push]   → { step, run: [{agent, brief, task}], parallel, say }
+//   node build.mjs run  [--dir .] [--spec <spec.md>] [--no-push]   → the same loop headless: starts each agent itself with
+//                                                                    claude -p on its own model, at once when it can, and
+//                                                                    logs each one's cost and time to agents.jsonl
+//   node build.mjs prove <packet> [--dir .] [--since <commit>]      → the runner's check of one ticket, for its agent to run
 //   node build.mjs status [--dir .]                                → the ledger
 // Packets (.artifacts/build/tickets/<n>.md) start with lines the runner reads:
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fail, parseArgs, productDir } from './lib.mjs';
@@ -19,7 +23,12 @@ const [cmd] = args._;
 const dir = resolve(args.dir ?? '.');
 const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const briefs = join(plugin, 'skills', 'build', 'briefs');
-const b = join(dir, '.artifacts', 'build');
+// The build's files (.artifacts/build, git-ignored) live in the main checkout, also when run from a ticket's own copy.
+const mainDir = (() => {
+  const common = spawnSync('git rev-parse --path-format=absolute --git-common-dir', { cwd: dir, shell: true, encoding: 'utf8' }).stdout?.trim();
+  return common && basename(common) === '.git' ? dirname(common) : dir;
+})();
+const b = join(mainDir, '.artifacts', 'build');
 const ledgerFile = join(b, 'run.json');
 const ROUNDS = 2; // builder tries per ticket before the architect takes it; fix rounds after the review; CI fix rounds
 const BASE_PORT = 3100;
@@ -34,6 +43,16 @@ const sh = (line, cwd = dir, env = {}) => {
   const r = spawnSync(line, { cwd, shell: true, encoding: 'utf8', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', ...env }, timeout: 25 * 60_000, maxBuffer: 64 * 1024 * 1024 });
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}\n${r.stderr ?? ''}`, stdout: r.stdout ?? '' };
 };
+/** The same, without blocking: for suites and agents that run at once. */
+const shAsync = (line, cwd = dir, env = {}, input = '') => new Promise((done) => {
+  const ch = spawn(line, { cwd, shell: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', ...env } });
+  let out = ''; let stdout = '';
+  ch.stdout.on('data', (d) => { out += d; stdout += d; });
+  ch.stderr.on('data', (d) => { out += d; });
+  ch.on('error', (e) => { out += String(e); });
+  ch.on('close', (code) => done({ code: code ?? 1, out, stdout }));
+  ch.stdin.end(input);
+});
 const git = (a, cwd = dir) => sh(`git ${a}`, cwd).stdout.trim(); // output only: an error's text is never a value
 const list = (v) => String(v ?? '').split(',').map((s) => s.trim()).filter((s) => s && s !== 'none');
 const quote = (f) => `"${f}"`;
@@ -106,21 +125,44 @@ const touchedTests = (L, cwd) => {
   return guarded.length ? lines(git(`diff --name-only ${L.skeleton} HEAD -- ${guarded.map(quote).join(' ')}`, cwd)) : [];
 };
 
-/** The full suites, once, from the product's own commands. */
-function fullSuites() {
+/** The full suites, once, from the product's own commands: lint, types and unit tests at once, then the browser tests
+ *  and the build one after the other (they share the app's build folder). */
+async function fullSuites() {
   const out = {};
-  for (const k of ['check', 'typecheck', 'test', 'e2e', 'build']) {
-    if (!c[k]) continue;
-    const r = sh(c[k], dir, { PW_PORT: String(BASE_PORT) });
+  const one = async (k) => {
+    const r = await shAsync(c[k], dir, { PW_PORT: String(BASE_PORT) });
     out[k] = { ok: r.code === 0, tests: counts(r.out), tail: r.code === 0 ? '' : tail(r.out, 20) };
-  }
-  return out;
+  };
+  await Promise.all(['check', 'typecheck', 'test'].filter((k) => c[k]).map(one));
+  for (const k of ['e2e', 'build']) if (c[k]) await one(k);
+  return Object.fromEntries(['check', 'typecheck', 'test', 'e2e', 'build'].filter((k) => out[k]).map((k) => [k, out[k]]));
+}
+
+/** Paths where a wrong call is expensive: a diff touching one gets a second, adversarial review, and Opus re-reviews it. */
+const RISKY = /auth|login|session|password|payment|billing|checkout|stripe|webhook|migration|polic|rls|delete|secret|token|crypto|permission|admin/i;
+const risky = (since) => lines(git(`diff --name-only ${since} HEAD`)).filter((f) => RISKY.test(f) && !f.startsWith('.artifacts/'));
+
+/** What the reviewer reads instead of exploring: the suites' results and the diff, without lockfiles, snapshots, images,
+ *  build output or the runner's own files. */
+function reviewInput(L) {
+  const skip = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', '**/*.snap', '**/*.svg', '**/*.png', '.artifacts/**', '**/dist/**']
+    .map((g) => quote(`:(exclude,glob)${g}`)).join(' ');
+  const fence = '```';
+  const suites = Object.entries(L.suites ?? {}).map(([k, v]) => `- ${k}: ${v.ok ? 'pass' : 'FAIL'}${v.tests ? ` ${v.tests}` : ''}${v.tail ? `\n${fence}\n${v.tail}\n${fence}` : ''}`);
+  const body = [
+    '# Review input (written by the runner)', '', '## Suites (already run: don\'t run them again)', ...suites, '',
+    '## What changed', fence, git(`diff --stat ${L.base} HEAD -- . ${skip}`), fence, '',
+    `## The diff since ${L.base.slice(0, 7)}`, `${fence}diff`, git(`diff -U3 ${L.base} HEAD -- . ${skip}`), fence, '',
+  ];
+  writeFileSync(join(b, 'review-input.md'), body.join('\n'));
 }
 /** [P1]/[P2] lines still open in the newest review file (a [deferred: why] mark leaves one for an issue). */
 function openFindings() {
   const files = existsSync(b) ? readdirSync(b).filter((f) => /^review(-\d+)?\.md$/.test(f)) : [];
   const newest = files.sort((x, y) => Number(x.match(/\d+/)?.[0] ?? 1) - Number(y.match(/\d+/)?.[0] ?? 1)).pop();
-  const open = read(join(b, newest ?? '.none')).split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l));
+  // The first round may have two reviewers: the attack review's findings count with the first review's.
+  const text = read(join(b, newest ?? '.none')) + (newest === 'review.md' ? `\n${read(join(b, 'review-attack.md'))}` : '');
+  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l));
   return { file: newest, lines: open, p1: open.filter((l) => /\[P1\]/.test(l)).length };
 }
 
@@ -137,12 +179,12 @@ function worktree(L, p, n) {
 const dropWorktree = (w) => { sh(`git worktree remove --force ${quote(w.folder)}`); sh(`git branch -D ${quote(w.branch)}`); };
 
 // --- Replies ----------------------------------------------------------------------------------------------------------
-const agentFor = (type, brief, task) => ({ agent: type, brief: join(briefs, brief), task });
+const agentFor = (type, brief, task, cwd = dir) => ({ agent: type, brief: join(briefs, brief), task, cwd });
 const reply = (o) => { console.log(JSON.stringify(o, null, 1)); process.exit(0); };
 function needsYou(L, say, recommend) { L.phase = 'needs-you'; L.question = say; save(L); reply({ step: 'needs-you', say, recommend }); }
 
 /** Checks what the chat was last told to run, by running its proof, and records it. */
-function checkPending(L) {
+async function checkPending(L) {
   const p = L.pending; if (!p) return;
   L.pending = null;
   const at = { step: p.step, started: p.at, checked: now() };
@@ -187,16 +229,90 @@ function checkPending(L) {
       at[item.id] = t.status;
     }
   }
-  if (p.step === 'fixes') { L.fixRounds = (L.fixRounds ?? 0) + 1; L.suites = fullSuites(); at.suites = L.suites; }
+  if (p.step === 'fixes') { L.fixRounds = (L.fixRounds ?? 0) + 1; L.suites = await fullSuites(); at.suites = L.suites; }
   if (p.step === 'review') L.reviews = (L.reviews ?? 0) + 1;
   if (p.step === 'ci-fix') L.ciRounds = (L.ciRounds ?? 0) + 1;
   (L.log ??= []).push(at);
   save(L);
 }
 
+// --- prove: the runner's own check of one ticket, so the agent's inner loop and the runner's verdict are the same thing ---
+if (cmd === 'prove') {
+  const p = packets().find((x) => x.id === args._[1] || x.file.endsWith(`/${args._[1]}`));
+  if (!p) fail(`No packet ${args._[1]} in ${join(b, 'tickets')}.`);
+  const ledger = (() => { try { return JSON.parse(read(ledgerFile)); } catch { return {}; } })();
+  const since = args.since ?? ledger.skeleton ?? 'HEAD~1';
+  const problems = proveTicket(p, dir, since, Number(process.env.PW_PORT || BASE_PORT));
+  if (ledger.skeleton && p.agent !== 'architect') {
+    const touched = touchedTests(ledger, dir);
+    if (touched.length) problems.push(`changed tests the skeleton wrote (only the architect may): ${touched.join(', ')}`);
+  }
+  console.log(problems.length ? `NOT YET\n\n${problems.join('\n\n')}` : 'PASS: tests, browser specs, lint and types');
+  process.exit(problems.length ? 1 : 0);
+}
+
+// --- run: the loop without a chat in it. Each `next` reply's agents start here, headless, on their own model ----------
+// Agent definitions (agents/<type>.md) give the model, effort, tools and system prompt; the brief and task are the prompt.
+// The chat makes one call and reads one reply (done or needs-you), instead of carrying every step in its context.
+if (cmd === 'run') {
+  const self = fileURLToPath(import.meta.url);
+  const pass = ['--dir', dir, ...(args.spec ? ['--spec', args.spec] : []), ...(args['no-push'] ? ['--no-push'] : [])];
+  const claude = process.env.FOUNDER_CLAUDE || 'claude';
+  if (sh(`${claude} --version`).code !== 0) fail(`The ${claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
+  const logFile = join(b, 'agents.jsonl');
+  const defs = {};
+  const def = (type) => defs[type] ??= (() => {
+    const text = read(join(plugin, 'agents', `${type}.md`));
+    const [, head = '', body = text] = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/) ?? [];
+    const field = (k) => head.match(new RegExp(`^${k}:\\s*(.+)$`, 'm'))?.[1]?.trim() ?? '';
+    const prompt = join(b, 'agents', `${type}.prompt.md`); mkdirSync(dirname(prompt), { recursive: true }); writeFileSync(prompt, body);
+    return { model: field('model') || 'sonnet', effort: field('effort'), tools: field('tools'), prompt };
+  })();
+  const start = async (item, step) => {
+    const d = def(item.agent);
+    const line = [claude, '-p', '--model', d.model, ...(d.effort ? ['--effort', d.effort] : []), '--append-system-prompt-file', quote(d.prompt),
+      '--allowedTools', quote(d.tools), '--permission-mode', 'acceptEdits', '--output-format', 'json'].join(' ');
+    const prompt = `Your brief is ${item.brief}: read it first and follow it. The plugin's folder (<plugin> in briefs) is ${plugin}.\n\nYour task: ${item.task}`;
+    const t0 = Date.now();
+    const r = await shAsync(line, item.cwd ?? dir, {}, prompt);
+    let j = {}; try { j = JSON.parse(r.stdout.trim().split(/\r?\n/).pop()); } catch { /* not JSON: a crash or a limit */ }
+    const entry = { at: now(), step, agent: item.agent, model: d.model, ok: r.code === 0 && !j.is_error, cost: j.total_cost_usd ?? 0,
+      seconds: Math.round((j.duration_ms ?? Date.now() - t0) / 1000), turns: j.num_turns ?? 0, says: tail(j.result ?? r.out, 8) };
+    mkdirSync(b, { recursive: true }); appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
+    return entry;
+  };
+  let last = [];
+  for (let i = 0; i < 80; i++) {
+    const r = sh(`"${process.execPath}" "${self}" next ${pass.map(quote).join(' ')}`);
+    let o; try { o = JSON.parse(r.stdout); } catch { fail(`build.mjs next failed:\n${tail(r.out, 20)}`); }
+    // A step left uncommitted work: the agents that made it commit it (once), then the loop goes on.
+    if (o.step === 'commit' && last.length && !last.recommitted) {
+      last = last.map((it) => ({ ...it, task: `Commit the changes you left uncommitted in ${it.cwd ?? dir} (or undo them if they're not meant to stay), then stop.` }));
+      last.recommitted = true;
+      await Promise.all(last.map((it) => start(it, 'commit')));
+      continue;
+    }
+    if (!o.run?.length) {
+      // Done, needs-you or commit: hand the chat the reply, with what each model cost.
+      const spent = {};
+      for (const e of lines(read(logFile)).map((l) => JSON.parse(l))) {
+        const s = spent[e.model] ??= { agents: 0, usd: 0, minutes: 0 };
+        s.agents += 1; s.usd = Math.round((s.usd + e.cost) * 100) / 100; s.minutes = Math.round((s.minutes + e.seconds / 60) * 10) / 10;
+      }
+      console.log(JSON.stringify({ ...o, spent }, null, 1));
+      process.exit(0);
+    }
+    last = o.run;
+    const done = await Promise.all(o.run.map((it) => start(it, o.step))); // the runner then checks each one itself
+    const crashed = done.filter((e) => !e.ok && !e.turns);
+    if (crashed.length === done.length) fail(`Every agent in step ${o.step} stopped before doing anything (a usage limit?):\n${crashed[0].says}\nSay "resume" later: the runner knows where it stopped.`);
+  }
+  fail('The run went 80 steps without finishing: look at .artifacts/build/run.json.');
+}
+
 // --- next -------------------------------------------------------------------------------------------------------------
 if (cmd === 'status') { console.log(read(ledgerFile) || '{}'); process.exit(0); }
-if (cmd !== 'next') fail('Usage: build.mjs next [--dir .] [--spec <spec.md>] [--no-push] | status');
+if (cmd !== 'next') fail('Usage: build.mjs next|run [--dir .] [--spec <spec.md>] [--no-push] | prove <packet> | status');
 if (!existsSync(join(dir, '.git'))) fail(`${dir} isn't a git repo.`);
 
 let L = (() => { try { return JSON.parse(read(ledgerFile)); } catch { return null; } })();
@@ -217,7 +333,7 @@ if (args.spec) L.spec = args.spec;
 if (L.phase === 'needs-you') L.phase = 'building'; // the founder answered: carry on
 const dirty = git('status --porcelain --untracked-files=no');
 if (dirty) reply({ step: 'commit', say: `Uncommitted changes in ${dir}: the agent that made them should commit them (or undo them); then run next again.\n${dirty}` });
-checkPending(L);
+await checkPending(L);
 
 // 1. The skeleton.
 if (!L.skeleton) {
@@ -245,19 +361,27 @@ if (open.length) {
     const agent = t.escalate || p.agent === 'architect' ? 'architect' : 'builder';
     const w = t.w ?? (parallel ? worktree(L, p, n) : null);
     const where = w ? `Work only in ${w.folder} (your own copy of the repo, on branch ${w.branch}): read, edit, run and commit there, never in ${dir}. Browser tests there: PW_PORT=${w.port}.` : `Work in ${dir}.`;
-    const task = [`Packet: ${p.file}.`, where, t.feedback ? `Your last try didn't pass the runner's check. Fix this:\n${t.feedback}` : ''].filter(Boolean).join(' ');
-    return { id: p.id, agent, from: git('rev-parse HEAD', w?.folder ?? dir), w, task };
+    const from = git('rev-parse HEAD', w?.folder ?? dir);
+    const prove = `Your check, the same one the runner makes: node "${join(plugin, 'scripts', 'build.mjs')}" prove ${p.id} --dir "${w?.folder ?? dir}" --since ${from}${w ? ` (with PW_PORT=${w.port})` : ''}.`;
+    const task = [`Packet: ${join(dir, p.file)}; the context pack: ${join(b, 'context.md')}.`, where, prove, t.feedback ? `Your last try didn't pass the runner's check. Fix this:\n${t.feedback}` : ''].filter(Boolean).join(' ');
+    return { id: p.id, agent, from, w, task };
   });
   L.pending = { step: 'tickets', at: now(), items: items.map(({ task: _t, ...i }) => i) }; save(L);
-  reply({ step: 'tickets', parallel, run: items.map((i) => agentFor(i.agent, 'ticket.md', i.task)), say: `${all.length - open.length} of ${all.length} tickets done; ${parallel ? `${items.length} at once` : `now ${items[0].id}`}.` });
+  reply({ step: 'tickets', parallel, run: items.map((i) => agentFor(i.agent, 'ticket.md', i.task, i.w?.folder)), say: `${all.length - open.length} of ${all.length} tickets done; ${parallel ? `${items.length} at once` : `now ${items[0].id}`}.` });
 }
 
 // 3. The review (with the full suites run first, so it sees them), the fixes, and a re-review of the fixes.
 if (!L.reviews) {
-  L.suites = fullSuites();
+  L.suites = await fullSuites();
+  reviewInput(L);
+  L.risky = risky(L.base);
   const s = Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}${v.tests ? ` ${v.tests}` : ''}`).join(' · ');
   L.pending = { step: 'review', at: now() }; save(L);
-  reply({ step: 'review', run: [agentFor('architect', 'review.md', `The build's first commit: ${L.base}. The runner ran the full suites: ${s}. Don't run them again; a failure is in .artifacts/build/run.json (suites).`)], say: 'Every ticket passed its checks; the review is next.' });
+  const given = `The build's first commit: ${L.base}. The runner ran the full suites (${s}) and wrote what changed to .artifacts/build/review-input.md: start there, and don't run the suites again.`;
+  const run = [agentFor('architect', 'review.md', given)];
+  // Risky paths get a second, independent reviewer whose only job is to break them.
+  if (L.risky.length) run.push(agentFor('architect', 'review.md', `${given} Attack review: you are the second reviewer, and you look only for ways to break ${L.risky.slice(0, 12).join(', ')} (access by the wrong user, bypassed checks, data lost or leaked, replayed or forged requests, secrets exposed). Prove each finding with a failing test or an exact request. Write .artifacts/build/review-attack.md in the same format.`));
+  reply({ step: 'review', parallel: run.length > 1, run, say: `Every ticket passed its checks; the review is next${run.length > 1 ? ', with a second reviewer for the risky paths' : ''}.` });
 }
 const red = Object.entries(L.suites ?? {}).filter(([, s]) => !s.ok);
 const findings = openFindings();
@@ -268,7 +392,10 @@ if (work.length) {
   if (L.lastStep === 'fixes') {
     // The fixes are in and the suites re-ran: a short second review of the fix diff only.
     L.lastStep = 're-review'; L.pending = { step: 'review', at: now() }; save(L);
-    reply({ step: 're-review', run: [agentFor('architect', 'review.md', `Re-review: only the diff since ${L.fixFrom}. Check each finding in ${findings.file ?? 'review.md'} is fixed, add any the fixes caused, and write .artifacts/build/review-${(L.fixRounds ?? 0) + 1}.md in the same format. Suites after the fixes: ${Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}`).join(' · ')}. Don't run them.`)], say: 'Checking the fixes.' });
+    // Checking named fixes against named findings is routine: Sonnet, unless the fixes touch a risky path.
+    const who = risky(L.fixFrom).length ? 'architect' : 'builder';
+    const files = findings.file === 'review.md' && existsSync(join(b, 'review-attack.md')) ? 'review.md and review-attack.md' : findings.file ?? 'review.md';
+    reply({ step: 're-review', run: [agentFor(who, 'review.md', `Re-review: only the diff since ${L.fixFrom}. Check each finding in ${files} is fixed, add any the fixes caused, and write .artifacts/build/review-${(L.fixRounds ?? 0) + 1}.md in the same format. Suites after the fixes: ${Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}`).join(' · ')}. Don't run them.`)], say: 'Checking the fixes.' });
   }
   if ((L.fixRounds ?? 0) >= ROUNDS) needsYou(L, `After ${ROUNDS} rounds of fixes, ${work.length} problem(s) remain (${findings.p1} P1). The first: ${work[0].split('\n')[0]}`, 'Fix the P1s with the architect, or mark a P2 [deferred: why] in the review to file it as an issue.');
   const byAgent = {};
