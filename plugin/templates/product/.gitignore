@@ -22,3 +22,7 @@ recordings/
 
 # Raw QA and scanner output (screenshots, Lighthouse, test logs, Semgrep and gitleaks JSON). Only the summaries are committed.
 .artifacts/
+
+# Browser test output
+test-results/
+playwright-report/
