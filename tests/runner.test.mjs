@@ -1,0 +1,115 @@
+// The build runner (build.mjs) on a tiny product whose tests are plain Node: the agents are stood in for by commits
+// between `next` calls. It must check every step itself: red tests first, green after, tests left alone, a review,
+// fixes, a re-review, and stories traced to tests.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { script } from './helpers.mjs';
+
+function product() {
+  const dir = mkdtempSync(join(tmpdir(), 'runner-'));
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  put('product/services.json', JSON.stringify({ commands: { testFiles: 'node --test {files}', test: 'node --test', check: 'node -e 0', typecheck: 'node -e 0' } }));
+  put('spec.md', '# Spec\n\n## User stories\n\n1. **Add.** Adds.\n2. **Double.** Doubles.\n\n## Out of scope\n');
+  put('.gitignore', '.artifacts/\n');
+  const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'init');
+  const commit = (files, msg) => { for (const [f, body] of Object.entries(files)) put(f, body); git('add', '-A'); git('commit', '-q', '-m', msg); };
+  const { NODE_TEST_CONTEXT: _nested, ...env } = process.env; // else the product's own node --test reports to this runner
+  const next = (...a) => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', ...a], { encoding: 'utf8', env }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
+  const ledger = () => JSON.parse(readFileSync(join(dir, '.artifacts', 'build', 'run.json'), 'utf8'));
+  return { dir, put, git, commit, next, ledger };
+}
+const packet = (id, extra) => `agent: builder\nfiles: src/${id}.mjs\ntests: tests/${id}.test.mjs\ne2e: none\nstories: ${extra}\n\n# Packet ${id}\n`;
+const skeletonFiles = {
+  '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', '.artifacts/build/flows.md': 'x',
+  '.artifacts/build/tickets/a.md': packet('a', '1'), '.artifacts/build/tickets/b.md': packet('b', '2'),
+  'src/a.mjs': 'export const add = () => { throw new Error("todo"); };\n',
+  'src/b.mjs': 'export const double = () => { throw new Error("todo"); };\n',
+  'tests/a.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { add } from "../src/a.mjs";\ntest("[S1] adds", () => assert.equal(add(2, 3), 5));\n',
+  'tests/b.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { double } from "../src/b.mjs";\ntest("[S2] doubles", () => assert.equal(double(4), 8));\n',
+};
+
+test('the runner: red first, tickets at once in their own copies, review, fixes, re-review, done', () => {
+  const p = product();
+  let r = p.next('--spec', 'spec.md');
+  assert.equal(r.step, 'skeleton');
+  assert.match(p.git('branch', '--show-current'), /^build\//);
+
+  // A skeleton whose test already passes proves nothing: sent back.
+  p.commit({ ...skeletonFiles, 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'skeleton');
+  r = p.next();
+  assert.equal(r.step, 'skeleton');
+  assert.match(r.run[0].task, /already pass before the ticket/);
+  p.commit({ 'src/b.mjs': skeletonFiles['src/b.mjs'] }, 'skeleton: b red');
+  r = p.next();
+  assert.equal(r.step, 'tickets', JSON.stringify(r));
+  assert.equal(r.parallel, true, 'two packets with no shared files run at once');
+  const items = p.ledger().pending.items;
+  assert.equal(items.length, 2);
+
+  // Ticket a passes; ticket b "fixes" its test instead of the code: rejected, and its copy kept for the retry.
+  const inCopy = (it, files, msg) => {
+    for (const [f, body] of Object.entries(files)) writeFileSync(join(it.w.folder, f), body);
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qam', msg], { cwd: it.w.folder });
+  };
+  inCopy(items[0], { 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
+  inCopy(items[1], { 'tests/b.test.mjs': 'import { test } from "node:test";\ntest("[S2] doubles", () => {});\n' }, 'b cheats');
+  r = p.next();
+  assert.equal(r.step, 'tickets');
+  const L = p.ledger();
+  assert.equal(L.tickets.a.status, 'green');
+  assert.equal(L.tickets.b.status, 'open');
+  assert.match(L.tickets.b.feedback, /changed tests the skeleton wrote/);
+  assert.ok(existsSync(join(p.dir, 'src', 'a.mjs')) && /a \+ b/.test(readFileSync(join(p.dir, 'src', 'a.mjs'), 'utf8')), 'a was merged in');
+  assert.match(r.run[0].task, /Fix this/);
+
+  // b, done properly in its copy (the cheat undone).
+  const b = p.ledger().pending.items[0];
+  inCopy(b, { 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'], 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'b');
+  r = p.next();
+  assert.equal(r.step, 'review', JSON.stringify(r));
+  assert.match(r.run[0].task, /test pass/);
+
+  // The review finds one P2; the fix comes in; the re-review is clean.
+  p.put('.artifacts/build/review.md', 'tests: 2/2 unit\n- [P2] src/a.mjs: name the function better (agent: builder)\n- [P3] a nit\n');
+  r = p.next();
+  assert.equal(r.step, 'fixes');
+  assert.match(r.run[0].task, /name the function better/);
+  p.commit({ 'src/a.mjs': 'export const add = (left, right) => left + right;\n' }, 'fix');
+  r = p.next();
+  assert.equal(r.step, 're-review');
+  p.put('.artifacts/build/review-2.md', 'tests: 2/2 unit\nAll fixed.\n');
+  r = p.next();
+  assert.equal(r.step, 'done', JSON.stringify(r));
+  assert.equal(r.tests.test, '2/2');
+  assert.equal(r.ci, 'no GitHub remote');
+});
+
+test('the runner: an untagged story and a failing suite become fixes; a ticket that fails twice goes to the architect', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit({ ...skeletonFiles, '.artifacts/build/tickets/b.md': packet('b', '2').replace('files: src/b.mjs', 'files: src/a.mjs') }, 'skeleton');
+  let r = p.next();
+  assert.equal(r.parallel, false, 'packets sharing a file go one at a time');
+  // Builder fails twice on a: the third try is the architect's.
+  for (let i = 0; i < 2; i++) { p.commit({ [`notes${i}.txt`]: 'x' }, `try ${i}`); r = p.next(); }
+  assert.equal(r.run[0].agent, 'architect');
+  p.commit({ 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
+  r = p.next();
+  p.commit({ 'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'].replace('[S1] ', '') }, 'b, and an untagged test');
+  r = p.next();
+  // b's builder changed a's test: rejected.
+  assert.equal(r.step, 'tickets');
+  p.commit({ 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'] }, 'undo');
+  r = p.next();
+  assert.equal(r.step, 'review');
+  p.put('.artifacts/build/review.md', 'tests: ok\nNo findings.\n');
+  p.commit({ 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'].replace('[S1] ', '') }, 'drop the tag after review');
+  r = p.next();
+  assert.equal(r.step, 'fixes');
+  assert.match(r.run[0].task, /user stories 1/);
+});
