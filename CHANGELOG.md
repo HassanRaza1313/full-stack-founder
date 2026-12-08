@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0 · unreleased
+
+- **The build loop runs in code:** a build is now driven by the build runner (`build.mjs next`). The chat starts the agents it names and asks it again; the runner checks every step by re-running the proof itself, so nothing is done on an agent's word:
+  - each ticket's tests must **fail before** the ticket and **pass after** it;
+  - a ticket that changes a test the skeleton wrote is sent back (only the architect may change one);
+  - lint and types run on what changed, then the full suites;
+  - the review, up to two rounds of fixes, each fix round **re-reviewed**;
+  - then the pull request, and **waiting for CI** (a red CI goes back as a fix).
+  A ticket fails twice → the architect; it fails again → the founder is asked.
+- **Tickets at once:** tickets that change different files run at the same time, each in its own copy of the repo on its own port, then merged; a merge conflict goes back to the agent.
+- **Every user story is tested:** packets name the stories they prove, tests tag them (`[S3]`), and the runner checks every story has a test.
+- **Learning from mistakes:** after each build, `learn.mjs` looks across past builds' runner reports, reviews and verify findings; a kind of mistake seen twice becomes a proposed rule (a lint rule, a check, a test habit), recorded in `docs/engineering.md` when accepted.
+- **Quality in rules:** new products lint strictly. No `any`, no non-null assertions, no raw colours outside the theme (a GritQL rule), a complexity cap, no unused code, no stray `console.log`. Every page gets an accessibility check (axe) on each browser-test run.
+- **Smaller fixes:** test counts are added up across a monorepo's packages; browser test output is ignored by git in new products.
+
 ## 0.10.5 · 2026-12-08
 
 - **Windows products pass their own checks:** new products keep LF line endings (a `.gitattributes`, and the template is written with LF), so `pnpm check` no longer fails with line-ending errors on Windows.

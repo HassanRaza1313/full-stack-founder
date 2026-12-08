@@ -70,9 +70,11 @@ function testedStories() {
 }
 
 // --- Test output ----------------------------------------------------------------------------------------------------
-const counts = (out) => {
-  const v = out.match(/Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| \d+ \w+)* \((\d+)\)/);
-  if (v) return `${v[2]}/${v[3]}`;
+const counts = (raw) => {
+  const out = raw.replace(/\x1b\[[0-9;]*m/g, '');
+  // Vitest, once per package in a monorepo: add them up.
+  const vs = [...out.matchAll(/\bTests\s+(?:\d+ failed \| )?(\d+) passed(?: \| \d+ \w+)* \((\d+)\)/g)];
+  if (vs.length) return `${vs.reduce((n, m) => n + Number(m[1]), 0)}/${vs.reduce((n, m) => n + Number(m[2]), 0)}`;
   const tap = out.match(/^# pass (\d+)[\s\S]*?^# fail (\d+)/m); // node --test
   if (tap) return `${tap[1]}/${Number(tap[1]) + Number(tap[2])}`;
   const p = out.match(/(\d+) passed/); const f = out.match(/(\d+) failed/);
