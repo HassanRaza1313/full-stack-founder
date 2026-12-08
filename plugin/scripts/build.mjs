@@ -192,7 +192,8 @@ async function checkPending(L) {
     const ps = packets(); const problems = [];
     if (git('rev-parse HEAD') === L.base) problems.push('nothing committed on the build branch');
     for (const f of ['context.md', 'plan-review.md', 'flows.md']) if (!existsSync(join(b, f))) problems.push(`.artifacts/build/${f} missing`);
-    if (!ps.length) problems.push('no packets in .artifacts/build/tickets/');
+    // No packets is fine when the core is the whole spec: then every story must already have its passing, tagged test.
+    const tested = testedStories();
     for (const k of ps.filter((k) => !k.headed)) problems.push(`${k.file} lacks its agent: and tests: lines`);
     // Red first: each packet's tests must fail now, inside the tests (a wrong path finds no tests: that's not red).
     for (const k of ps.filter((k) => k.tests.length)) {
@@ -203,10 +204,10 @@ async function checkPending(L) {
       if (noTests(r.out)) problems.push(`${k.file}: the test command found no tests at ${k.tests.join(', ')}`);
       else if (r.code === 0) problems.push(`${k.file}: its tests already pass before the ticket, so they prove nothing new`);
     }
-    const owned = new Set(ps.flatMap((k) => k.stories));
+    const owned = new Set([...ps.flatMap((k) => k.stories), ...tested]);
     const unowned = stories(L.spec).filter((s) => !owned.has(s));
     if (unowned.length && !/stories not built/i.test(read(join(b, 'plan-review.md'))))
-      problems.push(`user stories no packet proves: ${unowned.join(', ')} (add them to a packet's stories: line, or list them under "Stories not built" in plan-review.md with why)`);
+      problems.push(`user stories no packet or test proves: ${unowned.join(', ')} (add them to a packet's stories: line, tag the core's test that proves one [S<n>], or list them under "Stories not built" in plan-review.md with why)`);
     at.ok = !problems.length; at.problems = problems;
     if (at.ok) { L.skeleton = git('rev-parse HEAD'); L.tickets = Object.fromEntries(ps.map((k) => [k.id, { status: 'open', tries: 0 }])); }
     else L.skeletonTries = (L.skeletonTries ?? 0) + 1;

@@ -122,6 +122,17 @@ test('the runner: an untagged story and a failing suite become fixes; a ticket t
   assert.match(r.run[0].task, /user stories 1/);
 });
 
+test('the runner: a core that builds the whole spec needs no packets, when every story has its test', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  const core = { '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', '.artifacts/build/flows.md': 'x',
+    'src/a.mjs': 'export const add = (a, b) => a + b;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'] };
+  p.commit(core, 'core, story 1 only');
+  assert.match(p.next().run[0].task, /no packet or test proves: 2/);
+  p.commit({ 'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] }, 'core, story 2');
+  assert.equal(p.next().step, 'review');
+});
+
 test('build.mjs run: starts each agent headless on its own model, logs what it cost, stops at needs-you', () => {
   const p = product();
   const log = `${p.dir}-claude.log`;
