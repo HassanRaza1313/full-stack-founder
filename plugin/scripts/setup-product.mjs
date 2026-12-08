@@ -100,7 +100,8 @@ function overlay(dir) {
     if (custom && WEB_ONLY.has(rel)) continue;
     const dest = join(target, rel);
     if (e.isDirectory()) { mkdirSync(dest, { recursive: true }); overlay(src); continue; }
-    let text = readFileSync(src, 'utf8');
+    // LF on disk too: a Windows checkout of the plugin has CRLF, which Biome rejects (.gitattributes keeps it LF after).
+    let text = readFileSync(src, 'utf8').replace(/\r\n/g, '\n');
     for (const [k, v] of Object.entries(replacements)) text = text.split(k).join(v);
     writeUtf8(dest, text);
   }

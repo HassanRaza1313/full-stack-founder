@@ -38,7 +38,7 @@ test('done.mjs build --next: a stopped build carries on from the first unfinishe
   assert.equal(t.step, 'ticket');
   assert.match(t.packet, /02-screens\.md$/);
   assert.match(t.say, /1 of 2 tickets done/);
-  writeFileSync(join(b, 'evidence', '02-screens.md'), 'status: PASS\n');
+  writeFileSync(join(b, 'evidence', '02-screens.md'), '﻿status: PASS\n'); // saved with a byte-order mark (Windows PowerShell does)
   assert.equal(next().step, 'review');
   writeFileSync(join(b, 'review.md'), '[P3] x\n');
   assert.equal(next().step, 'finish');

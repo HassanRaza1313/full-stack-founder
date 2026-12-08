@@ -13,7 +13,7 @@ const [stage] = args._;
 const dir = resolve(args.dir ?? '.');
 if (!['plan', 'design', 'build', 'verify'].includes(stage)) fail('Usage: done.mjs plan|design|build|verify [--dir .]');
 const knowledge = stage === 'plan' ? dir : productDir(dir);
-const read = (p) => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
+const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); } catch { return ''; } };
 const missing = [];
 const need = (ok, what, todo) => { if (!ok) missing.push({ what, do: todo }); };
 
