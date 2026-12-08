@@ -168,11 +168,12 @@ function openFindings() {
 
 // --- Copies of the repo for tickets that run at once ------------------------------------------------------------------
 const wtRoot = join(dirname(dir), `.${basename(dir)}-tickets`);
-function worktree(L, p, n) {
+/** A ticket's own copy: git adds it at once, then its installs run side by side with the other copies'. */
+async function worktree(L, p, n) {
   const w = { folder: join(wtRoot, p.id), branch: `${L.branch}--${p.id}`, port: BASE_PORT + 10 * (n + 1) };
   if (!existsSync(w.folder)) {
     sh(`git worktree add -q -B ${quote(w.branch)} ${quote(w.folder)} HEAD`);
-    if (c.install) sh(`${c.install} --prefer-offline`, w.folder);
+    if (c.install) await shAsync(`${c.install} --prefer-offline`, w.folder);
   }
   return w;
 }
@@ -225,7 +226,13 @@ async function checkPending(L) {
         else { sh('git merge --abort'); problems.push(`your branch ${item.w.branch} conflicts with the build branch: in your folder, merge ${L.branch} into it, resolve, re-run your tests, commit.\n${tail(m.out, 8)}`); }
       }
       t.tries += 1; t.last = { agent: item.agent, ok: !problems.length, at: now() };
-      if (problems.length) Object.assign(t, { status: 'open', feedback: problems.join('\n\n').slice(0, 3000), escalate: t.tries >= ROUNDS, w: item.w });
+      // A builder that found the ticket itself wrong hands it straight to the architect: another builder try can't fix it.
+      const handBack = join(b, `needs-architect-${item.id}.md`);
+      const said = read(handBack).trim();
+      if (said) renameSync(handBack, `${handBack}.${t.tries}`);
+      const why = problems.length ? said : ''; // work that passed is green, whatever the note says
+      if (why) problems.push(`The builder stopped: "needs architect". ${why}`);
+      if (problems.length) Object.assign(t, { status: 'open', feedback: problems.join('\n\n').slice(0, 3000), escalate: t.tries >= ROUNDS || Boolean(why), w: item.w });
       else Object.assign(t, { status: 'green', feedback: '', w: null, commit: git('rev-parse HEAD') });
       at[item.id] = t.status;
     }
@@ -357,14 +364,16 @@ if (open.length) {
     batch.push(p);
   }
   const parallel = batch.length > 1;
+  const copies = await Promise.all(batch.map((p, n) => L.tickets[p.id].w ?? (parallel ? worktree(L, p, n) : null)));
   const items = batch.map((p, n) => {
     const t = L.tickets[p.id];
     const agent = t.escalate || p.agent === 'architect' ? 'architect' : 'builder';
-    const w = t.w ?? (parallel ? worktree(L, p, n) : null);
+    const w = copies[n];
+    const handBack = agent === 'builder' ? ` If a test or interface is wrong and you stop with "needs architect", first write the reason to ${join(b, `needs-architect-${p.id}.md`)}: the architect takes the ticket next.` : '';
     const where = w ? `Work only in ${w.folder} (your own copy of the repo, on branch ${w.branch}): read, edit, run and commit there, never in ${dir}. Browser tests there: PW_PORT=${w.port}.` : `Work in ${dir}.`;
     const from = git('rev-parse HEAD', w?.folder ?? dir);
     const prove = `Your check, the same one the runner makes: node "${join(plugin, 'scripts', 'build.mjs')}" prove ${p.id} --dir "${w?.folder ?? dir}" --since ${from}${w ? ` (with PW_PORT=${w.port})` : ''}.`;
-    const task = [`Packet: ${join(dir, p.file)}; the context pack: ${join(b, 'context.md')}.`, where, prove, t.feedback ? `Your last try didn't pass the runner's check. Fix this:\n${t.feedback}` : ''].filter(Boolean).join(' ');
+    const task = [`Packet: ${join(dir, p.file)}; the context pack: ${join(b, 'context.md')}.`, where, prove + handBack, t.feedback ? `Your last try didn't pass the runner's check. Fix this:\n${t.feedback}` : ''].filter(Boolean).join(' ');
     return { id: p.id, agent, from, w, task };
   });
   L.pending = { step: 'tickets', at: now(), items: items.map(({ task: _t, ...i }) => i) }; save(L);

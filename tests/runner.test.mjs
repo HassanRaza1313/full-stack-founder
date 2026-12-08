@@ -106,6 +106,16 @@ test('the runner: an untagged story and a failing suite become fixes; a ticket t
   // Builder fails twice on a: the third try is the architect's.
   for (let i = 0; i < 2; i++) { p.commit({ [`notes${i}.txt`]: 'x' }, `try ${i}`); r = p.next(); }
   assert.equal(r.run[0].agent, 'architect');
+  assert.match(r.run[0].task, /^Packet: /);
+  // A builder that says the ticket itself is wrong goes to the architect at once, not after a second try.
+  const q = product();
+  q.next('--spec', 'spec.md');
+  q.commit({ ...skeletonFiles, '.artifacts/build/tickets/b.md': packet('b', '2').replace('files: src/b.mjs', 'files: src/a.mjs') }, 'skeleton');
+  assert.match(q.next().run[0].task, /needs-architect-a\.md/);
+  q.put('.artifacts/build/needs-architect-a.md', 'the test checks internals');
+  const handed = q.next().run[0];
+  assert.equal(handed.agent, 'architect');
+  assert.match(handed.task, /the test checks internals/);
   p.commit({ 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
   r = p.next();
   p.commit({ 'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'].replace('[S1] ', '') }, 'b, and an untagged test');
