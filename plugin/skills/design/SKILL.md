@@ -20,7 +20,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. This chat o
 6. **Save:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set "design=<family>, from <reference>, <n> screens, critique applied" "next=say: build it" --commit "Design <feature>" --add <DESIGN.md and every file the agents changed>` (from `git status`).
 7. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" design --dir .`. Do what it lists; rerun until it passes.
 
-**Other uses:** another Impeccable command (`critique`, `polish`, `document`…): one `architect` with it, `DESIGN.md` and the screens it concerns. **Landing, marketing and portfolio pages:** the product's family and `DESIGN.md` (steps 0–1 first if neither exists), then one `architect` with `contract.md`, task "persuade", which builds the page too, then `architect` with `critique.md`, task "motion", then `builder` with `screens.md`, task "apply the fix list". Say the motion it got in one line, with **calmer** or **make it 3D** to change it.
+**Other uses:** another Impeccable command: `critique` with an `architect`, the others (`polish`, `document`…) with a `builder`, each with the command, `DESIGN.md` and the screens it concerns. **Landing, marketing and portfolio pages:** the product's family and `DESIGN.md` (steps 0–1 first if neither exists), then `architect` + `contract.md` "persuade" (the plan), `builder` + `screens.md` "build the page", `architect` + `critique.md`, task "motion", `builder` + `screens.md` "apply the fix list". Say its motion in one line; **calmer** or **make it 3D** changes it.
 
 Between steps, this chat doesn't check the agents' work itself: `done.mjs` does.
 

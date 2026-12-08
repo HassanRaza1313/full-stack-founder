@@ -25,7 +25,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 | Demo up, or paused | Health | fetch `demo_url` |
 | **Live products:** activation, retention, errors, support, reviews, MRR and churn | Customer | PostHog, Sentry, Gmail `support/<name>`, Expo, Stripe |
 
-**Analyse** (`architect`):
+**Analyse** (`builder`: totals, thresholds and sorting, not decisions; it proposes, the user picks):
 - Week totals and the trend, with customer and portfolio signals kept apart.
 - Distance to the graduation thresholds in `product-metrics.md`.
 - For each `shipped` idea: did its metric move? Answer yes, no or too early, with the number.
