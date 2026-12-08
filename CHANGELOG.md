@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.5 · 2026-12-08
+
+- **Windows products pass their own checks:** new products keep LF line endings (a `.gitattributes`, and the template is written with LF), so `pnpm check` no longer fails with line-ending errors on Windows.
+- **A stopped build carries on cleanly:** the build's done check now reads proof files saved with a byte-order mark (as Windows PowerShell writes them), which made a finished build look unfinished.
+- **Safer by default:** new products send HSTS and a starter content security policy, which the deploy check looks for.
+- **Backing up to GitHub:** if the secrets check (gitleaks) can't run, `--publish` now says so instead of pushing quietly.
+- **Store listing:** a phone app's App Store and Google Play copy from launch prep goes in `product/showcase/store-listing.md`.
+
 ## 0.10.4 · 2026-12-08
 
 - **Launch prep, any time:** say **launch prep** or "get it ready for search" and one agent sets up how the product shows in search and link previews: its description, page titles, a sitemap, a robots file and a 1200×630 preview image (plus the store listing for a phone app). It used to be a "launch check" at the end of showcase, which could read as a report and waited on the case study and videos. Showcase and the market launch still run it first.
