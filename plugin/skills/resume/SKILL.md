@@ -13,7 +13,7 @@ argument-hint: "[product] | up <service>"
 1. If Claude isn't running in the repo, say once: "Best started from `<path>`; continuing with full paths."
 2. `git fetch` in the repo, and in the workspace too when the knowledge folder lives there. If either is behind and clean, `git pull --ff-only`. If one has diverged, say so, and don't merge.
 3. **Recap** "Where I left off" and `git log -3 --oneline` as `Resuming <Product> · <date> · done … · in progress … · next …`.
-4. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.mjs" --stage build --product <repo> --quiet`. Show anything missing, and offer `/founder:setup build`.
+4. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.mjs" --stage build --product <repo> --quiet`. Show anything missing, and offer `/founder:setup build`. Then `node "${CLAUDE_PLUGIN_ROOT}/scripts/catch-up.mjs" --dir <repo>` (template fixes from newer versions, committed on their own): anything in `fixed`, one line.
 5. **Start only what the next step needs** from `services.json`:
    - Front-end work, copy, research or a spec needs nothing.
    - DB work, end-to-end tests or a demo recording need the database.

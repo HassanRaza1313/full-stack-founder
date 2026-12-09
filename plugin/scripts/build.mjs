@@ -311,7 +311,7 @@ if (cmd === 'run') {
     if (!o.run?.length) {
       // Done, needs-you or commit: hand the chat the reply, with what each model cost.
       const spent = {};
-      for (const e of lines(read(logFile)).map((l) => JSON.parse(l))) {
+      for (const e of lines(read(logFile)).map((l) => JSON.parse(l)).filter((e) => e.model)) {
         const s = spent[e.model] ??= { agents: 0, usd: 0, minutes: 0 };
         s.agents += 1; s.usd = Math.round((s.usd + e.cost) * 100) / 100; s.minutes = Math.round((s.minutes + e.seconds / 60) * 10) / 10;
       }
@@ -319,9 +319,24 @@ if (cmd === 'run') {
       process.exit(0);
     }
     last = o.run;
-    const done = await Promise.all(o.run.map((it) => start(it, o.step))); // the runner then checks each one itself
-    const crashed = done.filter((e) => !e.ok && !e.turns);
-    if (crashed.length === done.length) fail(`Every agent in step ${o.step} stopped before doing anything (a usage limit?):\n${crashed[0].says}\nSay "resume" later: the runner knows where it stopped.`);
+    // An agent stopped by a usage limit did nothing: it runs again once the limit resets (checked every 15 minutes, for up
+    // to --wait-hours, default 6), so the step isn't counted as a failed try. The runner then checks each one itself.
+    const LIMIT = /usage limit|rate limit|limit reached|resets? (at|in)|\b429\b|overloaded|quota/i;
+    let items = o.run;
+    const waitUntil = Date.now() + Number(args['wait-hours'] ?? 6) * 3600_000;
+    for (;;) {
+      const done = await Promise.all(items.map((it) => start(it, o.step)));
+      const limited = items.filter((_, n) => !done[n].ok && LIMIT.test(done[n].says));
+      const crashed = done.filter((e) => !e.ok && !e.turns);
+      if (!limited.length) {
+        if (crashed.length === done.length) fail(`Every agent in step ${o.step} stopped before doing anything:\n${crashed[0].says}\nSay "resume" later: the runner knows where it stopped.`);
+        break;
+      }
+      if (Date.now() > waitUntil) fail(`Still at a usage limit after ${args['wait-hours'] ?? 6} hours:\n${tail(limited.length ? done.find((e) => LIMIT.test(e.says)).says : '', 3)}\nSay "resume" later: the runner knows where it stopped.`);
+      appendFileSync(logFile, `${JSON.stringify({ at: now(), step: o.step, waiting: 'usage limit', agents: limited.length })}\n`);
+      sleep(Number(process.env.FOUNDER_LIMIT_WAIT_MS ?? 15 * 60_000));
+      items = limited;
+    }
   }
   fail('The run went 80 steps without finishing: look at .artifacts/build/run.json.');
 }

@@ -179,6 +179,26 @@ test('build.mjs run: starts each agent headless on its own model, logs what it c
   assert.match(runs[0], /^-p --model opus --effort high --append-system-prompt-file .*architect\.prompt\.md/);
 });
 
+test('build.mjs run: an agent stopped by a usage limit runs again after the wait, not counted as a failed try', () => {
+  const p = product();
+  const log = `${p.dir}-claude.log`;
+  const fake = `${p.dir}-claude.mjs`;
+  writeFileSync(fake, [
+    "import { appendFileSync, existsSync } from 'node:fs';",
+    "if (process.argv.includes('--version')) process.exit(0);",
+    `const first = !existsSync(${JSON.stringify(log)});`,
+    `appendFileSync(${JSON.stringify(log)}, 'x\\n');`,
+    "if (first) { console.log(JSON.stringify({ is_error: true, result: 'Claude usage limit reached. Your limit resets at 3pm.', num_turns: 0 })); process.exit(1); }",
+    "console.log(JSON.stringify({ result: 'PASS', total_cost_usd: 0.5, duration_ms: 60000, num_turns: 3 }));",
+  ].join('\n'));
+  const r = spawnSync('node', [script('build.mjs'), 'run', '--dir', p.dir, '--no-push', '--spec', 'spec.md'], { encoding: 'utf8', env: { ...p.env, FOUNDER_CLAUDE: `node "${fake}"`, FOUNDER_LIMIT_WAIT_MS: '10' } });
+  const o = JSON.parse(r.stdout);
+  assert.equal(o.step, 'needs-you', r.stdout + r.stderr);
+  assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 3, 'the limited call, its retry, and the second skeleton try');
+  assert.equal(p.ledger().log.filter((e) => e.step === 'skeleton').length, 2, 'the limited call was not a try');
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'agents.jsonl'), 'utf8'), /"waiting":"usage limit"/);
+});
+
 test('learn.mjs: a kind of mistake seen twice becomes a proposed rule, once accepted it is not proposed again', () => {
   const p = product();
   p.put('.artifacts/build-2026-01-01/review.md', 'tests: 3/3\n- [P2] a.tsx: raw colour #ff0000 → use the token (agent: builder)\n');
