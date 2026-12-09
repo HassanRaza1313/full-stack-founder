@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.1 · unreleased
+## 0.11.1 · 2026-12-10
 
 - **Do the tests catch wrong code? (mutation sample):** before the review, the runner makes up to 12 small deliberate bugs in the code the build changed (a flipped comparison, "and" for "or", minus for plus, false for true). It runs, against each one, the unit tests that import that file. The bugs no test noticed go to the reviewer, who turns the ones that matter into weak-test fixes. In the live test it caught 9 of 12, and the 3 weak tests it found were fixed before the pull request.
 - **Builds run from your chat:** the build no longer needs a stage agent. Its card is one call to the runner, which starts the agents itself.
