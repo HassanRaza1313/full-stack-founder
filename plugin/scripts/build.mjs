@@ -13,7 +13,7 @@
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fail, parseArgs, productDir } from './lib.mjs';
@@ -187,7 +187,8 @@ async function worktree(L, p, n, kept) {
   }
   return w;
 }
-const slash = (f) => resolve(f).replace(/\\/g, '/').toLowerCase();
+// Real paths: git names a copy through /private/var on macOS, and Windows may hand out short (8.3) names.
+const slash = (f) => { let p = resolve(f); try { p = realpathSync.native(p); } catch { /* not there */ } return p.replace(/\\/g, '/').toLowerCase(); };
 const isWorktree = (folder) => existsSync(join(folder, '.git'))
   && lines(git('worktree list --porcelain')).some((l) => l.startsWith('worktree ') && slash(l.slice(9)) === slash(folder));
 const rmTree = (folder) => { try { rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }); } catch { /* reported when it's next needed */ } };
