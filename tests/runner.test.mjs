@@ -80,6 +80,8 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   assert.match(r.run[0].task, /test pass/);
   assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'review-input.md'), 'utf8'), /src\/a\.mjs[\s\S]*a \+ b/, 'the reviewer gets the diff');
   assert.equal(r.run.length, 1, 'no risky paths: one reviewer');
+  assert.deepEqual([p.ledger().mutation.mutants, p.ledger().mutation.killed], [1, 1], 'a + b → a - b is caught by the add test');
+  assert.match(readFileSync(join(p.dir, 'src', 'a.mjs'), 'utf8'), /a \+ b/, 'the mutant was put back');
 
   // The review finds one P2; the fix comes in; the re-review is clean.
   p.put('.artifacts/build/review.md', 'tests: 2/2 unit\n- [P2] src/a.mjs: name the function better (agent: builder)\n- [P3] a nit\n');
@@ -141,6 +143,20 @@ test('the runner: a core that builds the whole spec needs no packets, when every
   assert.match(p.next().run[0].task, /no packet or test proves: 2/);
   p.commit({ 'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] }, 'core, story 2');
   assert.equal(p.next().step, 'review');
+});
+
+test('mutate.mjs: a weak test lets a deliberate bug survive; strings and comments are left alone', () => {
+  const p = product();
+  const base = p.git('rev-parse', 'HEAD').trim();
+  p.commit({
+    'src/a.mjs': '// a + b is the sum\nexport const add = (a, b) => a + b;\nexport const label = "a + b";\n',
+    'tests/a.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { add } from "../src/a.mjs";\ntest("adds", () => assert.ok(add(2, 3)));\n',
+  }, 'weak test');
+  const r = spawnSync('node', [script('mutate.mjs'), '--dir', p.dir, '--since', base], { encoding: 'utf8', env: p.env });
+  const o = JSON.parse(r.stdout);
+  assert.equal(o.mutants, 1, r.stdout);
+  assert.deepEqual(o.survivors.map((s) => [s.line, s.from, s.to]), [[2, '+', '-']]);
+  assert.equal(p.git('status', '--porcelain'), '', 'the file is put back');
 });
 
 test('build.mjs run: starts each agent headless on its own model, logs what it cost, stops at needs-you', () => {

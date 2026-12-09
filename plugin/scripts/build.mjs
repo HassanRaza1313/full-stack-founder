@@ -149,8 +149,14 @@ function reviewInput(L) {
     .map((g) => quote(`:(exclude,glob)${g}`)).join(' ');
   const fence = '```';
   const suites = Object.entries(L.suites ?? {}).map(([k, v]) => `- ${k}: ${v.ok ? 'pass' : 'FAIL'}${v.tests ? ` ${v.tests}` : ''}${v.tail ? `\n${fence}\n${v.tail}\n${fence}` : ''}`);
+  const m = L.mutation ?? {};
+  const mutation = m.mutants
+    ? [`${m.killed} of ${m.mutants} small deliberate bugs in the changed code made a test fail. Each one no test noticed (below) is a weak test if it breaks a rule the spec or packets decide: a [P2] "weak-tests" finding naming the test to add. One that changes nothing that matters (an equivalent change) is not a finding.`,
+      ...m.survivors.map((s) => `- ${s.file}:${s.line} \`${s.from}\` → \`${s.to}\`: \`${s.code}\``)]
+    : [`Not run: ${m.skipped || 'no unit test command'}.`];
   const body = [
     '# Review input (written by the runner)', '', '## Suites (already run: don\'t run them again)', ...suites, '',
+    '## Mutation sample (already run)', ...mutation, '',
     '## What changed', fence, git(`diff --stat ${L.base} HEAD -- . ${skip}`), fence, '',
     `## The diff since ${L.base.slice(0, 7)}`, `${fence}diff`, git(`diff -U3 ${L.base} HEAD -- . ${skip}`), fence, '',
   ];
@@ -385,6 +391,12 @@ if (open.length) {
 // 3. The review (with the full suites run first, so it sees them), the fixes, and a re-review of the fixes.
 if (!L.reviews) {
   L.suites = await fullSuites();
+  // Do the tests catch wrong code? A sample of small deliberate bugs in what changed, each run against the build's tests.
+  if (L.suites.test?.ok !== false) {
+    const r = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'mutate.mjs')}" --dir . --since ${L.base}`);
+    try { L.mutation = JSON.parse(r.stdout); } catch { L.mutation = { skipped: `the sample failed: ${tail(r.out, 3)}` }; }
+    if (git('status --porcelain --untracked-files=no')) sh('git checkout -- .'); // never leave a mutant behind
+  }
   reviewInput(L);
   L.risky = risky(L.base);
   const s = Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}${v.tests ? ` ${v.tests}` : ''}`).join(' · ');
@@ -445,4 +457,4 @@ if (remote && L.push && !L.ci?.ok) {
 L.phase = 'done'; L.finished = now(); save(L);
 reply({ step: 'done', pr: L.pr ?? '', ci: L.ci ? (L.ci.none ? 'no checks' : 'green') : (remote ? 'not pushed (--no-push)' : 'no GitHub remote'),
   tests: Object.fromEntries(Object.entries(L.suites ?? {}).filter(([, v]) => v.tests).map(([k, v]) => [k, v.tests])),
-  reviews: L.reviews, fixRounds: L.fixRounds ?? 0, say: 'Built, reviewed, and every check passed (the runner ran them itself).' });
+  mutation: L.mutation?.mutants ? `${L.mutation.killed}/${L.mutation.mutants} caught` : 'not run', reviews: L.reviews, fixRounds: L.fixRounds ?? 0, say: 'Built, reviewed, and every check passed (the runner ran them itself).' });

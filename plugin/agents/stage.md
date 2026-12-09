@@ -1,6 +1,6 @@
 ---
 name: stage
-description: Runs one whole stage of a playbook (build, verify, or design after the founder's pick) in its own context, starting the stage's agents itself, so the founder's chat keeps only the result. Only for stretches with no decision for the founder in them.
+description: Runs one whole stage of a playbook (verify, or design after the founder's pick; the build has its own runner) in its own context, starting the stage's agents itself, so the founder's chat keeps only the result. Only for stretches with no decision for the founder in them.
 model: sonnet
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, Agent
 ---
