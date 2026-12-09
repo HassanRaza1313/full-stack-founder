@@ -18,7 +18,9 @@
 - **Less reading, less waiting:** the runner writes the reviewer's input itself (the suites' results and the diff, without lockfiles or generated files) and runs lint, types and unit tests at once. Ticket agents check their work with `build.mjs prove`, the runner's own check, so what they run and what the runner accepts are the same thing.
 - **Tickets in their own copies find their files:** packets and the context pack are ignored by git, so the runner now gives them by full path; before, a ticket running in its own copy would not have found them.
 - **Faster tickets at once:** each ticket's own copy installs its packages side by side with the others (they ran one after another, about 4 minutes for two). A builder that finds its ticket wrong ("needs architect") hands it straight to the architect, instead of a second builder trying and failing.
-- **Small specs build in one step:** when the architect's core already builds the whole spec (pure logic, no screens), no tickets are needed; each story's tagged test proves it, and the review comes next. Before, that skeleton was sent back for having no packets.
+- **Secret scan on pull requests fixed:** new products' secret-scan workflow lacked `pull-requests: read`, so it failed with a 403 on every pull request (Dependabot's too). Products made before 0.11.0: add that line under `permissions:` in `.github/workflows/gitleaks.yml`.
+- **CI read for the right commit:** after a push, the runner waits until CI has runs for that commit before reading the result, so it never reads the previous commit's checks.
+- **Small specs build in one step:** when the architect's core already builds the whole spec (pure logic, no screens), no tickets are needed; each story's tagged test proves it, and the review comes next. Before, that skeleton was sent back for having no packets, or for having no key flows when there are no screens.
 - **Smaller fixes:** test counts are added up across a monorepo's packages; browser test output is ignored by git in new products.
 
 ## 0.10.5 · 2026-12-08

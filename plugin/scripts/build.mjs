@@ -192,7 +192,9 @@ async function checkPending(L) {
   if (p.step === 'skeleton') {
     const ps = packets(); const problems = [];
     if (git('rev-parse HEAD') === L.base) problems.push('nothing committed on the build branch');
-    for (const f of ['context.md', 'plan-review.md', 'flows.md']) if (!existsSync(join(b, f))) problems.push(`.artifacts/build/${f} missing`);
+    // The key flows are journeys through screens: a build with no browser specs has none to write.
+    const needed = ['context.md', 'plan-review.md', ...(ps.some((k) => k.e2e.length) ? ['flows.md'] : [])];
+    for (const f of needed) if (!existsSync(join(b, f))) problems.push(`.artifacts/build/${f} missing`);
     // No packets is fine when the core is the whole spec: then every story must already have its passing, tagged test.
     const tested = testedStories();
     for (const k of ps.filter((k) => !k.headed)) problems.push(`${k.file} lacks its agent: and tests: lines`);
@@ -423,7 +425,10 @@ if (remote && L.push && !L.ci?.ok) {
     const existing = sh(`gh pr view ${quote(L.branch)} --json url -q .url`).out.trim();
     L.pr = /^https:/.test(existing) ? existing : lines(sh(`gh pr create --head ${quote(L.branch)} --fill`).out).find((l) => /^https:/.test(l)) ?? '';
   }
-  // CI registers its checks a little after the push: ask again before taking "no checks" at its word.
+  // CI registers its runs a little after the push: wait until there are runs for this commit, or the watch would read
+  // the last commit's results (or "no checks") instead.
+  const sha = git('rev-parse HEAD');
+  for (let i = 0; i < 8 && !Number(sh(`gh run list --commit ${sha} --json databaseId -q length`).stdout.trim()); i++) sleep(10_000);
   let w;
   for (let i = 0; i < 4; i++) { w = sh(`gh pr checks ${quote(L.branch)} --watch --fail-fast`); if (!/no checks reported/i.test(w.out)) break; sleep(15_000); }
   const none = /no checks reported/i.test(w.out);
