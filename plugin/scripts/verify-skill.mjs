@@ -16,8 +16,14 @@ if (args.flows) {
   const flows = readFileSync(resolve(dir, String(args.flows)), 'utf8').split(/\r?\n/).filter((l) => /^- \S/.test(l));
   if (!flows.length) { console.error('No flows in that file: one `- <flow>: <route> → <what to do> → <what you should see>` line each.'); process.exit(1); }
   if (!existsSync(file)) { console.error('No verification skill yet: run verify-skill.mjs --dir . first.'); process.exit(1); }
-  const text = readFileSync(file, 'utf8');
-  const next = text.replace(/^## Key flows\n[^\n]*\n(?:- [^\n]*\n)*/m, (m) => `${m.split('\n').slice(0, 2).join('\n')}\n${flows.join('\n')}\n`);
+  const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  // Flows add up across builds: a flow with the same name is replaced, every other one stays, the placeholder goes.
+  const name = (l) => l.replace(/^- /, '').split(':')[0].trim().toLowerCase();
+  const next = text.replace(/^## Key flows\n[^\n]*\n(?:- [^\n]*\n)*/m, (m) => {
+    const [head, intro] = m.split('\n');
+    const kept = m.split('\n').slice(2).filter((l) => /^- \S/.test(l) && !/^- \(to fill\)/.test(l) && !flows.some((f) => name(f) === name(l)));
+    return `${head}\n${intro}\n${[...kept, ...flows].join('\n')}\n`;
+  });
   writeFileSync(file, next, 'utf8');
   console.log(JSON.stringify({ ok: true, file: file.slice(dir.length + 1), flows: flows.length }, null, 1));
   process.exit(0);

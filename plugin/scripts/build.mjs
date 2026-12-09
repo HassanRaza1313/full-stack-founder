@@ -245,7 +245,7 @@ async function checkPending(L) {
       at[item.id] = t.status;
     }
   }
-  if (p.step === 'fixes') { L.fixRounds = (L.fixRounds ?? 0) + 1; L.suites = await fullSuites(); at.suites = L.suites; }
+  if (p.step === 'fixes') { L.fixRounds = (L.fixRounds ?? 0) + 1; L.fixesEmpty = git('rev-parse HEAD') === L.fixFrom; L.suites = await fullSuites(); at.suites = L.suites; }
   if (p.step === 'review') L.reviews = (L.reviews ?? 0) + 1;
   if (p.step === 'ci-fix') L.ciRounds = (L.ciRounds ?? 0) + 1;
   (L.log ??= []).push(at);
@@ -430,7 +430,8 @@ const untested = stories(L.spec).filter((s) => !testedStories().has(s));
 const work = [...red.map(([k, s]) => `[P1] the full ${k} fails:\n${s.tail}`), ...findings.lines,
   ...(untested.length ? [`[P2] no test names user stories ${untested.join(', ')}: tag the title of a test that proves story n with [S<n>] (agent: architect)`] : [])];
 if (work.length) {
-  if (L.lastStep === 'fixes') {
+  // A fix round that committed nothing has nothing to re-review: the fixes go out again, with why.
+  if (L.lastStep === 'fixes' && !L.fixesEmpty) {
     // The fixes are in and the suites re-ran: a short second review of the fix diff only.
     L.lastStep = 're-review'; L.pending = { step: 'review', at: now() }; save(L);
     // Checking named fixes against named findings is routine: Sonnet, unless the fixes touch a risky path.
@@ -442,7 +443,7 @@ if (work.length) {
   const byAgent = {};
   for (const w of work) (byAgent[/agent:\s*architect/i.test(w) ? 'architect' : 'builder'] ??= []).push(w);
   L.lastStep = 'fixes'; L.fixFrom = git('rev-parse HEAD'); L.pending = { step: 'fixes', at: now() }; save(L);
-  reply({ step: 'fixes', parallel: false, run: Object.entries(byAgent).map(([type, ws]) => agentFor(type, 'ticket.md', `Fix these in ${dir}, one commit each (a bug: a failing test first; never weaken a test):\n${ws.join('\n')}`)), say: `${work.length} problem(s) to fix (round ${(L.fixRounds ?? 0) + 1} of ${ROUNDS}).` });
+  reply({ step: 'fixes', parallel: false, run: Object.entries(byAgent).map(([type, ws]) => agentFor(type, 'ticket.md', `${L.fixesEmpty ? 'The last round committed nothing, so nothing was fixed: commit each fix this time. ' : ''}Fix these in ${dir}, one commit each (a bug: a failing test first; never weaken a test). Files under .claude/ can't be edited directly: the verification skill's key flows change only through node "${join(plugin, 'scripts', 'verify-skill.mjs')}" --dir . --flows <a file of flow lines>.\n${ws.join('\n')}`)), say: `${work.length} problem(s) to fix (round ${(L.fixRounds ?? 0) + 1} of ${ROUNDS}).` });
 }
 
 // 4. Ship: the pull request and its CI, when there's a GitHub remote and pushing is allowed.

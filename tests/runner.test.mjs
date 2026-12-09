@@ -132,6 +132,10 @@ test('the runner: an untagged story and a failing suite become fixes; a ticket t
   r = p.next();
   assert.equal(r.step, 'fixes');
   assert.match(r.run[0].task, /user stories 1/);
+  // The fixer commits nothing: no re-review of an empty diff, the fixes go out again with why.
+  r = p.next();
+  assert.equal(r.step, 'fixes');
+  assert.match(r.run[0].task, /committed nothing/);
 });
 
 test('the runner: a core that builds the whole spec needs no packets, when every story has its test', () => {

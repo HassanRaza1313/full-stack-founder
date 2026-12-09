@@ -173,6 +173,10 @@ test('the key flows go in by script, since files under .claude/ cannot be edited
   const skill = r(join(d, '.claude', 'skills', 'verify-app', 'SKILL.md'), 'utf8');
   assert.doesNotMatch(skill, /\(to fill\)/);
   assert.equal((skill.match(/^- (add|print):/gm) ?? []).length, 2);
+  // A later build's flows add to these, never replace them.
+  w(join(d, 'f.md'), '- delete: /delete-data → confirm → empty form\n');
+  run('--flows', 'f.md');
+  assert.equal((r(join(d, '.claude', 'skills', 'verify-app', 'SKILL.md'), 'utf8').match(/^- (add|print|delete):/gm) ?? []).length, 3);
 });
 
 test('the new steps are wired in: plan, look and feel, deploy, proof, threat model', () => {
