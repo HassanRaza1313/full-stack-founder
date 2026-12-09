@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.1 · unreleased
+
+- **Do the tests catch wrong code? (mutation sample):** before the review, the runner makes up to 12 small deliberate bugs in the code the build changed (a flipped comparison, "and" for "or", minus for plus, false for true). It runs, against each one, the unit tests that import that file. The bugs no test noticed go to the reviewer, who turns the ones that matter into weak-test fixes. In the live test it caught 9 of 12, and the 3 weak tests it found were fixed before the pull request.
+- **Builds run from your chat:** the build no longer needs a stage agent. Its card is one call to the runner, which starts the agents itself.
+- **A usage limit doesn't stop a build:** an agent stopped by a limit runs again when it resets (checked every 15 minutes, for up to 6 hours) and isn't counted as a failed try.
+- **Progress while it runs:** one line per agent as it finishes (step, agent, model, cost, time, first line of its answer).
+- **Older products catch up:** on resume, `catch-up.mjs` fixes what newer templates changed, and commits it on its own: the secret scan's pull request permission, and ignoring browser test output.
+- **Key flows add up:** each build's new flows are added to the product's verification skill. Before, they replaced the flows already there.
+- **Fixes:**
+  - a fix round that commits nothing is sent out again, with why, instead of being re-reviewed;
+  - a ticket's copy of the repo is always made fresh: on Windows, a folder left over from an earlier build was reused as a broken copy.
+
 ## 0.11.0 · 2026-12-09
 
 - **The build loop runs in code:** a build is now driven by the build runner (`build.mjs next`). The chat starts the agents it names and asks it again; the runner checks every step by re-running the proof itself, so nothing is done on an agent's word:
