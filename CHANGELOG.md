@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 · unreleased
+## 0.11.0 · 2026-12-09
 
 - **The build loop runs in code:** a build is now driven by the build runner (`build.mjs next`). The chat starts the agents it names and asks it again; the runner checks every step by re-running the proof itself, so nothing is done on an agent's word:
   - each ticket's tests must **fail before** the ticket and **pass after** it;
