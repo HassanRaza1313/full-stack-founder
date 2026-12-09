@@ -13,7 +13,7 @@
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fail, parseArgs, productDir } from './lib.mjs';
@@ -175,15 +175,27 @@ function openFindings() {
 // --- Copies of the repo for tickets that run at once ------------------------------------------------------------------
 const wtRoot = join(dirname(dir), `.${basename(dir)}-tickets`);
 /** A ticket's own copy: git adds it at once, then its installs run side by side with the other copies'. */
-async function worktree(L, p, n) {
-  const w = { folder: join(wtRoot, p.id), branch: `${L.branch}--${p.id}`, port: BASE_PORT + 10 * (n + 1) };
+async function worktree(L, p, n, kept) {
+  const w = kept ?? { folder: join(wtRoot, p.id), branch: `${L.branch}--${p.id}`, port: BASE_PORT + 10 * (n + 1) };
+  // Anything at that path but this ticket's own kept copy is left from an earlier build (a copy on its branch, or a
+  // folder Windows kept after git let it go): clear it first.
+  if (existsSync(w.folder) && (!kept || !isWorktree(w.folder))) { sh(`git worktree remove --force ${quote(w.folder)}`); rmTree(w.folder); sh('git worktree prune'); }
   if (!existsSync(w.folder)) {
     sh(`git worktree add -q -B ${quote(w.branch)} ${quote(w.folder)} HEAD`);
+    if (!isWorktree(w.folder)) fail(`Couldn't make a copy of the repo at ${w.folder}: remove that folder and run again.`);
     if (c.install) await shAsync(`${c.install} --prefer-offline`, w.folder);
   }
   return w;
 }
-const dropWorktree = (w) => { sh(`git worktree remove --force ${quote(w.folder)}`); sh(`git branch -D ${quote(w.branch)}`); };
+const slash = (f) => resolve(f).replace(/\\/g, '/').toLowerCase();
+const isWorktree = (folder) => existsSync(join(folder, '.git'))
+  && lines(git('worktree list --porcelain')).some((l) => l.startsWith('worktree ') && slash(l.slice(9)) === slash(folder));
+const rmTree = (folder) => { try { rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }); } catch { /* reported when it's next needed */ } };
+const dropWorktree = (w) => {
+  sh(`git worktree remove --force ${quote(w.folder)}`);
+  if (existsSync(w.folder)) rmTree(w.folder); // installed packages can outlive git's remove on Windows
+  sh('git worktree prune'); sh(`git branch -D ${quote(w.branch)}`);
+};
 
 // --- Replies ----------------------------------------------------------------------------------------------------------
 const agentFor = (type, brief, task, cwd = dir) => ({ agent: type, brief: join(briefs, brief), task, cwd });
@@ -389,7 +401,7 @@ if (open.length) {
     batch.push(p);
   }
   const parallel = batch.length > 1;
-  const copies = await Promise.all(batch.map((p, n) => L.tickets[p.id].w ?? (parallel ? worktree(L, p, n) : null)));
+  const copies = await Promise.all(batch.map((p, n) => (L.tickets[p.id].w || parallel ? worktree(L, p, n, L.tickets[p.id].w) : null)));
   const items = batch.map((p, n) => {
     const t = L.tickets[p.id];
     const agent = t.escalate || p.agent === 'architect' ? 'architect' : 'builder';

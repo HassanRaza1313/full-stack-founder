@@ -45,7 +45,11 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   assert.equal(r.step, 'skeleton');
   assert.match(r.run[0].task, /already pass before the ticket/);
   p.commit({ 'src/b.mjs': skeletonFiles['src/b.mjs'] }, 'skeleton: b red');
+  // A folder left from an earlier build where a copy goes is cleared, not used as a copy.
+  const stale = join(dirname(p.dir), `.${p.dir.split(/[\\/]/).pop()}-tickets`, 'a');
+  mkdirSync(stale, { recursive: true }); writeFileSync(join(stale, 'left-over.txt'), 'x');
   r = p.next();
+  assert.ok(existsSync(join(stale, '.git')) && !existsSync(join(stale, 'left-over.txt')), 'a real copy replaced the left-over folder');
   assert.equal(r.step, 'tickets', JSON.stringify(r));
   assert.equal(r.parallel, true, 'two packets with no shared files run at once');
   const items = p.ledger().pending.items;
