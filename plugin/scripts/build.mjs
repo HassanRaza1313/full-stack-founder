@@ -295,6 +295,8 @@ if (cmd === 'run') {
     const entry = { at: now(), step, agent: item.agent, model: d.model, ok: r.code === 0 && !j.is_error, cost: j.total_cost_usd ?? 0,
       seconds: Math.round((j.duration_ms ?? Date.now() - t0) / 1000), turns: j.num_turns ?? 0, says: tail(j.result ?? r.out, 8) };
     mkdirSync(b, { recursive: true }); appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
+    // Progress for whoever watches the run (the reply itself stays one JSON object on stdout).
+    console.error(`${now().slice(11, 16)} ${step} · ${item.agent} (${d.model}) · ${entry.ok ? 'finished' : 'stopped'} · $${entry.cost.toFixed(2)} · ${Math.round(entry.seconds / 6) / 10} min · ${lines(entry.says)[0]?.slice(0, 100) ?? ''}`);
     return entry;
   };
   let last = [];
