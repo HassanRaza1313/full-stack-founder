@@ -12,6 +12,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, productDir } from './lib.mjs';
 
+// Python tools (Semgrep) write files in UTF-8, not the Windows code page, so every reader can parse them.
+process.env.PYTHONUTF8 = '1';
+
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));

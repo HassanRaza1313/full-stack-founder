@@ -87,11 +87,11 @@ export function headless({ plugin, folder, cwd }) {
     }
   };
 
-  /** What each model cost so far, from the log. */
-  const spent = () => {
+  /** What each model cost so far, from the log; with `since` (an ISO time), only the agents that finished after it. */
+  const spent = (since = '') => {
     const s = {};
     let text = ''; try { text = readFileSync(logFile, 'utf8'); } catch { /* nothing yet */ }
-    for (const e of text.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.model)) {
+    for (const e of text.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.model && (!since || e.at >= since))) {
       const m = s[e.model] ??= { agents: 0, usd: 0, minutes: 0 };
       m.agents += 1; m.usd = Math.round((m.usd + e.cost) * 100) / 100; m.minutes = Math.round((m.minutes + e.seconds / 60) * 10) / 10;
     }

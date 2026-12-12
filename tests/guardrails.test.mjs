@@ -181,7 +181,19 @@ test('verify-run.mjs: picks the scope by verify\'s rules, runs the scripts, then
   assert.deepEqual(o.agents.map((a) => [a.agent, a.ok]), [['builder', true], ['architect', true]]);
   assert.deepEqual(o.reports.sort(), [`audits/qa-${today}.md`, `audits/security-${today}.md`]);
   assert.deepEqual(o.spent, { sonnet: { agents: 1, usd: 0.25, minutes: 0.5 }, opus: { agents: 1, usd: 0.25, minutes: 0.5 } });
+  // A second run the same day (after fixes) reports only its own cost: T4's rerun showed both runs added up.
+  const again = JSON.parse(run('--only', 'ratchet').stdout);
+  assert.deepEqual(again.spent, o.spent, 'a rerun counts only itself');
   const prompts = readFileSync(log, 'utf8');
   assert.match(prompts, /briefs[\\/]qa\.md[\s\S]*Scope: full[\s\S]*summary\.json \(don't run them again\)/);
   assert.match(prompts, /security\.md[\s\S]*Who sees what: not run: no supabase/);
+});
+
+test('verify: Semgrep writes UTF-8 on Windows; the security brief\'s /security-review can run headless', () => {
+  // Semgrep (Python) wrote its JSON in the Windows code page (0x97 for a dash) in T4, which breaks UTF-8 readers.
+  assert.match(readFileSync(join(plugin, 'scripts', 'verify.mjs'), 'utf8'), /PYTHONUTF8[^\n]*'1'/);
+  // The architect's tools become --allowedTools headless: without Skill, /security-review was refused.
+  assert.match(readFileSync(join(plugin, 'skills', 'verify', 'briefs', 'security.md'), 'utf8'), /\/security-review/);
+  const tools = readFileSync(join(plugin, 'agents', 'architect.md'), 'utf8').match(/^tools:\s*(.+)$/m)[1].split(',').map((t) => t.trim());
+  assert.ok(tools.includes('Skill'), tools.join(', '));
 });

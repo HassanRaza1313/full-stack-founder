@@ -58,6 +58,7 @@ if (existsSync(join(dir, 'supabase', 'tests', 'access.test.sql'))) {
 // 3. QA and security at once.
 const briefs = join(plugin, 'skills', 'verify', 'briefs');
 const given = `Scope: ${s.scope}${s.base ? ` (base commit ${s.base})` : ''}. The scripted checks already ran: .artifacts/${date}/verify/summary.json (don't run them again).`;
+const startedAt = new Date().toISOString(); // the day's log also holds earlier runs: report only this one's cost
 const done = await agents.all([
   { agent: 'builder', brief: join(briefs, 'qa.md'), task: given },
   { agent: 'architect', brief: join(briefs, 'security.md'), task: `${given} Who sees what: ${access}.` },
@@ -65,4 +66,4 @@ const done = await agents.all([
 if (done.error) fail(done.error);
 const reports = ['audits', 'product/audits'].flatMap((d) => [`${d}/qa-${date}.md`, `${d}/security-${date}.md`]).filter((f) => existsSync(join(dir, f)));
 console.log(JSON.stringify({ ...s, scripts: { ok: summary.ok, failed: summary.failed ?? [], notRun: summary.notRun ?? [], debt: (summary.debt ?? []).length },
-  access, agents: done.entries.map((e) => ({ agent: e.agent, ok: e.ok, says: e.says })), reports, spent: agents.spent() }, null, 1));
+  access, agents: done.entries.map((e) => ({ agent: e.agent, ok: e.ok, says: e.says })), reports, spent: agents.spent(startedAt) }, null, 1));
