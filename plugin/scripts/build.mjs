@@ -16,9 +16,10 @@
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { headless } from './headless.mjs';
 import { fail, parseArgs, productDir } from './lib.mjs';
 
 const args = parseArgs();
@@ -344,32 +345,8 @@ if (cmd === 'prove') {
 if (cmd === 'run') {
   const self = fileURLToPath(import.meta.url);
   const pass = ['--dir', dir, ...(args.spec ? ['--spec', args.spec] : []), ...(args['no-push'] ? ['--no-push'] : [])];
-  const claude = process.env.FOUNDER_CLAUDE || 'claude';
-  if (sh(`${claude} --version`).code !== 0) fail(`The ${claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
-  const logFile = join(b, 'agents.jsonl');
-  const defs = {};
-  const def = (type) => defs[type] ??= (() => {
-    const text = read(join(plugin, 'agents', `${type}.md`));
-    const [, head = '', body = text] = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/) ?? [];
-    const field = (k) => head.match(new RegExp(`^${k}:\\s*(.+)$`, 'm'))?.[1]?.trim() ?? '';
-    const prompt = join(b, 'agents', `${type}.prompt.md`); mkdirSync(dirname(prompt), { recursive: true }); writeFileSync(prompt, body);
-    return { model: field('model') || 'sonnet', effort: field('effort'), tools: field('tools'), prompt };
-  })();
-  const start = async (item, step) => {
-    const d = def(item.agent);
-    const line = [claude, '-p', '--model', d.model, ...(d.effort ? ['--effort', d.effort] : []), '--append-system-prompt-file', quote(d.prompt),
-      '--allowedTools', quote(d.tools), '--permission-mode', 'acceptEdits', '--output-format', 'json'].join(' ');
-    const prompt = `Your brief is ${item.brief}: read it first and follow it. The plugin's folder (<plugin> in briefs) is ${plugin}.\n\nYour task: ${item.task}`;
-    const t0 = Date.now();
-    const r = await shAsync(line, item.cwd ?? dir, {}, prompt);
-    let j = {}; try { j = JSON.parse(r.stdout.trim().split(/\r?\n/).pop()); } catch { /* not JSON: a crash or a limit */ }
-    const entry = { at: now(), step, agent: item.agent, model: d.model, ok: r.code === 0 && !j.is_error, cost: j.total_cost_usd ?? 0,
-      seconds: Math.round((j.duration_ms ?? Date.now() - t0) / 1000), turns: j.num_turns ?? 0, says: tail(j.result ?? r.out, 8) };
-    mkdirSync(b, { recursive: true }); appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
-    // Progress for whoever watches the run (the reply itself stays one JSON object on stdout).
-    console.error(`${now().slice(11, 16)} ${step} · ${item.agent} (${d.model}) · ${entry.ok ? 'finished' : 'stopped'} · $${entry.cost.toFixed(2)} · ${Math.round(entry.seconds / 6) / 10} min · ${lines(entry.says)[0]?.slice(0, 100) ?? ''}`);
-    return entry;
-  };
+  const agents = headless({ plugin, folder: b, cwd: dir });
+  if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
   let last = [];
   for (let i = 0; i < 80; i++) {
     const r = sh(`"${process.execPath}" "${self}" next ${pass.map(quote).join(' ')}`);
@@ -378,38 +355,15 @@ if (cmd === 'run') {
     if (o.step === 'commit' && last.length && !last.recommitted) {
       last = last.map((it) => ({ ...it, task: `Commit the changes you left uncommitted in ${it.cwd ?? dir} (or undo them if they're not meant to stay), then stop.` }));
       last.recommitted = true;
-      await Promise.all(last.map((it) => start(it, 'commit')));
+      await Promise.all(last.map((it) => agents.start(it, 'commit')));
       continue;
     }
-    if (!o.run?.length) {
-      // Done, needs-you or commit: hand the chat the reply, with what each model cost.
-      const spent = {};
-      for (const e of lines(read(logFile)).map((l) => JSON.parse(l)).filter((e) => e.model)) {
-        const s = spent[e.model] ??= { agents: 0, usd: 0, minutes: 0 };
-        s.agents += 1; s.usd = Math.round((s.usd + e.cost) * 100) / 100; s.minutes = Math.round((s.minutes + e.seconds / 60) * 10) / 10;
-      }
-      console.log(JSON.stringify({ ...o, spent }, null, 1));
-      process.exit(0);
-    }
+    // Done, needs-you or commit: hand the chat the reply, with what each model cost.
+    if (!o.run?.length) { console.log(JSON.stringify({ ...o, spent: agents.spent() }, null, 1)); process.exit(0); }
     last = o.run;
-    // An agent stopped by a usage limit did nothing: it runs again once the limit resets (checked every 15 minutes, for up
-    // to --wait-hours, default 6), so the step isn't counted as a failed try. The runner then checks each one itself.
-    const LIMIT = /usage limit|rate limit|limit reached|resets? (at|in)|\b429\b|overloaded|quota/i;
-    let items = o.run;
-    const waitUntil = Date.now() + Number(args['wait-hours'] ?? 6) * 3600_000;
-    for (;;) {
-      const done = await Promise.all(items.map((it) => start(it, o.step)));
-      const limited = items.filter((_, n) => !done[n].ok && LIMIT.test(done[n].says));
-      const crashed = done.filter((e) => !e.ok && !e.turns);
-      if (!limited.length) {
-        if (crashed.length === done.length) fail(`Every agent in step ${o.step} stopped before doing anything:\n${crashed[0].says}\nSay "resume" later: the runner knows where it stopped.`);
-        break;
-      }
-      if (Date.now() > waitUntil) fail(`Still at a usage limit after ${args['wait-hours'] ?? 6} hours:\n${tail(limited.length ? done.find((e) => LIMIT.test(e.says)).says : '', 3)}\nSay "resume" later: the runner knows where it stopped.`);
-      appendFileSync(logFile, `${JSON.stringify({ at: now(), step: o.step, waiting: 'usage limit', agents: limited.length })}\n`);
-      sleep(Number(process.env.FOUNDER_LIMIT_WAIT_MS ?? 15 * 60_000));
-      items = limited;
-    }
+    // The runner then checks each one itself, on the next `next`.
+    const done = await agents.all(o.run, o.step, Number(args['wait-hours'] ?? 6));
+    if (done.error) fail(done.error);
   }
   fail('The run went 80 steps without finishing: look at .artifacts/build/run.json.');
 }

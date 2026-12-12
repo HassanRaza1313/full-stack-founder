@@ -142,3 +142,39 @@ test('feature map: every page, its heading and the links that reach it, written 
   assert.match(readFileSync(join(plugin, 'skills', 'support', 'SKILL.md'), 'utf8'), /\*\*Bugs are tried before they're filed\*\*[\s\S]*Feature map[\s\S]*\*reproduced\*[\s\S]*\*needs details\*/);
   assert.match(readFileSync(join(plugin, 'skills', 'listen', 'SKILL.md'), 'utf8'), /Bugs are tried first/);
 });
+
+test('verify-run.mjs: picks the scope by verify\'s rules, runs the scripts, then QA and security at once, headless', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'verify-run-'));
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  const git = (...a) => spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
+  put('product/services.json', '{"commands":{}}'); put('.gitignore', '.artifacts/\n'); put('src/a.ts', 'export const a = 1;\n');
+  git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'start');
+  const run = (...a) => spawnSync('node', [script('verify-run.mjs'), ...a, '--dir', dir], { encoding: 'utf8', env: { ...env, FOUNDER_CLAUDE: `node "${dir}-claude.mjs"` } });
+  const scope = () => JSON.parse(run('scope').stdout);
+  assert.deepEqual(scope(), { scope: 'full', base: '', why: 'the first full check' });
+  const today = new Date().toLocaleDateString('en-CA');
+  put(`audits/security-${today}.md`, 'scope: full\n'); git('add', '-A'); git('commit', '-q', '-m', 'audit');
+  put('src/b.ts', 'export const b = 2;\n'); git('add', '-A'); git('commit', '-q', '-m', 'b');
+  assert.equal(scope().scope, 'changes');
+  put('apps/web/app/login/page.tsx', 'export default () => null;\n'); git('add', '-A'); git('commit', '-q', '-m', 'login');
+  assert.match(scope().why, /sign-in, payments, data or access \(apps\/web\/app\/login\/page\.tsx\)/);
+  assert.equal(JSON.parse(run('scope', '--full').stdout).scope, 'full');
+  // The run: a fake claude that writes the agent's report.
+  const log = `${dir}-claude.log`;
+  writeFileSync(`${dir}-claude.mjs`, [
+    "import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';",
+    "const input = readFileSync(0, 'utf8');",
+    `appendFileSync(${JSON.stringify(log)}, input.replace(/\\n/g, ' ') + '\\n');`,
+    `const kind = /qa\\.md/.test(input) ? 'qa' : 'security'; mkdirSync('audits', { recursive: true }); writeFileSync('audits/' + kind + '-${today}.md', 'scope: full\\n');`,
+    "console.log(JSON.stringify({ result: 'done, 0 P1', total_cost_usd: 0.25, duration_ms: 30000, num_turns: 4 }));",
+  ].join('\n'));
+  const r = run('--only', 'ratchet');
+  let o; try { o = JSON.parse(r.stdout); } catch { assert.fail(r.stdout + r.stderr); }
+  assert.equal(o.scope, 'full');
+  assert.deepEqual(o.agents.map((a) => [a.agent, a.ok]), [['builder', true], ['architect', true]]);
+  assert.deepEqual(o.reports.sort(), [`audits/qa-${today}.md`, `audits/security-${today}.md`]);
+  assert.deepEqual(o.spent, { sonnet: { agents: 1, usd: 0.25, minutes: 0.5 }, opus: { agents: 1, usd: 0.25, minutes: 0.5 } });
+  const prompts = readFileSync(log, 'utf8');
+  assert.match(prompts, /briefs[\\/]qa\.md[\s\S]*Scope: full[\s\S]*summary\.json \(don't run them again\)/);
+  assert.match(prompts, /security\.md[\s\S]*Who sees what: not run: no supabase/);
+});

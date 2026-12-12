@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Verify, headless, like the build runner: decides the scope, runs every scripted check (verify.mjs) and the
+// who-sees-what test, then starts the QA (builder) and security (architect) agents at once with claude -p, waits for
+// both (waiting out usage limits), and replies once, in JSON. The chat keeps only that reply.
+//   node verify-run.mjs [--dir .] [--full] [--wait-hours 6] [--only|--skip <steps>, passed to verify.mjs]
+//   → { scope, base, scripts: { ok, failed }, access, agents: [{ agent, ok, says }], reports, spent }
+//   node verify-run.mjs scope [--dir .] [--full]   → { scope, base, why } only
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { headless } from './headless.mjs';
+import { fail, parseArgs } from './lib.mjs';
+
+const args = parseArgs();
+const dir = resolve(args.dir ?? '.');
+const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const sh = (line) => { const r = spawnSync(line, { cwd: dir, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, stdout: (r.stdout ?? '').trim() }; };
+const date = new Date().toLocaleDateString('en-CA');
+const SENSITIVE = /auth|login|session|password|payment|billing|checkout|stripe|webhook|migration|polic|rls|secret|token|permission|admin|access\.test/i;
+
+/** Full or changes only, by verify's rules: first run, sensitive changes, or the last full check over 30 days or 5 releases old. */
+function scope() {
+  if (args.full) return { scope: 'full', base: '', why: 'asked for a full check' };
+  const audits = ['audits', 'product/audits'].map((d) => join(dir, d)).filter((d) => existsSync(d));
+  const full = audits.flatMap((d) => readdirSync(d).filter((f) => /^security-\d{4}-\d\d-\d\d\.md$/.test(f)).map((f) => join(d, f)))
+    .filter((f) => /^scope:\s*full/m.test(readFileSync(f, 'utf8'))).sort().pop();
+  if (!full) return { scope: 'full', base: '', why: 'the first full check' };
+  const base = sh(`git log -1 --format=%H -- "${full.slice(dir.length + 1).replace(/\\/g, '/')}"`).stdout;
+  if (!base) return { scope: 'full', base: '', why: 'the last full check isn\'t committed' };
+  const days = (Date.now() - Date.parse(full.match(/(\d{4}-\d\d-\d\d)\.md$/)[1])) / 86_400_000;
+  if (days > 30) return { scope: 'full', base, why: `the last full check is ${Math.floor(days)} days old` };
+  const releases = sh(`git tag --contains ${base}`).stdout.split(/\r?\n/).filter(Boolean).length;
+  if (releases >= 5) return { scope: 'full', base, why: `${releases} releases since the last full check` };
+  const touched = sh(`git diff --name-only ${base} HEAD`).stdout.split(/\r?\n/).filter((f) => SENSITIVE.test(f));
+  if (touched.length) return { scope: 'full', base, why: `changes to sign-in, payments, data or access (${touched.slice(0, 3).join(', ')})` };
+  return { scope: 'changes', base, why: 'only what changed since the last full check' };
+}
+
+const s = scope();
+if (args._[0] === 'scope') { console.log(JSON.stringify(s, null, 1)); process.exit(0); }
+
+const folder = join(dir, '.artifacts', date, 'verify-run');
+mkdirSync(folder, { recursive: true });
+const agents = headless({ plugin, folder, cwd: dir });
+if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: run the verify card's steps in the chat instead.`);
+
+// 1. Every scripted check, one call.
+const narrow = ['only', 'skip'].filter((k) => args[k]).map((k) => ` --${k} ${args[k]}`).join('');
+const v = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify.mjs')}" --dir .${narrow}`);
+let summary = {}; try { summary = JSON.parse(v.stdout.slice(v.stdout.indexOf('{'))); } catch { summary = { ok: false, failed: ['verify.mjs'], tail: v.out.slice(-800) }; }
+// 2. Who sees what (a Supabase database with its access test).
+let access = 'not run: no supabase/tests/access.test.sql';
+if (existsSync(join(dir, 'supabase', 'tests', 'access.test.sql'))) {
+  const t = sh('supabase test db');
+  access = /command not found|not recognized/i.test(t.out) ? 'not run: the Supabase CLI isn\'t installed' : t.code === 0 ? 'pass' : `FAIL (a P1): ${t.out.trim().split(/\r?\n/).slice(-5).join(' | ')}`;
+}
+// 3. QA and security at once.
+const briefs = join(plugin, 'skills', 'verify', 'briefs');
+const given = `Scope: ${s.scope}${s.base ? ` (base commit ${s.base})` : ''}. The scripted checks already ran: .artifacts/${date}/verify/summary.json (don't run them again).`;
+const done = await agents.all([
+  { agent: 'builder', brief: join(briefs, 'qa.md'), task: given },
+  { agent: 'architect', brief: join(briefs, 'security.md'), task: `${given} Who sees what: ${access}.` },
+], 'verify', Number(args['wait-hours'] ?? 6));
+if (done.error) fail(done.error);
+const reports = ['audits', 'product/audits'].flatMap((d) => [`${d}/qa-${date}.md`, `${d}/security-${date}.md`]).filter((f) => existsSync(join(dir, f)));
+console.log(JSON.stringify({ ...s, scripts: { ok: summary.ok, failed: summary.failed ?? [], notRun: summary.notRun ?? [], debt: (summary.debt ?? []).length },
+  access, agents: done.entries.map((e) => ({ agent: e.agent, ok: e.ok, says: e.says })), reports, spent: agents.spent() }, null, 1));
