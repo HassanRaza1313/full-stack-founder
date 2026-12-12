@@ -210,7 +210,8 @@ function openFindings() {
   // The first round may have more reviewers: the attack review's and each slice's findings count with the first review's.
   const parts = newest === 'review.md' ? readdirSync(b).filter((f) => /^review-(attack|part-\d+)\.md$/.test(f)) : [];
   const text = [newest ?? '.none', ...parts].map((f) => read(join(b, f))).join('\n');
-  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l));
+  // A re-review reports the last review's findings too: one it marks fixed ("[P2] x: fixed") is closed, not open.
+  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l) && !/\[P[12]\][^\n]{0,160}?:\s*(fixed|resolved)\b/i.test(l));
   return { file: newest, lines: open, p1: open.filter((l) => /\[P1\]/.test(l)).length };
 }
 

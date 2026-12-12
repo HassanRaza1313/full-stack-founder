@@ -183,6 +183,25 @@ test('the key flows go in by script, since files under .claude/ cannot be edited
   assert.equal((r(join(d, '.claude', 'skills', 'verify-app', 'SKILL.md'), 'utf8').match(/^- (add|print|delete):/gm) ?? []).length, 3);
 });
 
+test('the verification skill names a seed step only when the product has a seed command', async () => {
+  const { mkdtempSync, mkdirSync: md, writeFileSync: w, readFileSync: r } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const skillOf = (commands) => {
+    const d = mkdtempSync(join(tmpdir(), 'verify-'));
+    md(join(d, 'product'), { recursive: true });
+    w(join(d, 'product', 'services.json'), JSON.stringify({ commands }));
+    spawnSync(process.execPath, [join(plugin, 'scripts', 'verify-skill.mjs'), '--dir', d], { encoding: 'utf8' });
+    return r(join(d, '.claude', 'skills', 'verify-app', 'SKILL.md'), 'utf8');
+  };
+  const without = skillOf({ dev: 'pnpm dev', url: 'http://localhost:3000', test: 'pnpm test' });
+  assert.doesNotMatch(without, /seed/i);
+  assert.match(without, /^- Tests: `pnpm test`/m);
+  const withSeed = skillOf({ dev: 'pnpm dev', url: 'http://localhost:3000', test: 'pnpm test', seed: 'pnpm db:reset' });
+  assert.match(withSeed, /^- Seed data: `pnpm db:reset`$/m);
+  assert.match(withSeed, /Leave no test data in the seed\./);
+});
+
 test('the new steps are wired in: plan, look and feel, deploy, proof, threat model', () => {
   const read = (p) => readFileSync(join(plugin, p), 'utf8');
   assert.match(read('skills/prove/SKILL.md'), /references\/plan\.md/);

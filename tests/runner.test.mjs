@@ -97,7 +97,8 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   r = p.next();
   assert.equal(r.step, 're-review');
   assert.equal(r.run[0].agent, 'builder', 'fixes off the risky paths are re-reviewed on Sonnet');
-  p.put('.artifacts/build/review-2.md', 'tests: 2/2 unit\nAll fixed.\n');
+  // The re-review reports the old finding as fixed, either way (T1 found reviewers write it with its tag): closed.
+  p.put('.artifacts/build/review-2.md', 'tests: 2/2 unit\n- fixed: name the function better\n\nLast review\'s findings:\n- [P2] src/a.mjs naming: fixed. add() now says left and right.\n- [P3] a nit, unchanged\n');
   r = p.next();
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.tests.test, '2/2');

@@ -1,6 +1,6 @@
 # Build brief: the review (`architect`, Opus)
 
-You review the change as a whole, from the diff, not from anyone's history. About 15 turns. A **re-review** (your task says so) reads only the diff since the commit it names and checks the last review's findings: what's fixed, what isn't, what the fixes broke.
+You review the change as a whole, from the diff, not from anyone's history. About 15 turns. A **re-review** (your task says so) reads only the diff since the commit it names and checks the last review's findings: what's fixed, what isn't, what the fixes broke. List a fixed one as `- fixed: <its title>`, without its [P1]/[P2] tag; one still open keeps its tag and full line.
 
 **Read, in one turn:** `.artifacts/build/review-input.md` (the runner wrote the suites' results and the diff there, without lockfiles, snapshots or generated files; a re-review reads `git diff <the commit your task names>..HEAD` instead), the packets in `.artifacts/build/tickets/`, `docs/threat-model.md`, the spec's user stories and `docs/engineering.md`'s security rules. The design was already critiqued: don't re-read `DESIGN.md`.
 

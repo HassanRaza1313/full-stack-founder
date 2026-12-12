@@ -94,6 +94,7 @@ export function trim(dir, list) {
     if (existsSync(services)) {
       const j = JSON.parse(readFileSync(services, 'utf8'));
       j.services = (j.services ?? []).filter((s) => s.use !== 'supabase' && s.id !== 'supabase');
+      if (j.commands) delete j.commands.seed;
       writeFileSync(services, `${JSON.stringify(j, null, 2)}\n`);
     }
   }

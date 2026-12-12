@@ -61,8 +61,7 @@ ${web ? `\`node "<plugin>/scripts/app-check.mjs" --label <ticket or step> --rout
 
 It starts the app with ${code(c.dev)} (or uses the one already running at ${code(c.url)}), loads each route, checks health, screenshots each at 1440×900 and 390×844, stops the app, and answers PASS, ISSUES or BLOCKED. The proof is in \`.artifacts/<date>/evidence/<label>/\`.` : `This product has no web address in services.json. Run ${code(c.test)} and ${code(c.check)}, then run it the way a user would (${code(c.dev)}) and save the output to \`.artifacts/<date>/evidence/<label>/\`.`}
 
-- Seed data: ${code(c.seed)}
-- Tests: ${code(c.test)} · Lint and types: ${code(c.check)}${c.typecheck ? ` · ${code(c.typecheck)}` : ''}
+${c.seed ? `- Seed data: ${code(c.seed)}\n` : ''}- Tests: ${code(c.test)} · Lint and types: ${code(c.check)}${c.typecheck ? ` · ${code(c.typecheck)}` : ''}
 
 ## Key flows
 The few journeys that must always work, each as steps a person would take (the skeleton fills these from the spec's user stories; QA adds any that broke):
@@ -85,7 +84,7 @@ notes: <what isn't covered, in one line>
 - **A refactor:** pin today's behaviour with a test first; it must pass before and after.
 
 ## Clean up
-\`app-check.mjs\` stops what it started. Anything else you started, stop it. Leave no test data in the seed.
+\`app-check.mjs\` stops what it started. Anything else you started, stop it.${c.seed ? ' Leave no test data in the seed.' : ''}
 `;
 mkdirSync(join(dir, '.claude', 'skills', 'verify-app'), { recursive: true });
 writeFileSync(file, body, 'utf8');

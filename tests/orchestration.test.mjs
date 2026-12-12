@@ -48,7 +48,9 @@ test('trim-template: the whole template, with no parts, leaves no markers and no
     assert.deepEqual(hits.map((f) => f.slice(dir.length + 1)), [], `${word} is gone`);
   }
   assert.doesNotMatch(readFileSync(join(dir, 'package.json'), 'utf8'), /"db:/);
-  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8')).services, []);
+  const services = JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8'));
+  assert.deepEqual(services.services, []);
+  assert.equal(services.commands.seed, undefined, 'no database, no seed command');
 });
 
 const hook = (name, input, env) => spawnSync('node', [join(plugin, 'scripts', 'hooks', name)], { input: JSON.stringify(input), encoding: 'utf8', env });
