@@ -85,7 +85,7 @@ build <idea>
 | Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each) | Approve the spec |
 | **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"), or say **other styles** for all eight, or share your own links |
 | Builds the screens, then the critique fixes them. Landing pages get expressive motion; 3D only if you ask | Later changes in plain words as often as you like ("calmer", "make it 3D") |
-| Builds it test-first, in thin slices (about 30 minutes). Every change comes with its proof: tests and screenshots, never an agent's word. If it stops at a usage limit, say **resume** and it carries on where it stopped | Look it over and say yes |
+| Builds it test-first, in thin slices (about 30 minutes). Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume** | Look it over and say yes |
 | Checks it in a real browser: speed, load against your stated scale, and security (secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app) against a named standard, OWASP ASVS Level 1 | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
 | Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
 
