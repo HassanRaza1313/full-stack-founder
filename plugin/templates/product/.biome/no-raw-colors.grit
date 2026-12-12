@@ -8,5 +8,5 @@ language js
   not $filename <: r".*opengraph-image\.tsx?$",
   not $filename <: r".*\.test\.tsx?$",
   not $filename <: r".*\.spec\.tsx?$",
-  register_diagnostic(span = $s, message = "A raw colour: use the theme's tokens (DESIGN.md) instead.", severity = "error")
+  register_diagnostic(span = $s, message = "no-raw-colors: A raw colour: use the theme's tokens (DESIGN.md) instead.", severity = "error")
 }

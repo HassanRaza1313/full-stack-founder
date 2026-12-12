@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: "The first time a product goes online for real: where it runs, the accounts and settings it needs, the production database, the address, monitoring, and a check that it answers safely. Guided, one step at a time; the founder signs in and pastes every key."
+description: "The first time a product goes online for real. It covers where it runs, the accounts and settings it needs, the production database, the address and monitoring. Then it checks that the app answers safely. Guided, one step at a time; the founder signs in and pastes every key."
 argument-hint: "[product]"
 disable-model-invocation: true
 user-invocable: false

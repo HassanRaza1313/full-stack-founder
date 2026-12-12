@@ -4,7 +4,9 @@
 // by kind, and proposes a rule (a lint rule, a check, a test habit) for any kind seen twice or more that has no rule yet.
 // Accepted rules are recorded in docs/engineering.md's "## Learned rules", so they aren't proposed again.
 //   node learn.mjs [--dir .]                   → { builds, proposals: [{ kind, seen, examples, rule }] }
-//   node learn.mjs --accept <kind> [--dir .]   → records it as a learned rule
+//   node learn.mjs --accept <kind> [--dir .]   → records it as a learned rule, and the builder task that makes it real
+//   --offline: skip reading the founder's pull request comments (gh)
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from './lib.mjs';
@@ -28,6 +30,8 @@ export const KINDS = [
   { kind: 'dead-code', match: /unused (import|variable|export|file|code)|dead code/i, rule: 'Lint: noUnusedImports and noUnusedVariables as errors.' },
   { kind: 'scope-creep', match: /scope creep|nobody asked|not in the spec|beyond the spec/i, rule: 'Packets list "Not in this ticket"; the review flags any changed file outside the packet\'s files: line.' },
   { kind: 'performance', match: /slow|layout shift|\bCLS\b|\bLCP\b|bundle (size|too)|too heavy|page weight/i, rule: 'Lighthouse CI in the pull request against the spec\'s performance budgets.' },
+  { kind: 'cross-tab', match: /(other|second|two|another) (browser )?tabs?|cross.?tab|storage event|stale (copy|state|data)|lost update|overwrit\w* (the )?(other|newer)/i, rule: 'Saved data two tabs or devices can change is written with a version check (update … where version = n), and the skeleton writes a two-tab test that edits in both and expects no lost change.' },
+  { kind: 'comments', match: /comments? (heavy|explain\w* a workaround|hide|instead of)|commented.?out|too many comments/i, rule: 'Review: a diff whose comment lines pass 10% is flagged, and a comment that explains a workaround becomes the fix, an ADR or a test name instead.' },
   // From the runner's own checks on tickets.
   { kind: 'tests-edited', match: /changed tests the skeleton wrote/i, rule: 'The skeleton\'s tests were wrong or unclear more than once: the plan review names each test\'s purpose, and the builder replies "needs architect" instead of editing.' },
   { kind: 'ticket-lint', match: /^lint:/m, rule: 'Format and lint on every save already runs: make the failing lint rule part of the ticket brief\'s "Do" line, or fix the rule if it\'s noise.' },
@@ -44,6 +48,13 @@ for (const b of builds) {
   for (const e of ledger.log ?? []) for (const p of e.problems ?? []) items.push({ from: b, text: p });
   const reviews = existsSync(b) ? readdirSync(b).filter((f) => /^review(-\d+)?\.md$/.test(f)) : [];
   for (const f of reviews) for (const l of read(join(b, f)).split(/\r?\n/)) if (/\[P[123]\]/.test(l)) items.push({ from: b, text: l });
+  // The mutation sample's survivors: each is a weak test the review may not have named.
+  for (const m of ledger.mutation?.survivors ?? []) items.push({ from: b, text: `weak test: no test failed when ${m.file}:${m.line} changed ${m.from} to ${m.to}` });
+  // What the founder said on the pull request (Pocock's retro: human review is the best signal). Skipped offline.
+  if (ledger.pr && !args.offline) {
+    const said = spawnSync(`gh pr view ${JSON.stringify(ledger.pr)} --json comments,reviews -q "[.comments[].body, .reviews[].body] | .[]"`, { cwd: dir, shell: true, encoding: 'utf8', timeout: 30_000 });
+    for (const l of (said.status === 0 ? said.stdout : '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) items.push({ from: b, text: l, founder: true });
+  }
 }
 // verify's findings (filed as issues), from each dated folder.
 for (const d of existsSync(art) ? readdirSync(art).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)) : []) {
@@ -60,12 +71,16 @@ if (args.accept) {
   if (!/^## Learned rules/m.test(text)) text = `${text.trimEnd()}\n\n## Learned rules\n\nRules added because the same mistake happened twice (learn.mjs). Each is enforced where the line says.\n`;
   if (!text.includes(`(${k.kind})`)) text = `${text.trimEnd()}\n- ${k.rule} (${k.kind}, ${new Date().toISOString().slice(0, 10)})\n`;
   writeFileSync(engineering, text, 'utf8');
-  console.log(JSON.stringify({ accepted: k.kind, rule: k.rule, file: 'docs/engineering.md' }));
+  // The builder who makes the rule real ends with the ratchet, so code that already breaks it doesn't fail the build:
+  // today's count becomes the baseline, and it may only go down.
+  const ratchet = existsSync(join(dir, '.biome', 'ratchet.mjs'));
+  console.log(JSON.stringify({ accepted: k.kind, rule: k.rule, file: 'docs/engineering.md',
+    task: `Make this rule real, the way it says (a lint rule goes in .biome/ as a GritQL file whose message starts "${k.kind}: ", and in biome.json's plugins): ${k.rule}${ratchet ? ' Then run node .biome/ratchet.mjs --init, so existing code that breaks it is counted, not failed.' : ''} Commit.` }));
   process.exit(0);
 }
 
 const proposals = KINDS.map((k) => {
   const hits = items.filter((i) => k.match.test(i.text));
-  return { kind: k.kind, seen: hits.length, builds: new Set(hits.map((h) => h.from)).size, examples: hits.slice(0, 2).map((h) => h.text.split(/\r?\n/)[0].slice(0, 140)), rule: k.rule };
+  return { kind: k.kind, seen: hits.length + hits.filter((h) => h.founder).length, founder: hits.some((h) => h.founder), builds: new Set(hits.map((h) => h.from)).size, examples: hits.slice(0, 2).map((h) => h.text.split(/\r?\n/)[0].slice(0, 140)), rule: k.rule };
 }).filter((p) => p.seen >= 2 && !learned.includes(`(${p.kind}`)).sort((a, b) => b.seen - a.seen);
 console.log(JSON.stringify({ builds: builds.length, looked_at: items.length, proposals, accept: proposals.length ? 'node learn.mjs --accept <kind> --dir . (then make the rule real: the lint rule, check or test it names)' : '' }, null, 1));

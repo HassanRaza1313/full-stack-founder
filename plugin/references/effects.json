@@ -1,0 +1,71 @@
+{
+ "$comment": "Signature effects for landing pages, only when the founder asks to make it stand out. One per page: recommend the one that fits the product, show 2 others. Each works without a mouse, keeps the page within its speed budget (largest content in 2.5 s), has a still version for reduced motion and a lighter one for phones. The examples are live sites, checked monthly with the reference sites (moodboard.mjs check-sites).",
+ "effects": [
+  {
+   "key": "scroll-story",
+   "name": "A scroll story",
+   "what": "The product stays pinned while scrolling turns it, opens it or steps through what it does, one idea per screen",
+   "fits": "a physical or visual product with a few strong features",
+   "example": { "url": "https://www.apple.com/airpods-pro/", "title": "Apple AirPods Pro" },
+   "build": "gsap-scrolltrigger, gsap-react",
+   "phone": "shorter pins, still frames between sections",
+   "still": "each step as a still image with its caption",
+   "weight": "medium"
+  },
+  {
+   "key": "living-gradient",
+   "name": "A living gradient",
+   "what": "A soft, slowly moving colour field behind the headline, in the brand's colours",
+   "fits": "any product that wants to feel modern and calm; a good first choice",
+   "example": { "url": "https://stripe.com", "title": "Stripe" },
+   "build": "threejs-shaders",
+   "phone": "a lower resolution, half the frame rate",
+   "still": "the gradient as a still image",
+   "weight": "light"
+  },
+  {
+   "key": "product-loop",
+   "name": "The product, playing by itself",
+   "what": "A short loop of the real product in use as the hero, with a cursor doing the main flow",
+   "fits": "software whose main flow takes under 20 seconds to show; the most honest choice",
+   "example": { "url": "https://www.cursor.com", "title": "Cursor" },
+   "build": "demo-walkthrough.mjs --loop (no animation library)",
+   "phone": "the same video, smaller",
+   "still": "the loop's last frame (loop-still.png)",
+   "weight": "light"
+  },
+  {
+   "key": "scene-flythrough",
+   "name": "A 3D flythrough",
+   "what": "Scrolling moves a camera through a 3D world that tells the product's story",
+   "fits": "a brand that wants to be remembered more than understood quickly; studios, launches",
+   "example": { "url": "https://www.igloo.inc", "title": "Igloo Inc" },
+   "build": "threejs-react-three-fiber, gsap-scrolltrigger",
+   "phone": "a pre-rendered video of the flight",
+   "still": "three key frames as images",
+   "weight": "heavy"
+  },
+  {
+   "key": "touchable-hero",
+   "name": "A hero you can touch",
+   "what": "A 3D object or field that reacts to the pointer or to tilting the phone",
+   "fits": "creative tools, studios, playful brands",
+   "example": { "url": "https://lusion.co", "title": "Lusion" },
+   "build": "threejs-react-three-fiber or threejs-shaders",
+   "phone": "it reacts to scrolling instead",
+   "still": "the object at rest",
+   "weight": "heavy"
+  },
+  {
+   "key": "showcase-carousel",
+   "name": "A showcase carousel",
+   "what": "Many items (features, releases, customers) on a rotating or sliding stage you move through by scrolling or dragging",
+   "fits": "a product with many parts or a big release to show at once",
+   "example": { "url": "https://www.shopify.com/editions", "title": "Shopify Editions" },
+   "build": "gsap-scrolltrigger, gsap-react",
+   "phone": "a plain swipeable row",
+   "still": "a grid",
+   "weight": "medium"
+  }
+ ]
+}

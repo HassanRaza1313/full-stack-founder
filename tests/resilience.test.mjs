@@ -59,10 +59,14 @@ test('setup-product --no-repo, then --publish: on this computer first, a private
   const brief = out.products?.find((p) => p.name === 'Live Scores');
   assert.ok(brief, JSON.stringify(out).slice(0, 600));
   assert.equal(brief.source, 'this computer (not on GitHub yet)');
+  const state = () => readFileSync(join(s.products, 'live-scores', 'product', 'STATE.md'), 'utf8');
+  assert.match(state(), /^links: repo not on GitHub yet ·/m, 'no link to a repo that doesn\'t exist');
+  assert.doesNotMatch(state(), /github\.com/);
 
   const second = setup('--publish');
   assert.equal(second.status, 0, second.stderr + second.stdout);
   assert.equal(s.gh().repos['tester/live-scores'].visibility, 'PRIVATE');
+  assert.match(state(), /^links: repo https:\/\/github\.com\/tester\/live-scores ·/m, 'the link once the repo exists');
   body = s.gh().issues[0].body;
   assert.match(body, /^repo: tester\/live-scores$/m);
   assert.doesNotMatch(body, /^local:/m);

@@ -5,11 +5,15 @@
 // the running app (in Docker). Full logs go to .artifacts/<date>/verify/; the chat
 // gets one short JSON summary.
 //   node verify.mjs [--dir .] [--skip build,semgrep] [--only test,text]
+// `debt` lists the code's `shortcut:` comments (known, deliberate shortcuts) for the QA summary.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, productDir } from './lib.mjs';
+
+// Python tools (Semgrep) write files in UTF-8, not the Windows code page, so every reader can parse them.
+process.env.PYTHONUTF8 = '1';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -50,6 +54,8 @@ function semgrepCmd() {
 const steps = [
   ['check', () => commands.check],
   ['typecheck', () => commands.typecheck],
+  // The lint ratchet (products from the template): no rule may have more problems than its baseline.
+  ['ratchet', () => (existsSync(join(dir, '.biome', 'ratchet.mjs')) ? 'node .biome/ratchet.mjs' : null)],
   ['build', () => commands.build],
   ['test', () => `node "${join(here, 'env.mjs')}" test --dir .`, (r) => { try { const j = JSON.parse(r.all.slice(r.all.indexOf('{'))); return { passed: j.passed, failed: j.failed, failing: j.failing }; } catch { return {}; } }],
   ['text', () => `node "${join(here, 'env.mjs')}" text --dir .`, (r) => { try { const j = JSON.parse(r.all.slice(r.all.indexOf('{'))); return { garbled: j.count, files: [...new Set(j.garbled.map((g) => g.split(':')[0]))] }; } catch { return {}; } }],
@@ -78,7 +84,7 @@ const steps = [
 // The attack scan needs the app running; each step that can't run says why.
 const appUp = commands.url ? await fetch(commands.url).then(() => true, () => false) : false;
 const whyNot = {
-  gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
+  ratchet: 'no lint ratchet (.biome/ratchet.mjs)', gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
   advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
   zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running: say "set everything up"',
 };
@@ -100,7 +106,10 @@ for (const [name, cmd, parse] of steps) {
   results.push({ name, ran: true, ok, seconds: Math.round(r.ms / 1000), ...(r.timedOut && { timedOut: true }), ...extra, ...(!ok && { tail: tail(r.all) }), log: log.slice(dir.length + 1) });
 }
 const failed = results.filter((r) => r.ran && !r.ok).map((r) => r.name);
-const summary = { ok: failed.length === 0, failed, notRun: results.filter((r) => !r.ran).map((r) => `${r.name}: ${r.why}`), steps: results, folder: out.slice(dir.length + 1) };
+// Known shortcuts (`shortcut: <limit>, <when to upgrade>` comments): the product's deliberate debt, listed so it's seen.
+const debt = spawnSync('git grep -n -I -E "shortcut: " -- ":!*.md" ":!.artifacts"', { cwd: dir, shell: true, encoding: 'utf8' }).stdout
+  .split(/\r?\n/).filter(Boolean).slice(0, 20).map((l) => { const [file, line, ...rest] = l.split(':'); return { file, line: Number(line), text: rest.join(':').replace(/^.*?shortcut:\s*/, '').trim().slice(0, 120) }; });
+const summary = { ok: failed.length === 0, failed, debt, notRun: results.filter((r) => !r.ran).map((r) => `${r.name}: ${r.why}`), steps: results, folder: out.slice(dir.length + 1) };
 writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 2));
 console.log(JSON.stringify(summary, null, 1));
 process.exit(failed.length ? 1 : 0);

@@ -378,3 +378,13 @@ test('verify.mjs: runs the product commands in one call, reports failures with a
   assert.ok(out.notRun.some((n) => n.startsWith('build')), 'a missing command is named, not failed');
   assert.ok(existsSync(join(repo, out.folder, 'typecheck.log')));
 });
+
+test('template supply chain: actions pinned to commits, a Dependabot cooldown, pnpm refuses brand-new packages', () => {
+  const t = (f) => readFileSync(join(plugin, 'templates', 'product', f), 'utf8');
+  for (const f of ['ci.yml', 'gitleaks.yml', 'backup.yml']) {
+    for (const [, ref] of t(`.github/workflows/${f}`).matchAll(/uses:\s*\S+@(\S+)/g)) assert.match(ref, /^[0-9a-f]{40}$/, `${f}: ${ref} is a tag, not a commit`);
+  }
+  assert.equal((t('.github/dependabot.yml').match(/cooldown:\s*\n\s+default-days: 7/g) ?? []).length, 2);
+  const ws = t('pnpm-workspace.yaml');
+  for (const line of ['minimumReleaseAge: 10080', 'trustPolicy: no-downgrade', 'blockExoticSubdeps: true']) assert.ok(ws.includes(line), line);
+});

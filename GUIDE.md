@@ -37,6 +37,7 @@ claude plugin list
 
 - **It asks one thing first: what are you bringing?** Any mix of the idea in your head, your goals, notes or documents, and code (a folder or a GitHub link).
 - **Nothing to install for an idea or documents.** Setup happens only when a step needs it, and it says why first.
+- **Just opening a session?** Say hi. It offers a short choice: carry on with your latest product, another project, or something new.
 - **Want to keep it?** Say "keep it". The first time, it sets up a private place on GitHub (about 5 minutes) and moves the idea in.
 
 ---
@@ -47,10 +48,10 @@ claude plugin list
 check my idea: <your idea, in a sentence or two>
 ```
 
-- **A few questions about what you want,** never about the market: up to 3 for an idea, up to 6 with goals, and only the gaps if you brought files. "Not sure" is a fine answer: the research fills it in.
+- **A few questions about what you want,** never about the market. Up to 3 for an idea, up to 6 with goals. If you brought files, it asks only about what they don't say. "Not sure" is a fine answer: the research fills it in.
 - **You confirm "your idea, as it stands"** before anything judges it.
 - **It researches** the market, the rules and the competitors.
-- **You get one screen:** 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then what's promising, what's risky, **whether it can pay** (price × the customers it can reach × the cost to serve, as one line), what would change the verdict, and a stronger version of your idea if the research finds one.
+- **You get one screen:** 🟢 worth building, 🟡 worth a closer look with changes, or 🔴 not as it stands. Then: what's promising, what's risky, and **whether it can pay** (price × the customers it can reach × the cost to serve, in one line). It also says what would change the verdict. If the research finds a stronger version of your idea, it shows that too.
 
 **Then say:** **prove it**, **build it anyway** (your call; the verdict is only advice, and your decision is recorded), **keep it** or **park it**.
 
@@ -63,10 +64,10 @@ prove <idea>
 ```
 
 - **Customers and demand:** who has the problem, in their own words, and how to reach them.
-- **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. **You talk to 3 to 5** and tell it what you heard, in any form. Each talk ends with one free ask (the waitlist at the price, a pilot date or a letter of intent): a yes means more than praise.
+- **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. **You talk to 3 to 5** and tell it what you heard, in any form. Each talk ends with one free ask: the waitlist at the price, a pilot date or a letter of intent. A yes tells you more than praise.
 - **The shape and the money:** who exactly it's for, the first version (what's in and out), pricing, costs and break-even.
-- **One board vote:** three advisers vote "build it?", or with a stronger version, "build yours, build version 2, or neither?", with any conditions in plain words.
-- **The product plan:** two pages you approve: who it's for, the problem and the promise, why it wins, the first version, the price and the money, the risks, what's still untested and what changed from your idea. Every later step works from it instead of asking you again.
+- **One board vote:** three advisers vote on "build it?". With a stronger version, they vote on "build yours, build version 2, or neither?". Any conditions are in plain words.
+- **The product plan:** two pages for you to approve. They say who it's for, the problem and the promise, and why it wins. They also cover the first version, the price and the money, the risks, what's still untested, and what changed from your idea. Every later step works from it instead of asking you again.
 
 **Then say:** build it (or "build version 2"), change it, park it or drop it.
 
@@ -80,13 +81,13 @@ build <idea>
 
 | It does | You decide |
 |---|---|
-| Asks a few plain questions about how big and how live it needs to be ("not sure" is fine), then recommends how to build it, or two or three setups to compare, each with a free test version and the cost for real customers | Yes, "show me the choices" or "pick for me" |
+| Asks a few plain questions about how big it needs to be ("not sure" is fine). Then it recommends how to build it, or shows two or three setups to compare. Each has a free test version and the cost for real customers | Yes, "show me the choices" or "pick for me" |
 | Suggests 5 names, best first, and makes a private GitHub repo for the product | Yes to the name. Or "not on GitHub yet": it stays on your computer until you say **back it up to GitHub** |
-| Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each) | Approve the spec |
-| **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"), or say **other styles** for all eight, or share your own links |
-| Builds the screens, then the critique fixes them. Landing pages get expressive motion; 3D only if you ask | Later changes in plain words as often as you like ("calmer", "make it 3D") |
-| Builds it test-first, in thin slices (about 30 minutes). Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume** | Look it over and say yes |
-| Checks it in a real browser: speed, load against your stated scale, and security (secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app) against a named standard, OWASP ASVS Level 1 | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
+| Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each). A small change, like one screen, skips the long interview | Approve the spec. Unsure how something should look? Say **want to see 2 quick versions?** |
+| **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"). Or say **other styles** to see all eight, or share your own links. Torn between two? Say **see it on my app** |
+| Builds the screens, then the critique fixes them, checked in screenshots with real-looking data. Landing pages get expressive motion; 3D only if you ask | Later changes in plain words as often as you like ("calmer", "make it 3D") |
+| Builds it test-first, in small parts (about 30 minutes). The first time, it says what to expect and waits for your **go**. Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume**. It ends with what's new, a link to try it, and whether the change can be undone | Try it, then say yes |
+| Checks it in a real browser: speed, and how it handles the number of people you expect. Then security, against a named standard (OWASP ASVS Level 1). It runs a secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
 | Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
 
 Screenshots of other sites stay private: they guide the design and are never shipped. They're kept on your computer for 30 days, so picking again is instant.
@@ -103,8 +104,8 @@ Screenshots of other sites stay private: they guide the design and are never shi
 
 One step at a time, with the monthly cost of every part before you say yes:
 
-1. **Where it runs:** Cloudflare Workers Paid (about $5 a month for all your products, the same setup as your demos), or Vercel Pro (about $20 a month) if a product outgrows it.
-2. **Accounts,** only for the parts your product uses (hosting, database, error alerts, and email, payments or analytics if it has them): what each is for, the exact page to open and what to click.
+1. **Where it runs:** Cloudflare Workers Paid, about $5 a month for all your products (the same setup as your demos). If a product outgrows it: Vercel Pro, about $20 a month.
+2. **Accounts,** only for the parts your product uses: hosting, database, error alerts, and email, payments or analytics if it has them. For each: what it's for, the exact page to open and what to click.
 3. **The production database,** with backups.
 4. **Settings:** it lists the ones still missing, by name only. **You paste every key yourself,** from the provider's page straight into the host. It never sees, types or prints a password, key or token.
 5. **The address:** the host's free one first, or your own domain with the exact DNS records to add.
@@ -123,6 +124,8 @@ Payments go live only on your word, after your business details are in. Later ve
 | A name, colours, type, a logo or a brand guide | `/founder:ceo brand <product>` |
 | Your brand kit on one page, to look at or change | "show my brand kit", then "change the colours" |
 | A case study with an early-access form, demo, launch clip, posts and video | `/founder:ceo launch <product>` |
+| A landing page that people remember: one signature effect | "make it stand out" |
+| A short clip of your product in use, playing by itself, for your page or a post | "make a demo video" |
 | Every post, with its words and its picture together, as draft, approved or posted | "show my content" |
 | People to sell to, with email drafts in your Gmail and LinkedIn messages ready to copy | `/founder:ceo find customers for <product>` |
 | Your leads in a Google Sheet | "show my leads" |
@@ -131,8 +134,8 @@ Payments go live only on your word, after your business details are in. Later ve
 | Your week in about 15 minutes: what users said, follow-ups, support | "weekly check-in" |
 | A real, paid product: production, payments and the accounts it needs | "make <product> a real product" |
 
-- **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes.
-- **Found in search:** before a product goes public, launch prep (or say **launch prep** any time) sets its search description and titles, the sitemap and a link-preview image. A phone app also gets its App Store and Google Play listing.
+- **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes. A bug is tried on your app first, so only real ones are filed.
+- **Found in search:** before a product goes public, launch prep sets its search description and titles, the sitemap and a link-preview image. You can also say **launch prep** at any time. A phone app also gets its App Store and Google Play listing.
 - **You post and send everything yourself.** It only writes drafts.
 
 ---
@@ -204,7 +207,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 |---|---|---|---|---|
 | Ideas | `/founder:ceo set up for ideas` | Free, about 10 minutes | Git, Node.js, pnpm, the GitHub CLI, Python, your git name with GitHub's private email, your private workspace repo | Have a GitHub account and sign in once in your browser. On a Mac, install Homebrew first |
 | Build | `/founder:ceo set up for building` | Free | TypeScript support, current library docs (Context7), Impeccable for design, Playwright for browser tests, gitleaks for secrets | Install Docker (Mac: OrbStack, lighter) for the database and the attack scan; setup shows the steps |
-| Showcase | `/founder:ceo set up for the showcase` | Free, or about $10 a year with a domain | FFmpeg and the video skills, the Cloudflare and Vercel tools, read-only access to your signups | Sign in to Cloudflare (demos) and Vercel (your portfolio site), create one free Supabase project named `studio`, build your portfolio site with the plugin |
+| Showcase | `/founder:ceo set up for the showcase` | Free, or about $10 a year with a domain | FFmpeg and the video skills, the Cloudflare and Vercel tools, read-only access to your signups | Sign in to Cloudflare (demos) and Vercel (your portfolio site). Create one free Supabase project named `studio`. Build your portfolio site with the plugin |
 | Going live | `/founder:ceo put <product> online` | The hosting you choose | Checks which tools are signed in and which settings are missing | Create each account and paste each key, one at a time ([section 6](#6-put-it-online)) |
 
 **Your choices:** the workspace repo name (default `<you>/studio-workspace`, private); the products folder (a roomy non-system drive, else `~/Code`); heavy tools on another drive (Windows, small C drive); your site address (your own domain, its DNS on Cloudflare, so demos get `<product>.yourdomain.com`; or free `workers.dev` addresses for now); the media folder (any local folder, or Google Drive for desktop to share it). Demos run on Cloudflare's free plan, which allows commercial use; Vercel's free plan is for your personal portfolio site only. Paying products move to paid hosting when they go online.
@@ -213,7 +216,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 
 ## 11. Save tokens
 
-- **See the cost first.** Every journey shows its estimate and where you can stop.
+- **See the cost first.** Every step shows its estimate and where you can stop.
 - **Switch off connectors you don't need** (mail, calendar, docs) for founder sessions. Every helper agent loads them before it starts.
 - **Research runs lean by default.** A cheaper model gathers the evidence once, and the judging model reads only the notes.
 - **Stop after Check** when you only need a quick answer: it's enough to drop a weak idea.
@@ -233,7 +236,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 | **Board** | Three advisers who vote on big decisions |
 | **Proof** | The tests and screenshots that show a change works |
 | **P1** | A serious problem. It ships only at zero |
-| **Tokens** | How Claude measures work. Each journey shows its estimate first |
+| **Tokens** | How Claude measures work. Each step shows its estimate first |
 
 ## If something breaks
 

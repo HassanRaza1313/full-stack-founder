@@ -119,6 +119,14 @@ export async function startApp(repoDir) {
   throw new Error(`The app didn't answer at ${commands.url} within 3 minutes (${commands.dev}).`);
 }
 
+/** A spec's user story in a few plain words for the founder: its short title, or what "As a user, I want to …" wants. */
+export function plainStory(line) {
+  const s = line.replace(/\*\*|__|`/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+  const title = s.replace(/\s*\bAs an? [^,]+, I want\b.*$/i, '').trim();
+  if (title) return title.slice(0, 160);
+  const want = s.match(/^As an? [^,]+, I want (?:to )?(.+?)(?:, so that\b.*)?\.?$/i)?.[1] ?? s;
+  return `${want.charAt(0).toUpperCase()}${want.slice(1)}.`.slice(0, 160);
+}
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

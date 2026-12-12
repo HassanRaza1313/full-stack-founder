@@ -1,4 +1,5 @@
 import { serverEnv } from "@repo/shared";
+import { saveFeedback } from "@/lib/adapters/feedback-store";
 import { limit } from "@/lib/adapters/ratelimit";
 import { parseFeedback } from "@/lib/feedback";
 
@@ -20,19 +21,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Feedback isn't set up yet." }, { status: 503 });
   }
 
-  const res = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/feedback`, {
-    method: "POST",
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify({ ...parsed.value, user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null }),
-  });
-  if (!res.ok) {
-    console.error("[feedback] insert failed:", res.status);
-    return Response.json({ error: "Something went wrong. Please try again." }, { status: 502 });
-  }
+  const saved = await saveFeedback(env, { ...parsed.value, user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null });
+  if (!saved) return Response.json({ error: "Something went wrong. Please try again." }, { status: 502 });
   return Response.json({ ok: true }, { status: 201 });
 }

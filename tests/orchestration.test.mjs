@@ -48,7 +48,9 @@ test('trim-template: the whole template, with no parts, leaves no markers and no
     assert.deepEqual(hits.map((f) => f.slice(dir.length + 1)), [], `${word} is gone`);
   }
   assert.doesNotMatch(readFileSync(join(dir, 'package.json'), 'utf8'), /"db:/);
-  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8')).services, []);
+  const services = JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8'));
+  assert.deepEqual(services.services, []);
+  assert.equal(services.commands.seed, undefined, 'no database, no seed command');
 });
 
 const hook = (name, input, env) => spawnSync('node', [join(plugin, 'scripts', 'hooks', name)], { input: JSON.stringify(input), encoding: 'utf8', env });
@@ -112,6 +114,10 @@ test('names.mjs and shots.mjs: say how to use them when called without what they
   const shots = s.run('shots.mjs', []);
   assert.equal(shots.status, 1);
   assert.match(shots.stderr, /Usage: shots\.mjs --url/);
+  assert.match(shots.stderr, /--storage <sample\.json>/);
+  const briefs = (f) => readFileSync(join(plugin, 'skills', 'design', 'briefs', f), 'utf8');
+  assert.match(briefs('screens.md'), /\.artifacts\/design\/sample\.json/);
+  assert.match(briefs('critique.md'), /--storage \.artifacts\/design\/sample\.json/);
 });
 
 test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1', () => {
@@ -125,7 +131,7 @@ test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1
   assert.equal(s.run('contrast.mjs', ['#000 on #fff']).status, 0);
 });
 
-test('design: a family, then three references, then one contract from the pick, with no previews', () => {
+test('design: a family, then three references, then one contract from the pick; previews only when asked, and thrown away', () => {
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(card, /moodboard\.mjs" families/);
   assert.match(card, /moodboard\.mjs"? refs --family/);
@@ -135,22 +141,58 @@ test('design: a family, then three references, then one contract from the pick, 
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
   assert.match(brief, /take properties from the pick, never its content/);
   assert.match(brief, /contrast\.mjs/);
-  assert.match(brief, /No previews/);
+  assert.match(brief, /take only the decision from the picked one, never its code/);
+  assert.match(card, /"Not sure"\*\* or torn between two: offer "\*\*see it on my app\*\*"[^\n]*preview\.md/);
+  const preview = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'preview.md'), 'utf8');
+  assert.match(preview, /throwaway/);
+  assert.match(preview, /real copy for this product/);
+  assert.match(preview, /shots\.mjs" --serve \.artifacts\/design\/previews/);
+  const critique = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'critique.md'), 'utf8');
+  for (const law of ['Fitts', 'Von Restorff', 'Jakob', 'Doherty', 'goal gradient: never faked', 'peak-end', 'Miller']) assert.ok(critique.includes(law), law);
+  assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /\*\*Feedback states\*\*[\s\S]*pending → done or failed[\s\S]*says what's missing/);
   assert.match(brief, /Simple first/);
   assert.match(brief, /exactly one of `threejs-shaders`/);
   assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /craft-floor\.md/);
 });
 
-test('session-state hook: hands a product session its stage and next step; silent elsewhere', () => {
+test('session-state hook: a product session gets its state, an opening choice and one tip; elsewhere, the most recent product', () => {
   const s = sandbox();
-  const repo = product(s, 'shop');
-  const r = hook('session-state.mjs', { cwd: repo }, s.env);
-  const ctx = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
-  assert.match(ctx, /stage: spec/);
-  assert.match(ctx, /next: say: design it/);
-  assert.match(ctx, /\*\*Done:\*\* the spec/);
+  const repo = product(s, 'shop', { 'README.md': '# Shop\n' });
+  const ctx = (cwd) => { const r = hook('session-state.mjs', { cwd }, s.env); return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : ''; };
+  let c = ctx(repo);
+  assert.match(c, /stage: spec/);
+  assert.match(c, /next: say: design it/);
+  assert.match(c, /\*\*Done:\*\* the spec/);
+  // The opening: only when the first message doesn't say what to do; the product first, recommended; at most 4 lines.
+  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that\./);
+  assert.match(c, /1\. \*\*Carry on with Shop\*\*: design it \(recommended\)\n2\. \*\*Something new:\*\* an idea of yours, or "\*\*find me ideas\*\*"\n3\. \*\*Not sure:\*\*/);
+  assert.doesNotMatch(c, /Another project/, 'no other projects, so no such option');
+  // One tip, fitting the next step, and never the same one twice.
+  assert.match(c, /One tip for this session[^\n]*natural pause[^\n]*\*\*see it on my app\*\*/);
+  // Then the tips for any stage, then none: once every fitting tip was shown, sessions stay quiet.
+  const later = [0, 1, 2].map(() => ctx(repo).match(/One tip for this session: [^:]*: (.+)$/m)?.[1] ?? null);
+  assert.match(later[0], /\*\*pause\*\*/);
+  assert.match(later[1], /"Not sure" is always a fine answer/);
+  assert.equal(later[2], null);
+  // Elsewhere: the product worked on most recently (its STATE.md changed last), the others behind one option.
+  const products = join(s.root, 'products');
+  gitRepo(join(products, 'rota'), { 'README.md': '# Rota Meals\n', 'product/STATE.md': 'stage: building\nnext: say: verify it\n' });
+  gitRepo(join(products, 'pack'), { 'README.md': '# Pack\n', 'product/STATE.md': 'stage: spec\nnext: the outside-test prerequisites in HANDOFF.md, then a close-friend test, then post the launch\n' });
+  const old = new Date(Date.now() - 86_400_000);
+  utimesSync(join(products, 'pack', 'product', 'STATE.md'), old, old);
   const plain = gitRepo(join(s.root, 'notes'), { 'a.md': 'x' });
-  assert.equal(hook('session-state.mjs', { cwd: plain }, s.env).stdout, '');
+  c = ctx(plain);
+  assert.match(c, /most recent first: Rota Meals, Pack\./);
+  assert.match(c, /1\. \*\*Carry on with Rota Meals\*\*: verify it \(recommended\)\n2\. \*\*Another project\*\* \(1 more; list them only if picked\)\n3\. \*\*Something new/);
+  // A long next step shows only its first step.
+  utimesSync(join(products, 'pack', 'product', 'STATE.md'), new Date(), new Date());
+  assert.match(ctx(plain), /1\. \*\*Carry on with Pack\*\*: the outside-test prerequisites in HANDOFF\.md \(recommended\)/);
+  // Cheap: a few hundred tokens, and quick.
+  assert.ok(c.length < 1200, `${c.length} characters`);
+  const t0 = Date.now(); ctx(plain); assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
+  // No workspace products and not a product: silent, as before.
+  const bare = sandbox();
+  assert.equal(hook('session-state.mjs', { cwd: gitRepo(join(bare.root, 'notes'), { 'a.md': 'x' }) }, bare.env).stdout, '');
 });
 
 test('after-edit hook: stops garbled text as soon as it is written, only in product repos', () => {
@@ -231,6 +273,11 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
   utimesSync(after, new Date(Date.now() - 120_000), new Date(Date.now() - 120_000));
   assert.equal(check().ok, false, 'a re-shoot older than the critique\'s shot is stale');
   utimesSync(after, new Date(), new Date());
+  // An app that saves data in the browser has sample data: the re-shoot must show a filled screen too (T3 saw only empty ones).
+  writeFileSync(join(repo, '.artifacts', 'design', 'sample.json'), '{"tallies":"[]"}');
+  assert.ok(check().missing.some((m) => /with sample data/.test(m.what) && /--storage/.test(m.do)), 'an empty-only re-shoot keeps the stage open');
+  writeFileSync(join(repo, '.artifacts', 'design', 'after', 'home-filled-390x844.png'), 'png');
+  assert.ok(!check().missing.some((m) => /with sample data/.test(m.what)));
   writeFileSync(join(repo, 'src-new.tsx'), 'export {}\n');
   assert.ok(check().missing.some((m) => /work is committed \(1 file not saved: src-new\.tsx\)/.test(m.what)), 'unsaved work keeps the stage open');
   const build = json(s.run('done.mjs', ['build', '--dir', repo]));
@@ -252,4 +299,28 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
       assert.match(brief, /Stop\.\s*$/m, `${b}.md ends by stopping`);
     }
   }
+});
+
+test('spec: a small change skips the interview; a look-and-feel question gets previews, not words', () => {
+  const card = readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8');
+  assert.match(card, /0\. \*\*Small change\?\*\* If it's one screen and one flow, with no sign-in, payments, deletion or change to saved data/);
+  assert.match(card, /no grilling, no threat model, one ticket\. "Not sure" or anything bigger: the full steps/);
+  assert.match(card, /want to see 2 quick versions\?[\s\S]*preview\.md`, task "layout: <the question>/);
+  assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /\*\*Show, don't describe\.\*\*/);
+});
+
+test('tips and the build close: every phrase a tip offers is one a skill handles; the build closes in plain words', () => {
+  const skills = readdirSync(join(plugin, 'skills')).map((d) => join(plugin, 'skills', d, 'SKILL.md')).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8').toLowerCase()).join('\n');
+  const { tips } = JSON.parse(readFileSync(join(plugin, 'references', 'tips.json'), 'utf8'));
+  assert.ok(tips.length >= 6 && tips.length <= 12);
+  for (const t of tips) {
+    assert.ok(t.tip.length <= 140, `${t.id}: one short line`);
+    for (const [, phrase] of t.tip.matchAll(/\*\*([^*]+)\*\*/g)) {
+      const words = phrase.toLowerCase().replace(/^make a /, '').replace(/[?]/g, '');
+      assert.ok(skills.includes(words), `${t.id}: no skill handles "${phrase}"`);
+    }
+  }
+  const card = readFileSync(join(plugin, 'skills', 'build', 'SKILL.md'), 'utf8');
+  assert.match(card, /\*\*Close, in plain words:\*\* "What people can do now:" and the `whatsNew` lines, then `tryIt` and `undo`/);
+  assert.match(card, /only on "\*\*show me the detail\*\*"/);
 });

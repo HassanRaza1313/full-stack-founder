@@ -1,6 +1,6 @@
 ---
 name: brand
-description: The brand and launch checklist, once the first version is built. One screen of everything marketing can make (name, positioning, voice, colours, type, logo, guidelines, social kit, launch pieces), with the right ones already ticked for how the product sells. The founder ticks or unticks; each picked item then comes as 3 ranked options (5 for names) with a recommended pick. Also used by setup (the name) and design (colours and type) when they need one piece.
+description: The brand and launch checklist, once the first version is built. One screen of everything marketing can make (name, positioning, voice, colours, type, logo, guidelines, social kit, launch pieces). The right ones are already ticked for how the product sells. The founder ticks or unticks; each picked item then comes as 3 ranked options (5 for names) with a recommended pick. Also used by setup (the name) and design (colours and type) when they need one piece.
 argument-hint: "[item] [product]"
 disable-model-invocation: true
 user-invocable: false

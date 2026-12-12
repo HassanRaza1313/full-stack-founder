@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Get this computer ready for what you're about to do, and nothing more: saving ideas (ideas), building (build), launching (showcase) or running a paid product (graduate). Flows call it just in time; say \"set everything up\" to do it all now. What it can install, it does in one approved batch; accounts and sign-ins are one at a time, with exact steps. Resumable."
+description: "Get this computer ready for your next step, and nothing more. The steps: saving ideas (ideas), building (build), launching (showcase) or running a paid product (graduate). Flows call it just in time; say \"set everything up\" to do it all now. What it can install, it does in one approved batch; accounts and sign-ins are one at a time, with exact steps. Resumable."
 argument-hint: "[ideas|build|showcase|graduate] | check"
 disable-model-invocation: true
 user-invocable: false
@@ -15,7 +15,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
 **What they see** is the point of each step, never the tool. Name each item by what it does for them ("**GitHub**, where your ideas and code are kept privately"), not by its package name, and say how long it takes.
 
 0. **Node first.** The doctor needs Node 22 or newer. If `node --version` fails or is older, say "One thing first: Node, which runs the setup checks. About 2 minutes." and install it (Windows: `winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements`; Mac: Homebrew from brew.sh, then `brew install node`; Linux: nvm). If the new PATH needs a restart, say exactly that, and that setup picks up where it left off.
-1. **What's needed.** Run `doctor.mjs --stage <s> --json`. Open with one line on what this unlocks and the time, then the short list:
+1. **What's needed.** Run `doctor.mjs --stage <s> --json`. Open with one line on what this makes possible and the time, then the short list:
    ```
    To save your ideas privately, 3 things (about 5 minutes):
    [ ] Git and GitHub's tool      I'll install these

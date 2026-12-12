@@ -8,9 +8,9 @@ const clip = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v
 /** Checks a submitted form. Returns the cleaned feedback, or the reason it was refused. */
 export function parseFeedback(input: unknown): { ok: true; value: Feedback } | { ok: false; error: string } {
   if (!input || typeof input !== "object") return { ok: false, error: "Send the form as JSON." };
-  const body = input as Record<string, unknown>;
+  const body: Record<string, unknown> = { ...input };
   if (typeof body.website === "string" && body.website) return { ok: false, error: "Rejected." }; // hidden field bots fill in
-  const kind = FEEDBACK_KINDS.includes(body.kind as FeedbackKind) ? (body.kind as FeedbackKind) : "unsorted";
+  const kind = FEEDBACK_KINDS.find((k) => k === body.kind) ?? "unsorted";
   const message = clip(body.message, 4000);
   if (!message || message.length < 3) return { ok: false, error: "Please write a few words." };
   const email = clip(body.email, 320);

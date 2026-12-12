@@ -26,6 +26,8 @@ const hasTailwindLoader = (() => {
 const nextConfig: NextConfig = {
   transpilePackages: ["@repo/shared"],
   poweredByHeader: false,
+  // No dev badge: it sits over the page's bottom-left corner in every screenshot the design critique and QA look at.
+  devIndicators: false,
   ...(hasTailwindLoader && {
     turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   }),

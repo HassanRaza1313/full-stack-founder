@@ -19,11 +19,13 @@ Studio product (`{{SLUG}}`). Stage and next step: `product/STATE.md`.
 - Fix bugs at the root, in shared code.
 - Never cut validation at trust boundaries, data-loss handling, security or accessibility.
 - New logic gets a test.
-- A known shortcut gets a `shortcut: <limit>, <when to upgrade>` comment.
-- Comments explain why, not what.
+- A known shortcut gets a `shortcut: <limit>, <when to upgrade>` comment (verify lists them).
+- Few comments. A comment that explains a workaround means the code should change; a decision goes in an ADR; an edge case goes in a test's name. One line saying why is fine.
 - Run `/simplify` before a PR.
 
 ## Deploy-ready
+
+The lint enforces the first two and two more (`.biome/*.grit`): outside calls only in adapters, settings only through `serverEnv()`, no `useEffect` in screens (a real side effect goes in `apps/web/lib/hooks/`), no type casts outside adapters. A new rule on old code: `node .biome/ratchet.mjs --init` (today's count may only go down).
 
 - **Settings** come only from env, through `serverEnv()` in `packages/shared/src/env.ts`. Add every new variable there and to `.env.example`.
 - **Outside services** are reached only through `apps/web/lib/adapters/`, one file each. Each works locally without keys.

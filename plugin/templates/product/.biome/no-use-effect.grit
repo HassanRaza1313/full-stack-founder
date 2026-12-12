@@ -1,0 +1,7 @@
+language js
+
+or { `useEffect($...)`, `React.useEffect($...)`, `useLayoutEffect($...)` } as $call where {
+  $filename <: r".*[\\/](?:apps|packages)[\\/].*",
+  not $filename <: r".*[\\/]lib[\\/]hooks[\\/].*",
+  register_diagnostic(span = $call, message = "no-use-effect: No effects in screens: fetch on the server, derive values while rendering, or handle it in the event. A real side effect goes in a named hook in apps/web/lib/hooks/.", severity = "error")
+}

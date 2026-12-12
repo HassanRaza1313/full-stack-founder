@@ -55,6 +55,14 @@ if (stage === 'design') {
   const before = shot ? walk(artifacts).filter((f) => /\.artifacts[\\/]\d{4}-\d\d-\d\d[\\/]shots[\\/]/.test(f) && f.split(/[\\/]/).pop() === shot.split(/[\\/]/).pop()) : [];
   const fresh = Boolean(shot) && existsSync(shot) && before.every((f) => statSync(f).mtimeMs < statSync(shot).mtimeMs);
   need(!applied || /checked:\s*no visual fixes/i.test(applied) || fresh, 'the fixes were checked on screen after they were made ("Applied: …; checked: .artifacts/design/after/<image>", newer than the critique\'s shot)', 'design brief B: the 390 px re-shoot with shots.mjs --start --out .artifacts/design/after, then name it on the Applied line');
+  // An app that saves data in the browser has sample data (screens brief): the re-shoot shows a filled screen too.
+  if (applied && !/checked:\s*no visual fixes/i.test(applied) && existsSync(join(artifacts, 'design', 'sample.json'))) {
+    const filled = (f) => /-filled-\d+x\d+\.png$/i.test(f);
+    const afterShots = walk(join(artifacts, 'design', 'after')).filter(filled);
+    const critiqueShots = walk(artifacts).filter((f) => /\.artifacts[\\/]\d{4}-\d\d-\d\d[\\/]shots[\\/]/.test(f) && filled(f));
+    const newest = Math.max(0, ...critiqueShots.map((f) => statSync(f).mtimeMs));
+    need(afterShots.some((f) => statSync(f).mtimeMs > newest), 'the fixes were checked with sample data too (a "-filled" re-shoot in .artifacts/design/after/)', 'design brief B: the 390 px re-shoot again with --storage .artifacts/design/sample.json --out .artifacts/design/after');
+  }
   need(walk(artifacts).some((f) => /[\\/]shots[\\/].+\.png$/i.test(f) && recent(f)), 'screenshots from this week (.artifacts/…/shots/)', 'shots.mjs, as brief C says');
 }
 

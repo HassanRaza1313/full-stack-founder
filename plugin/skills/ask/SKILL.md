@@ -6,7 +6,7 @@ argument-hint: "[product] <question>"
 
 # /founder:ask
 
-Read-only. Answer from saved knowledge; don't research from scratch unless asked.
+Read-only. Answer from saved knowledge; don't start new research unless asked.
 
 1. **Target:** the one named, or the current repo. For a portfolio-wide question, use the workspace's `PORTFOLIO.md`, `LEARNINGS.md` and each product's `INDEX.md`.
 2. **Find.** If `INDEX.md` is missing or older than the newest result, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/index.mjs" <folder>`. Pick the newest relevant rows and open only those files. For "why" questions, also check `decisions/` and `docs/adr/`. For "is it planned?", search the issues.

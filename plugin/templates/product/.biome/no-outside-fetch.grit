@@ -1,0 +1,9 @@
+language js
+
+or { `fetch($url, $opts)`, `fetch($url)` } where {
+  $filename <: r".*[\\/](?:apps|packages)[\\/].*",
+  not $url <: r"^[\"'`]/[\s\S]*",
+  not $filename <: r".*[\\/]lib[\\/]adapters[\\/].*",
+  not $filename <: r".*\.(?:test|spec)\.[cm]?[jt]sx?$",
+  register_diagnostic(span = $url, message = "no-outside-fetch: Outside services go through apps/web/lib/adapters/ (one file each, working locally without keys): add or use an adapter there.", severity = "error")
+}

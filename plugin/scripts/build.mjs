@@ -9,14 +9,18 @@
 //                                                                    logs each one's cost and time to agents.jsonl
 //   node build.mjs prove <packet> [--dir .] [--since <commit>]      → the runner's check of one ticket, for its agent to run
 //   node build.mjs status [--dir .]                                → the ledger
+//   node build.mjs check-skeleton [--dir .]                        → the runner's skeleton check, for the architect to run
+//                                                                    before it finishes (same checks, nothing recorded)
+//   node build.mjs first-run [--dir .]                             → { first, say }: the notice before a product's first build
 // Packets (.artifacts/build/tickets/<n>.md) start with lines the runner reads:
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail, parseArgs, productDir } from './lib.mjs';
+import { headless } from './headless.mjs';
+import { fail, parseArgs, plainStory, productDir } from './lib.mjs';
 
 const args = parseArgs();
 const [cmd] = args._;
@@ -32,6 +36,8 @@ const b = join(mainDir, '.artifacts', 'build');
 const ledgerFile = join(b, 'run.json');
 const ROUNDS = 2; // builder tries per ticket before the architect takes it; fix rounds after the review; CI fix rounds
 const BASE_PORT = 3100;
+const SPLIT_LINES = Number(process.env.FOUNDER_SPLIT_LINES || 1500);
+const GROUP_MAX = Number(process.env.FOUNDER_GROUP_MAX ?? 3); // decided tickets in one folder share one builder (0 or 1: never) // past this many changed lines, the review is split by ticket
 
 const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); } catch { return ''; } };
 const save = (l) => { mkdirSync(b, { recursive: true }); writeFileSync(ledgerFile, `${JSON.stringify(l, null, 1)}\n`); };
@@ -81,6 +87,20 @@ function packets() {
 function stories(spec) {
   const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
   return [...section.matchAll(/^(\d+)\.\s/gm)].map((m) => m[1]);
+}
+/** The spec's user stories as the founder wrote them, without the markdown: "Plan the week. People pick 7 dinners." */
+function storyLines(spec) {
+  const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
+  return [...section.matchAll(/^\d+\.\s+(.+)$/gm)].map((m) => plainStory(m[1]));
+}
+/** Why a change can't simply be undone, in the founder's words (the files go in the report's detail). */
+function plainDoors(files) {
+  const why = [];
+  if (files.some((f) => /(^|\/)migrations?\/|\.sql$/i.test(f))) why.push('changes how saved data is stored');
+  if (files.some((f) => /payment|billing|stripe/i.test(f))) why.push('touches payments');
+  if (files.some((f) => /webhook/i.test(f))) why.push('changes what outside services tell your app');
+  if (files.some((f) => /delete|purge/i.test(f))) why.push('deletes data');
+  return why;
 }
 function testedStories() {
   const seen = new Set();
@@ -141,6 +161,19 @@ async function fullSuites() {
 /** Paths where a wrong call is expensive: a diff touching one gets a second, adversarial review, and Opus re-reviews it. */
 const RISKY = /auth|login|session|password|payment|billing|checkout|stripe|webhook|migration|polic|rls|delete|secret|token|crypto|permission|admin/i;
 const risky = (since) => lines(git(`diff --name-only ${since} HEAD`)).filter((f) => RISKY.test(f) && !f.startsWith('.artifacts/'));
+/** One-way doors (Pocock): a change that alters saved data, talks to a payment provider or deletes things can't simply be
+ *  reverted after it ships. Everything else is a two-way door: merged, and undone with one click if it's wrong. */
+const ONE_WAY = /(^|\/)migrations?\/|\.sql$|payment|billing|stripe|webhook|delete|purge/i;
+const oneWay = (files) => files.filter((f) => ONE_WAY.test(f) && !f.startsWith('.artifacts/') && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
+/** A finding's own failing test (`test: <file>` on its line), written by the reviewer so the fix is routine. */
+const findingTest = (w) => w.match(/\btest:\s*([^\s)]+)/)?.[1] ?? '';
+/** Who fixes a finding: a finding the reviewer proved with a failing test goes to Sonnet, unless it's on a risky path
+ *  (login, payments, deletion, migrations, secrets: never a cheaper model); otherwise the agent the review names. */
+const fixerFor = (w) => {
+  const t = findingTest(w);
+  if (t && existsSync(join(dir, t)) && !RISKY.test(w)) return 'builder';
+  return /agent:\s*architect/i.test(w) ? 'architect' : 'builder';
+};
 
 /** What the reviewer reads instead of exploring: the suites' results and the diff, without lockfiles, snapshots, images,
  *  build output or the runner's own files. */
@@ -154,8 +187,16 @@ function reviewInput(L) {
     ? [`${m.killed} of ${m.mutants} small deliberate bugs in the changed code made a test fail. Each one no test noticed (below) is a weak test if it breaks a rule the spec or packets decide: a [P2] "weak-tests" finding naming the test to add. One that changes nothing that matters (an equivalent change) is not a finding.`,
       ...m.survivors.map((s) => `- ${s.file}:${s.line} \`${s.from}\` → \`${s.to}\`: \`${s.code}\``)]
     : [`Not run: ${m.skipped || 'no unit test command'}.`];
+  // Comments in the added code (Potato, Pocock: a comment beside a workaround is often a fig leaf for not fixing it).
+  const added = git(`diff -U0 ${L.base} HEAD -- . ${skip}`).split(/\r?\n/).filter((l) => l.startsWith('+') && !l.startsWith('+++') && l.slice(1).trim());
+  const commented = added.filter((l) => /^\+\s*(\/\/|\/\*|\*(?!\*?\/)|\{\/\*)/.test(l)).length;
+  const ratio = added.length ? Math.round((commented / added.length) * 100) : 0;
+  const comments = added.length >= 50 && ratio > 10
+    ? [`${ratio}% of the added lines are comments (over 10%). For each comment that explains a workaround or a limitation: a [P2] "comments" finding to make it the fix, an ADR (a decision) or a test's name (an edge case). Keep \`shortcut:\` comments and those that say why in one line.`]
+    : [`${ratio}% of the added lines are comments: fine.`];
   const body = [
     '# Review input (written by the runner)', '', '## Suites (already run: don\'t run them again)', ...suites, '',
+    '## Comments', ...comments, '',
     '## Mutation sample (already run)', ...mutation, '',
     '## What changed', fence, git(`diff --stat ${L.base} HEAD -- . ${skip}`), fence, '',
     `## The diff since ${L.base.slice(0, 7)}`, `${fence}diff`, git(`diff -U3 ${L.base} HEAD -- . ${skip}`), fence, '',
@@ -163,12 +204,15 @@ function reviewInput(L) {
   writeFileSync(join(b, 'review-input.md'), body.join('\n'));
 }
 /** [P1]/[P2] lines still open in the newest review file (a [deferred: why] mark leaves one for an issue). */
+// A re-review reports the last review's findings too: one it marks fixed ("[P2] x: fixed") is closed, not open.
+const markedFixed = (l) => /\[P[123]\][^\n]{0,160}?:\s*(fixed|resolved)\b/i.test(l);
 function openFindings() {
   const files = existsSync(b) ? readdirSync(b).filter((f) => /^review(-\d+)?\.md$/.test(f)) : [];
   const newest = files.sort((x, y) => Number(x.match(/\d+/)?.[0] ?? 1) - Number(y.match(/\d+/)?.[0] ?? 1)).pop();
-  // The first round may have two reviewers: the attack review's findings count with the first review's.
-  const text = read(join(b, newest ?? '.none')) + (newest === 'review.md' ? `\n${read(join(b, 'review-attack.md'))}` : '');
-  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l));
+  // The first round may have more reviewers: the attack review's and each slice's findings count with the first review's.
+  const parts = newest === 'review.md' ? readdirSync(b).filter((f) => /^review-(attack|part-\d+)\.md$/.test(f)) : [];
+  const text = [newest ?? '.none', ...parts].map((f) => read(join(b, f))).join('\n');
+  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l) && !markedFixed(l));
   return { file: newest, lines: open, p1: open.filter((l) => /\[P1\]/.test(l)).length };
 }
 
@@ -198,17 +242,31 @@ const dropWorktree = (w) => {
   sh('git worktree prune'); sh(`git branch -D ${quote(w.branch)}`);
 };
 
+/** The mutation sample, in its own copy at HEAD: installs there, mutates there, then the copy goes. */
+async function mutateInCopy(L) {
+  const w = { folder: join(wtRoot, 'mutation'), branch: `${L.branch}--mutation` };
+  if (existsSync(w.folder)) dropWorktree(w);
+  sh(`git worktree add -q -B ${quote(w.branch)} ${quote(w.folder)} HEAD`);
+  if (!isWorktree(w.folder)) return { skipped: `couldn't make a copy of the repo at ${w.folder}` };
+  try {
+    if (c.install) await shAsync(`${c.install} --prefer-offline`, w.folder);
+    const r = await shAsync(`"${process.execPath}" "${join(plugin, 'scripts', 'mutate.mjs')}" --dir . --since ${L.base} --services "${join(productDir(dir), 'services.json')}"`, w.folder);
+    try { return JSON.parse(r.stdout); } catch { return { skipped: `the sample failed: ${tail(r.out, 3)}` }; }
+  } finally { dropWorktree(w); }
+}
+/** Lines added and removed since a commit, leaving out lockfiles and the runner's own files. */
+function changedLines(since) {
+  const stat = git(`diff --shortstat ${since} HEAD -- . ${quote(':(exclude,glob)**/*lock*')} ${quote(':(exclude,glob).artifacts/**')}`);
+  return [...stat.matchAll(/(\d+) (insertion|deletion)/g)].reduce((n, m) => n + Number(m[1]), 0);
+}
+
 // --- Replies ----------------------------------------------------------------------------------------------------------
 const agentFor = (type, brief, task, cwd = dir) => ({ agent: type, brief: join(briefs, brief), task, cwd });
 const reply = (o) => { console.log(JSON.stringify(o, null, 1)); process.exit(0); };
 function needsYou(L, say, recommend) { L.phase = 'needs-you'; L.question = say; save(L); reply({ step: 'needs-you', say, recommend }); }
 
-/** Checks what the chat was last told to run, by running its proof, and records it. */
-async function checkPending(L) {
-  const p = L.pending; if (!p) return;
-  L.pending = null;
-  const at = { step: p.step, started: p.at, checked: now() };
-  if (p.step === 'skeleton') {
+/** The skeleton's checks: what the runner checks after the architect, and what the architect runs before finishing. */
+function skeletonProblems(L) {
     const ps = packets(); const problems = [];
     if (git('rev-parse HEAD') === L.base) problems.push('nothing committed on the build branch');
     // The key flows are journeys through screens: a build with no browser specs has none to write.
@@ -230,12 +288,23 @@ async function checkPending(L) {
     const unowned = stories(L.spec).filter((s) => !owned.has(s));
     if (unowned.length && !/stories not built/i.test(read(join(b, 'plan-review.md'))))
       problems.push(`user stories no packet or test proves: ${unowned.join(', ')} (add them to a packet's stories: line, tag the core's test that proves one [S<n>], or list them under "Stories not built" in plan-review.md with why)`);
+    return problems;
+}
+
+/** Checks what the chat was last told to run, by running its proof, and records it. */
+async function checkPending(L) {
+  const p = L.pending; if (!p) return;
+  L.pending = null;
+  const at = { step: p.step, started: p.at, checked: now() };
+  if (p.step === 'skeleton') {
+    const ps = packets(); const problems = skeletonProblems(L);
     at.ok = !problems.length; at.problems = problems;
     if (at.ok) { L.skeleton = git('rev-parse HEAD'); L.tickets = Object.fromEntries(ps.map((k) => [k.id, { status: 'open', tries: 0 }])); }
     else L.skeletonTries = (L.skeletonTries ?? 0) + 1;
   }
   if (p.step === 'tickets') {
-    for (const item of p.items) {
+    // A group's tickets are checked one by one, from the commit the group started at.
+    for (const item of p.items.flatMap((it) => (it.ids ? it.ids.map((id) => ({ ...it, id })) : [it]))) {
       const k = packets().find((x) => x.id === item.id); const t = L.tickets[item.id];
       const cwd = item.w?.folder ?? dir;
       const problems = git('rev-parse HEAD', cwd) === item.from ? ['nothing committed'] : proveTicket(k, cwd, item.from, item.w?.port ?? BASE_PORT);
@@ -258,7 +327,15 @@ async function checkPending(L) {
       at[item.id] = t.status;
     }
   }
-  if (p.step === 'fixes') { L.fixRounds = (L.fixRounds ?? 0) + 1; L.fixesEmpty = git('rev-parse HEAD') === L.fixFrom; L.suites = await fullSuites(); at.suites = L.suites; }
+  if (p.step === 'fixes') {
+    L.fixRounds = (L.fixRounds ?? 0) + 1; L.fixesEmpty = git('rev-parse HEAD') === L.fixFrom;
+    // A fixer may not change the failing test the reviewer wrote for its finding: that's the proof the fix must meet.
+    const guarded = (L.findingTests ?? []).filter((t) => existsSync(join(dir, t)));
+    // (Only a builder is held to it: the architect may correct a test, and puts back one a builder changed.)
+    L.testEdits = guarded.length && (L.fixers ?? []).includes('builder')
+      ? lines(git(`diff --name-only ${L.reviewTestsAt} HEAD -- ${guarded.map(quote).join(' ')}`)) : [];
+    L.suites = await fullSuites(); at.suites = L.suites;
+  }
   if (p.step === 'review') L.reviews = (L.reviews ?? 0) + 1;
   if (p.step === 'ci-fix') L.ciRounds = (L.ciRounds ?? 0) + 1;
   (L.log ??= []).push(at);
@@ -276,6 +353,9 @@ if (cmd === 'prove') {
     const touched = touchedTests(ledger, dir);
     if (touched.length) problems.push(`changed tests the skeleton wrote (only the architect may): ${touched.join(', ')}`);
   }
+  // The runner checks commits, so work left uncommitted isn't done yet (T1: a PASS whose last fix was never committed).
+  const loose = git('status --porcelain', dir);
+  if (loose) problems.push(`uncommitted changes: commit them (or undo what isn't meant to stay), then run this check again:\n${loose}`);
   console.log(problems.length ? `NOT YET\n\n${problems.join('\n\n')}` : 'PASS: tests, browser specs, lint and types');
   process.exit(problems.length ? 1 : 0);
 }
@@ -286,32 +366,8 @@ if (cmd === 'prove') {
 if (cmd === 'run') {
   const self = fileURLToPath(import.meta.url);
   const pass = ['--dir', dir, ...(args.spec ? ['--spec', args.spec] : []), ...(args['no-push'] ? ['--no-push'] : [])];
-  const claude = process.env.FOUNDER_CLAUDE || 'claude';
-  if (sh(`${claude} --version`).code !== 0) fail(`The ${claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
-  const logFile = join(b, 'agents.jsonl');
-  const defs = {};
-  const def = (type) => defs[type] ??= (() => {
-    const text = read(join(plugin, 'agents', `${type}.md`));
-    const [, head = '', body = text] = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/) ?? [];
-    const field = (k) => head.match(new RegExp(`^${k}:\\s*(.+)$`, 'm'))?.[1]?.trim() ?? '';
-    const prompt = join(b, 'agents', `${type}.prompt.md`); mkdirSync(dirname(prompt), { recursive: true }); writeFileSync(prompt, body);
-    return { model: field('model') || 'sonnet', effort: field('effort'), tools: field('tools'), prompt };
-  })();
-  const start = async (item, step) => {
-    const d = def(item.agent);
-    const line = [claude, '-p', '--model', d.model, ...(d.effort ? ['--effort', d.effort] : []), '--append-system-prompt-file', quote(d.prompt),
-      '--allowedTools', quote(d.tools), '--permission-mode', 'acceptEdits', '--output-format', 'json'].join(' ');
-    const prompt = `Your brief is ${item.brief}: read it first and follow it. The plugin's folder (<plugin> in briefs) is ${plugin}.\n\nYour task: ${item.task}`;
-    const t0 = Date.now();
-    const r = await shAsync(line, item.cwd ?? dir, {}, prompt);
-    let j = {}; try { j = JSON.parse(r.stdout.trim().split(/\r?\n/).pop()); } catch { /* not JSON: a crash or a limit */ }
-    const entry = { at: now(), step, agent: item.agent, model: d.model, ok: r.code === 0 && !j.is_error, cost: j.total_cost_usd ?? 0,
-      seconds: Math.round((j.duration_ms ?? Date.now() - t0) / 1000), turns: j.num_turns ?? 0, says: tail(j.result ?? r.out, 8) };
-    mkdirSync(b, { recursive: true }); appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
-    // Progress for whoever watches the run (the reply itself stays one JSON object on stdout).
-    console.error(`${now().slice(11, 16)} ${step} · ${item.agent} (${d.model}) · ${entry.ok ? 'finished' : 'stopped'} · $${entry.cost.toFixed(2)} · ${Math.round(entry.seconds / 6) / 10} min · ${lines(entry.says)[0]?.slice(0, 100) ?? ''}`);
-    return entry;
-  };
+  const agents = headless({ plugin, folder: b, cwd: dir });
+  if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
   let last = [];
   for (let i = 0; i < 80; i++) {
     const r = sh(`"${process.execPath}" "${self}" next ${pass.map(quote).join(' ')}`);
@@ -320,45 +376,43 @@ if (cmd === 'run') {
     if (o.step === 'commit' && last.length && !last.recommitted) {
       last = last.map((it) => ({ ...it, task: `Commit the changes you left uncommitted in ${it.cwd ?? dir} (or undo them if they're not meant to stay), then stop.` }));
       last.recommitted = true;
-      await Promise.all(last.map((it) => start(it, 'commit')));
+      await Promise.all(last.map((it) => agents.start(it, 'commit')));
       continue;
     }
-    if (!o.run?.length) {
-      // Done, needs-you or commit: hand the chat the reply, with what each model cost.
-      const spent = {};
-      for (const e of lines(read(logFile)).map((l) => JSON.parse(l)).filter((e) => e.model)) {
-        const s = spent[e.model] ??= { agents: 0, usd: 0, minutes: 0 };
-        s.agents += 1; s.usd = Math.round((s.usd + e.cost) * 100) / 100; s.minutes = Math.round((s.minutes + e.seconds / 60) * 10) / 10;
-      }
-      console.log(JSON.stringify({ ...o, spent }, null, 1));
-      process.exit(0);
-    }
+    // Done, needs-you or commit: hand the chat the reply, with what each model cost.
+    if (!o.run?.length) { console.log(JSON.stringify({ ...o, spent: agents.spent() }, null, 1)); process.exit(0); }
     last = o.run;
-    // An agent stopped by a usage limit did nothing: it runs again once the limit resets (checked every 15 minutes, for up
-    // to --wait-hours, default 6), so the step isn't counted as a failed try. The runner then checks each one itself.
-    const LIMIT = /usage limit|rate limit|limit reached|resets? (at|in)|\b429\b|overloaded|quota/i;
-    let items = o.run;
-    const waitUntil = Date.now() + Number(args['wait-hours'] ?? 6) * 3600_000;
-    for (;;) {
-      const done = await Promise.all(items.map((it) => start(it, o.step)));
-      const limited = items.filter((_, n) => !done[n].ok && LIMIT.test(done[n].says));
-      const crashed = done.filter((e) => !e.ok && !e.turns);
-      if (!limited.length) {
-        if (crashed.length === done.length) fail(`Every agent in step ${o.step} stopped before doing anything:\n${crashed[0].says}\nSay "resume" later: the runner knows where it stopped.`);
-        break;
-      }
-      if (Date.now() > waitUntil) fail(`Still at a usage limit after ${args['wait-hours'] ?? 6} hours:\n${tail(limited.length ? done.find((e) => LIMIT.test(e.says)).says : '', 3)}\nSay "resume" later: the runner knows where it stopped.`);
-      appendFileSync(logFile, `${JSON.stringify({ at: now(), step: o.step, waiting: 'usage limit', agents: limited.length })}\n`);
-      sleep(Number(process.env.FOUNDER_LIMIT_WAIT_MS ?? 15 * 60_000));
-      items = limited;
-    }
+    // The runner then checks each one itself, on the next `next`.
+    const done = await agents.all(o.run, o.step, Number(args['wait-hours'] ?? 6));
+    if (done.error) fail(done.error);
   }
   fail('The run went 80 steps without finishing: look at .artifacts/build/run.json.');
 }
 
+// --- first-run: what the founder hears before a product's first build ---------------------------------------------------
+if (cmd === 'first-run') {
+  const earlier = existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build(-|$)/.test(d));
+  reply({ first: !earlier, say: earlier ? '' : [
+    'Before your first build, three things to know:',
+    '- It takes about 20–40 minutes. You can leave it running.',
+    '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',
+    '- It uses about $2–6 of your Claude usage. On a Pro plan, it can reach your usage limit. If it does, it waits for the limit to reset, then continues.',
+    'Say **go** to start, or ask me anything first.',
+  ].join('\n') });
+}
+
+// --- check-skeleton: the architect's own check before it finishes, so a second Opus pass is rarely needed -------------
+if (cmd === 'check-skeleton') {
+  const ledger = (() => { try { return JSON.parse(read(ledgerFile)); } catch { return null; } })();
+  if (!ledger?.base) fail('No build has started here: the runner starts one (build.mjs run or next).');
+  const problems = skeletonProblems(ledger);
+  console.log(problems.length ? `NOT YET\n\n- ${problems.join('\n- ')}` : 'PASS: the skeleton passes the runner\'s checks');
+  process.exit(problems.length ? 1 : 0);
+}
+
 // --- next -------------------------------------------------------------------------------------------------------------
 if (cmd === 'status') { console.log(read(ledgerFile) || '{}'); process.exit(0); }
-if (cmd !== 'next') fail('Usage: build.mjs next|run [--dir .] [--spec <spec.md>] [--no-push] | prove <packet> | status');
+if (cmd !== 'next') fail('Usage: build.mjs next|run [--dir .] [--spec <spec.md>] [--no-push] | prove <packet> | check-skeleton | first-run | status');
 if (!existsSync(join(dir, '.git'))) fail(`${dir} isn't a git repo.`);
 
 let L = (() => { try { return JSON.parse(read(ledgerFile)); } catch { return null; } })();
@@ -384,10 +438,10 @@ await checkPending(L);
 // 1. The skeleton.
 if (!L.skeleton) {
   const last = (L.log ?? []).filter((e) => e.step === 'skeleton').pop();
-  if ((L.skeletonTries ?? 0) >= ROUNDS) needsYou(L, `The skeleton failed its checks twice: ${last?.problems?.join('; ')}`, 'Go through .artifacts/build/plan-review.md and the packets with the architect, then say "carry on".');
+  if ((L.skeletonTries ?? 0) >= ROUNDS) needsYou(L, `The first step (the core of the app and its tests) didn't pass its checks after two tries. Your work so far is saved. What failed: ${last?.problems?.join('; ')}`, 'Go through the plan with the architect (the senior agent), then say "carry on".');
   const fix = last?.problems?.length ? ` Your last try didn't pass the runner's checks. Fix only these: ${last.problems.join(' | ')}` : '';
   L.pending = { step: 'skeleton', at: now() }; save(L);
-  reply({ step: 'skeleton', run: [agentFor('architect', 'skeleton.md', `Spec: ${L.spec || 'the newest approved spec'}. The build's first commit: ${L.base}.${fix}`)], say: 'The core, every ticket\'s failing tests, and one packet per ticket.' });
+  reply({ step: 'skeleton', run: [agentFor('architect', 'skeleton.md', `Spec: ${L.spec || 'the newest approved spec'}. The build's first commit: ${L.base}.${fix}`)], say: 'First: the core of the app, and the tests each part must pass.' });
 }
 
 // 2. The tickets: open ones that share no files run at once, each in its own copy; the rest one at a time.
@@ -395,7 +449,30 @@ const all = packets();
 const open = all.filter((p) => L.tickets?.[p.id]?.status !== 'green');
 if (open.length) {
   const stuck = open.find((p) => L.tickets[p.id].escalate && L.tickets[p.id].last?.agent === 'architect');
-  if (stuck) needsYou(L, `Ticket ${stuck.id} failed its checks with the builder and then the architect:\n${L.tickets[stuck.id].feedback.slice(0, 800)}`, 'Look at it with the architect, or drop the ticket from this build.');
+  if (stuck) needsYou(L, `One part (${stuck.id}) still fails its checks after two agents tried it. Everything else is saved. What failed:\n${L.tickets[stuck.id].feedback.slice(0, 800)}`, 'Go through it with the architect (the senior agent), or leave this part out of this build.');
+  // Decided tickets (a builder's, first try, nothing sent back) that touch the same folder go to one builder, up to
+  // GROUP_MAX: each fresh agent's start-up reading is paid once. A group runs alone in the main checkout, and the
+  // runner still checks each ticket; one that fails is retried on its own.
+  const decided = (p) => p.agent === 'builder' && !p.serial && p.files.length && !L.tickets[p.id].tries && !L.tickets[p.id].escalate;
+  const folders = (p) => new Set(p.files.map((f) => dirname(f)));
+  const group = [];
+  if (GROUP_MAX > 1 && decided(open[0])) {
+    group.push(open[0]);
+    for (const p of open.slice(1)) {
+      if (group.length >= GROUP_MAX) break;
+      if (decided(p) && [...folders(p)].some((d) => group.some((q) => folders(q).has(d)))) group.push(p);
+    }
+  }
+  if (group.length > 1) {
+    const from = git('rev-parse HEAD');
+    const ids = group.map((p) => p.id);
+    const task = [`Packets, in this order: ${group.map((p) => join(dir, p.file)).join(', ')}; the context pack: ${join(b, 'context.md')}. Work in ${dir}.`,
+      `They touch the same part of the code, so you do all ${group.length}: read what they share once, then finish one ticket at a time, with its own commit(s), and run its check before the next:`,
+      ...group.map((p) => `${p.id}: node "${join(plugin, 'scripts', 'build.mjs')}" prove ${p.id} --dir "${dir}" --since ${from}.`),
+      `If one ticket's test or interface is wrong, write the reason to ${join(b, 'needs-architect-<its id>.md')} and go on with the others: the architect takes that one next.`].join(' ');
+    L.pending = { step: 'tickets', at: now(), items: [{ ids, agent: 'builder', from, w: null }] }; save(L);
+    reply({ step: 'tickets', parallel: false, grouped: ids, run: [agentFor('builder', 'ticket.md', task)], say: `${all.length - open.length} of ${all.length} parts done. Next: ${ids.join(', ')}, together, because they change the same area.` });
+  }
   const batch = [];
   for (const p of open) {
     if (batch.length && batch.some((q) => q.serial || p.serial || !p.files.length || !q.files.length || q.files.some((f) => p.files.includes(f)))) break;
@@ -415,32 +492,39 @@ if (open.length) {
     return { id: p.id, agent, from, w, task };
   });
   L.pending = { step: 'tickets', at: now(), items: items.map(({ task: _t, ...i }) => i) }; save(L);
-  reply({ step: 'tickets', parallel, run: items.map((i) => agentFor(i.agent, 'ticket.md', i.task, i.w?.folder)), say: `${all.length - open.length} of ${all.length} tickets done; ${parallel ? `${items.length} at once` : `now ${items[0].id}`}.` });
+  reply({ step: 'tickets', parallel, run: items.map((i) => agentFor(i.agent, 'ticket.md', i.task, i.w?.folder)), say: `${all.length - open.length} of ${all.length} parts done. ${parallel ? `Next: ${items.length} parts at the same time.` : `Next: ${items[0].id}.`}` });
 }
 
 // 3. The review (with the full suites run first, so it sees them), the fixes, and a re-review of the fixes.
 if (!L.reviews) {
-  L.suites = await fullSuites();
   // Do the tests catch wrong code? A sample of small deliberate bugs in what changed, each run against the build's tests.
-  if (L.suites.test?.ok !== false) {
-    const r = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'mutate.mjs')}" --dir . --since ${L.base}`);
-    try { L.mutation = JSON.parse(r.stdout); } catch { L.mutation = { skipped: `the sample failed: ${tail(r.out, 3)}` }; }
-    if (git('status --porcelain --untracked-files=no')) sh('git checkout -- .'); // never leave a mutant behind
-  }
+  // It runs in its own copy of the repo, alongside the suites, so the review doesn't wait for it and no mutant can
+  // reach the files the browser tests and the build are reading.
+  const mutation = (c.testFiles || c.test) ? mutateInCopy(L) : Promise.resolve({ skipped: 'no unit test command' });
+  L.suites = await fullSuites();
+  L.mutation = await mutation;
+  if (L.suites.test?.ok === false) L.mutation = { skipped: 'the unit tests fail' };
   reviewInput(L);
   L.risky = risky(L.base);
   const s = Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}${v.tests ? ` ${v.tests}` : ''}`).join(' · ');
   L.pending = { step: 'review', at: now() }; save(L);
   const given = `The build's first commit: ${L.base}. The runner ran the full suites (${s}) and wrote what changed to .artifacts/build/review-input.md: start there, and don't run the suites again.`;
-  const run = [agentFor('architect', 'review.md', given)];
+  // A big change is more than one reviewer can cover: past SPLIT_LINES changed lines, Sonnet reviewers take one
+  // ticket's files each (line-level: tests, standards, smells), and the Opus reviewer keeps the whole-change view.
+  const size = changedLines(L.base);
+  const slices = size > SPLIT_LINES ? packets().filter((k) => k.files.length) : [];
+  const split = slices.length > 1;
+  const run = [agentFor('architect', 'review.md', split ? `${given} This change is ${size} lines, so it's split: other reviewers check each ticket's files line by line. You review the whole: the spec, the threat model's guards, security, how the parts fit. Skip line-level style.` : given)];
+  if (split) slices.forEach((k, n) => run.push(agentFor('builder', 'review.md', `${given} Slice review: you check only ${k.files.join(', ')} (ticket ${k.id}, packet ${join(dir, k.file)}) against its packet, its tests and the repo's standards. Read the diff of those files only. Write .artifacts/build/review-part-${n + 1}.md in the same format.`)));
   // Risky paths get a second, independent reviewer whose only job is to break them.
   if (L.risky.length) run.push(agentFor('architect', 'review.md', `${given} Attack review: you are the second reviewer, and you look only for ways to break ${L.risky.slice(0, 12).join(', ')} (access by the wrong user, bypassed checks, data lost or leaked, replayed or forged requests, secrets exposed). Prove each finding with a failing test or an exact request. Write .artifacts/build/review-attack.md in the same format.`));
-  reply({ step: 'review', parallel: run.length > 1, run, say: `Every ticket passed its checks; the review is next${run.length > 1 ? ', with a second reviewer for the risky paths' : ''}.` });
+  reply({ step: 'review', parallel: run.length > 1, run, say: `Every part passed its checks. Next: the code review${split ? `, by ${run.length} reviewers, because the change is large (${size} lines)` : run.length > 1 ? ', with a second reviewer for the sensitive parts' : ''}.` });
 }
 const red = Object.entries(L.suites ?? {}).filter(([, s]) => !s.ok);
 const findings = openFindings();
 const untested = stories(L.spec).filter((s) => !testedStories().has(s));
 const work = [...red.map(([k, s]) => `[P1] the full ${k} fails:\n${s.tail}`), ...findings.lines,
+  ...(L.testEdits?.length ? [`[P1] the last fixes changed the review's failing test(s) ${L.testEdits.join(', ')}: put them back and fix the code instead (agent: architect)`] : []),
   ...(untested.length ? [`[P2] no test names user stories ${untested.join(', ')}: tag the title of a test that proves story n with [S<n>] (agent: architect)`] : [])];
 if (work.length) {
   // A fix round that committed nothing has nothing to re-review: the fixes go out again, with why.
@@ -452,17 +536,29 @@ if (work.length) {
     const files = findings.file === 'review.md' && existsSync(join(b, 'review-attack.md')) ? 'review.md and review-attack.md' : findings.file ?? 'review.md';
     reply({ step: 're-review', run: [agentFor(who, 'review.md', `Re-review: only the diff since ${L.fixFrom}. Check each finding in ${files} is fixed, add any the fixes caused, and write .artifacts/build/review-${(L.fixRounds ?? 0) + 1}.md in the same format. Suites after the fixes: ${Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}`).join(' · ')}. Don't run them.`)], say: 'Checking the fixes.' });
   }
-  if ((L.fixRounds ?? 0) >= ROUNDS) needsYou(L, `After ${ROUNDS} rounds of fixes, ${work.length} problem(s) remain (${findings.p1} P1). The first: ${work[0].split('\n')[0]}`, 'Fix the P1s with the architect, or mark a P2 [deferred: why] in the review to file it as an issue.');
+  if ((L.fixRounds ?? 0) >= ROUNDS) needsYou(L, `After ${ROUNDS} rounds of fixes, ${work.length} problem(s) remain, ${findings.p1} of them serious (P1). Your work is saved. The first: ${work[0].split('\n')[0]}`, 'Fix the serious ones with the architect. A smaller one (P2) can wait: mark it [deferred: why] in the review, and it becomes an issue for later.');
   const byAgent = {};
-  for (const w of work) (byAgent[/agent:\s*architect/i.test(w) ? 'architect' : 'builder'] ??= []).push(w);
+  for (const w of work) (byAgent[fixerFor(w)] ??= []).push(w);
+  L.findingTests = [...new Set([...(L.findingTests ?? []), ...work.map(findingTest).filter(Boolean)])];
+  L.fixers = Object.keys(byAgent);
+  if (L.findingTests.length) L.reviewTestsAt ??= git('rev-parse HEAD');
   L.lastStep = 'fixes'; L.fixFrom = git('rev-parse HEAD'); L.pending = { step: 'fixes', at: now() }; save(L);
-  reply({ step: 'fixes', parallel: false, run: Object.entries(byAgent).map(([type, ws]) => agentFor(type, 'ticket.md', `${L.fixesEmpty ? 'The last round committed nothing, so nothing was fixed: commit each fix this time. ' : ''}Fix these in ${dir}, one commit each (a bug: a failing test first; never weaken a test). Files under .claude/ can't be edited directly: the verification skill's key flows change only through node "${join(plugin, 'scripts', 'verify-skill.mjs')}" --dir . --flows <a file of flow lines>.\n${ws.join('\n')}`)), say: `${work.length} problem(s) to fix (round ${(L.fixRounds ?? 0) + 1} of ${ROUNDS}).` });
+  reply({ step: 'fixes', parallel: false, run: Object.entries(byAgent).map(([type, ws]) => agentFor(type, 'ticket.md', `${L.fixesEmpty ? 'The last round committed nothing, so nothing was fixed: commit each fix this time. ' : ''}Fix these in ${dir}, one commit each (a bug: a failing test first; a finding with test: <file> already has its failing test, written by the reviewer: make it pass without changing it; never weaken a test). Files under .claude/ can't be edited directly: the verification skill's key flows change only through node "${join(plugin, 'scripts', 'verify-skill.mjs')}" --dir . --flows <a file of flow lines>.\n${ws.join('\n')}`)), say: `${work.length} problem(s) to fix (round ${(L.fixRounds ?? 0) + 1} of ${ROUNDS}).` });
+}
+
+// The feature map in the verification skill follows the code: every screen and how a user reaches it.
+if (!L.featureMap) {
+  if (existsSync(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'))) {
+    sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify-skill.mjs')}" --dir . --features`);
+    if (git('status --porcelain -- .claude')) { sh('git add .claude/skills/verify-app/SKILL.md'); sh('git commit -q -m "Feature map: the screens this build added"'); }
+  }
+  L.featureMap = true; save(L);
 }
 
 // 4. Ship: the pull request and its CI, when there's a GitHub remote and pushing is allowed.
 const remote = sh('git remote get-url origin').code === 0;
 if (remote && L.push && !L.ci?.ok) {
-  if ((L.ciRounds ?? 0) >= ROUNDS) needsYou(L, `CI still fails after ${ROUNDS} rounds of fixes: ${lines(L.ci?.tail ?? '')[0] ?? ''}`, 'Go through the pull request\'s checks with the architect.');
+  if ((L.ciRounds ?? 0) >= ROUNDS) needsYou(L, `The online checks (CI) still fail after ${ROUNDS} rounds of fixes. Your work is saved. The first error: ${lines(L.ci?.tail ?? '')[0] ?? ''}`, 'Go through the pull request\'s checks with the architect.');
   sh(`git push -q -u origin ${quote(L.branch)}`);
   if (!L.pr) {
     const existing = sh(`gh pr view ${quote(L.branch)} --json url -q .url`).out.trim();
@@ -480,12 +576,51 @@ if (remote && L.push && !L.ci?.ok) {
     const id = sh(`gh run list --branch ${quote(L.branch)} --limit 1 --json databaseId -q ".[0].databaseId"`).out.trim();
     const log = id ? sh(`gh run view ${id} --log-failed`).out : L.ci.tail;
     L.pending = { step: 'ci-fix', at: now() }; save(L);
-    reply({ step: 'ci-fix', run: [agentFor('builder', 'ticket.md', `CI fails on the pull request ${L.pr}. Reproduce it here (${dir}), fix it, commit. The failing log ends:\n${tail(log, 40)}`)], say: 'CI failed; fixing it.' });
+    reply({ step: 'ci-fix', run: [agentFor('builder', 'ticket.md', `CI fails on the pull request ${L.pr}. Reproduce it here (${dir}), fix it, commit. The failing log ends:\n${tail(log, 40)}`)], say: 'The online checks failed. I\'m fixing them now.' });
   }
 }
 
-// 5. Done.
+// 5. Done, with a one-page report and whether the change can simply be undone.
 L.phase = 'done'; L.finished = now(); save(L);
-reply({ step: 'done', pr: L.pr ?? '', ci: L.ci ? (L.ci.none ? 'no checks' : 'green') : (remote ? 'not pushed (--no-push)' : 'no GitHub remote'),
-  tests: Object.fromEntries(Object.entries(L.suites ?? {}).filter(([, v]) => v.tests).map(([k, v]) => [k, v.tests])),
-  mutation: L.mutation?.mutants ? `${L.mutation.killed}/${L.mutation.mutants} caught` : 'not run', reviews: L.reviews, fixRounds: L.fixRounds ?? 0, say: 'Built, reviewed, and every check passed (the runner ran them itself).' });
+const ci = L.ci ? (L.ci.none ? 'no checks' : 'green') : (remote ? 'not pushed (--no-push)' : 'no GitHub remote');
+const tests = Object.fromEntries(Object.entries(L.suites ?? {}).filter(([, v]) => v.tests).map(([k, v]) => [k, v.tests]));
+const mutation = L.mutation?.mutants ? `${L.mutation.killed}/${L.mutation.mutants} caught` : 'not run';
+const doors = oneWay(lines(git(`diff --name-only ${L.base} HEAD`)));
+const why = plainDoors(doors);
+const undo = doors.length
+  ? `This change **can't easily be undone**: it ${why.join(' and ') || 'changes saved data or payments'}. Try it carefully before you say yes.`
+  : 'This change **can be undone** with one click after you merge it, if anything looks wrong.';
+// For the founder: what people can now do (the spec's stories), and how to see it before saying yes. The technical
+// detail stays in the report, under "For the curious".
+const whatsNew = storyLines(L.spec);
+const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
+writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
+reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
+  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built and reviewed. Every check passed.' });
+
+/** The build on one page: what ran, what it cost, what the reviews found, the tests and the pull request. */
+function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
+  const agents = lines(read(join(b, 'agents.jsonl'))).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).filter((e) => e.model);
+  const usd = Math.round(agents.reduce((n, e) => n + (e.cost ?? 0), 0) * 100) / 100;
+  const minutes = Math.round((Date.parse(L.finished) - Date.parse(L.started)) / 60_000);
+  const reviewFiles = existsSync(b) ? readdirSync(b).filter((f) => /^review(-[\w-]+)?\.md$/.test(f) && f !== 'review-input.md') : [];
+  const all = reviewFiles.flatMap((f) => read(join(b, f)).split(/\r?\n/));
+  // Each finding once: a re-review's "fixed" line repeats one the first review already counted.
+  const sev = (s) => all.filter((l) => l.includes(`[${s}]`) && !markedFixed(l)).length;
+  const tickets = Object.entries(L.tickets ?? {});
+  const name = read(join(dir, 'README.md')).match(/^#\s+(.+)$/m)?.[1].trim() || basename(dir);
+  const body = [
+    `# What's new in ${name}`, '',
+    ...(whatsNew.length ? whatsNew.map((s) => `- ${s}`) : ['- The changes in the spec.']), '',
+    `**${tryIt}**`, '', undo, '',
+    '## For the curious', '',
+    `- **Pull request:** ${L.pr || '— (not pushed)'} · CI ${ci}`,
+    `- **Took:** about ${minutes} min${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
+    `- **Tickets:** ${tickets.length ? `${tickets.length} (${tickets.map(([id, t]) => `ticket ${id}: ${t.status}${t.tries > 1 ? `, ${t.tries} tries` : ''}`).join(', ')})` : 'none (the core built the whole spec)'}`,
+    `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
+    `- **Review:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
+    ...(doors.length ? [`- **Hard to undo, because of:** ${doors.slice(0, 8).join(', ')}${doors.length > 8 ? ', …' : ''}`] : []),
+    '', '## Steps', ...(L.log ?? []).map((e) => `- ${e.checked?.slice(11, 16) ?? ''} ${e.step}${e.ok === false ? ' (sent back)' : ''}`),
+  ];
+  writeFileSync(join(b, 'report.md'), `${body.join('\n')}\n`);
+}

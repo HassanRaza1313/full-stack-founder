@@ -21,6 +21,7 @@ const schema = z.object({
   NEXT_PUBLIC_POSTHOG_KEY: optional, // founder:analytics
   NEXT_PUBLIC_POSTHOG_HOST: optional, // founder:analytics
   SENTRY_DSN: optional,
+  APP_VERSION: optional, // the deployed commit, set by the host or the deploy step
   UPSTASH_REDIS_REST_URL: optional, // founder:ratelimit
   UPSTASH_REDIS_REST_TOKEN: optional, // founder:ratelimit
 });

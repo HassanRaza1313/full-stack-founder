@@ -17,4 +17,6 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `gra
 | `help-docs` | `kb-article`, from questions asked 3 or more times | Pages at `paths.help` (or a `docs/help/` folder), as a PR |
 | `retention` | Corey Haines's `churn-prevention`, `onboarding` and `emails`, using activation and churn data from `/founder:listen` | `marketing/retention/<date>.md` and email drafts |
 
+**Bugs are tried before they're filed** (in the product repo, with its verification skill): one `builder` maps each report to a screen with the skill's **Feature map**, tries the steps on seed data with `app-check.mjs` and Playwright, and marks it *reproduced* (with the steps and a screenshot), *not reproduced* (what it tried) or *needs details* (the one question to ask the sender). Reproduced bugs are filed with their steps; the others wait in the queue the weekly check-in shows, so several reports of one problem are seen together before anything is fixed.
+
 Close with counts (answered, bugs, ideas), anything urgent, and the next step: usually "say **how are users reacting?**", so the evidence reaches the backlog.

@@ -1,6 +1,6 @@
 ---
 name: check
-description: Use when the user shares a product idea, or something they've worked on, and wants to know if it's any good ("check my idea", "is this worth building?", "what do you think of…"). Captures their idea first (a few questions, scaled to how far along they are), then research, what's promising and what's risky, a plain verdict and sharper versions. About 10 minutes.
+description: Use when the user shares a product idea, or something they've worked on, and wants to know if it's any good ("check my idea", "is this worth building?", "what do you think of…"). Captures their idea first, with a few questions scaled to how far along they are. Then research, what's promising and what's risky, a plain verdict and sharper versions. About 10 minutes.
 argument-hint: "<idea, in your words> | <saved idea>"
 ---
 

@@ -1,0 +1,9 @@
+language js
+
+`$value as $type` where {
+  $filename <: r".*[\\/](?:apps|packages)[\\/].*",
+  not $type <: r"^const$",
+  not $filename <: r".*[\\/](?:lib[\\/]adapters|packages[\\/]shared)[\\/].*",
+  not $filename <: r".*\.(?:test|spec)\.[cm]?[jt]sx?$",
+  register_diagnostic(span = $type, message = "no-type-cast: A type cast hides a wrong type: check the value (a type guard, or parse it with zod) instead. Casting outside data is only for lib/adapters/.", severity = "error")
+}

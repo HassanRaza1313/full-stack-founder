@@ -1,9 +1,13 @@
+# Updates wait 7 days after release (cooldown): a hijacked release is usually caught and pulled by then.
+# Actions are pinned to commits (tag in a comment); Dependabot keeps the pins current.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -11,3 +15,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

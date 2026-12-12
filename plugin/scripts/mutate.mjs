@@ -2,7 +2,8 @@
 // A mutation sample: do the tests notice when the code is wrong? It makes small, deliberate bugs (one at a time) in
 // the code a build changed, flips a comparison, an "and", a sum, a true, and runs the tests that came with the build.
 // A bug no test notices (a survivor) marks a weak test. The script finds survivors; the reviewer judges which matter.
-//   node mutate.mjs --since <commit> [--dir .] [--max 12] [--tests a.test.ts,b.test.ts]
+//   node mutate.mjs --since <commit> [--dir .] [--max 12] [--tests a.test.ts,b.test.ts] [--services <services.json>]
+//   (--services: when run in a copy of the repo whose knowledge folder lives elsewhere)
 //   → { mutants, killed, rate, survivors: [{ file, line, from, to }], skipped }
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,7 +21,7 @@ const sh = (line) => {
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 };
 const lines = (s) => String(s).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
+const services = (() => { try { return JSON.parse(readFileSync(args.services ? resolve(String(args.services)) : join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
 const c = services.commands ?? {};
 const quote = (f) => `"${f}"`;
 const withFiles = (line, files) => line.replace('{files}', files.map(quote).join(' ')).replace('{names}', files.map((f) => quote(basename(f))).join(' '));

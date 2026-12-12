@@ -7,9 +7,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { script } from './helpers.mjs';
+import { plugin, script } from './helpers.mjs';
 
-function product() {
+function product(group = '1') {
   const dir = mkdtempSync(join(tmpdir(), 'runner-'));
   const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
   put('product/services.json', JSON.stringify({ commands: { testFiles: 'node --test {files}', test: 'node --test', check: 'node -e 0', typecheck: 'node -e 0' } }));
@@ -18,7 +18,8 @@ function product() {
   const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'init');
   const commit = (files, msg) => { for (const [f, body] of Object.entries(files)) put(f, body); git('add', '-A'); git('commit', '-q', '-m', msg); };
-  const { NODE_TEST_CONTEXT: _nested, ...env } = process.env; // else the product's own node --test reports to this runner
+  const { NODE_TEST_CONTEXT: _nested, ...rest } = process.env; // else the product's own node --test reports to this runner
+  const env = { ...rest, FOUNDER_GROUP_MAX: group }; // most tests here are about tickets in their own copies: no grouping
   const next = (...a) => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', ...a], { encoding: 'utf8', env }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
   const ledger = () => JSON.parse(readFileSync(join(dir, '.artifacts', 'build', 'run.json'), 'utf8'));
   return { dir, put, git, commit, next, ledger, env };
@@ -96,10 +97,12 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   r = p.next();
   assert.equal(r.step, 're-review');
   assert.equal(r.run[0].agent, 'builder', 'fixes off the risky paths are re-reviewed on Sonnet');
-  p.put('.artifacts/build/review-2.md', 'tests: 2/2 unit\nAll fixed.\n');
+  // The re-review reports the old finding as fixed, either way (T1 found reviewers write it with its tag): closed.
+  p.put('.artifacts/build/review-2.md', 'tests: 2/2 unit\n- fixed: name the function better\n\nLast review\'s findings:\n- [P2] src/a.mjs naming: fixed. add() now says left and right.\n- [P3] a nit, unchanged\n');
   r = p.next();
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.tests.test, '2/2');
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /0 serious \(P1\), 1 to fix \(P2\), 2 notes \(P3\)/, 'a fixed finding counts once');
   assert.equal(r.ci, 'no GitHub remote');
 });
 
@@ -219,4 +222,171 @@ test('learn.mjs: a kind of mistake seen twice becomes a proposed rule, once acce
   assert.equal(learn('--accept', 'raw-styles').accepted, 'raw-styles');
   assert.match(readFileSync(join(p.dir, 'docs', 'engineering.md'), 'utf8'), /## Learned rules[\s\S]*\(raw-styles, /);
   assert.deepEqual(learn().proposals, []);
+});
+
+test('build.mjs: first-run notice, the architect\'s own skeleton check, split review, reviewer tests route fixes to Sonnet, the undo line', () => {
+  const p = product();
+  const cmd = (...a) => spawnSync('node', [script('build.mjs'), ...a, '--dir', p.dir], { encoding: 'utf8', env: { ...p.env, FOUNDER_SPLIT_LINES: '3' } });
+  // Before the first build: the notice (time, commands run unasked, cost), once.
+  const first = JSON.parse(cmd('first-run').stdout);
+  assert.equal(first.first, true);
+  assert.match(first.say, /without asking[\s\S]*\$2–6[\s\S]*\*\*go\*\*/);
+  const next = (...a) => JSON.parse(cmd('next', '--no-push', ...a).stdout);
+  next('--spec', 'spec.md');
+  assert.equal(JSON.parse(cmd('first-run').stdout).first, false, 'a build has started here');
+  // The architect's own check is the runner's: NOT YET on a skeleton whose test already passes, PASS once it's red.
+  p.commit({ ...skeletonFiles, 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'skeleton');
+  const early = cmd('check-skeleton');
+  assert.equal(early.status, 1);
+  assert.match(early.stdout, /already pass before the ticket/);
+  p.commit({ 'src/b.mjs': skeletonFiles['src/b.mjs'] }, 'b red');
+  assert.equal(cmd('check-skeleton').status, 0);
+  let r = next();
+  assert.equal(r.step, 'tickets');
+  const [a, b] = p.ledger().pending.items;
+  const inCopy = (it, files) => {
+    for (const [f, body] of Object.entries(files)) writeFileSync(join(it.w.folder, f), body);
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qam', it.id], { cwd: it.w.folder });
+  };
+  inCopy(a, { 'src/a.mjs': 'export const add = (a, b) => a + b;\n' });
+  inCopy(b, { 'src/b.mjs': 'export const double = (n) => n * 2;\n' });
+  // Past the split size (3 lines here), each ticket's files get a Sonnet slice reviewer beside the Opus one.
+  r = next();
+  assert.equal(r.step, 'review');
+  assert.deepEqual(r.run.map((x) => x.agent), ['architect', 'builder', 'builder']);
+  assert.match(r.run[1].task, /review-part-1\.md/);
+  // A finding the reviewer proved with a failing test goes to Sonnet, even when the review names the architect.
+  p.commit({ 'tests/neg.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { double } from "../src/b.mjs";\ntest("doubles negatives", () => assert.equal(double(-2), -4.5));\n' }, 'review: failing test');
+  p.put('.artifacts/build/review.md', 'tests: 2/2\n- [P2] src/b.mjs: rounds wrong → fix (agent: architect) test: tests/neg.test.mjs\n');
+  p.put('.artifacts/build/review-part-1.md', 'tests: 2/2\n- [P2] src/a.mjs: unclear name → rename (agent: builder)\n');
+  r = next();
+  assert.equal(r.step, 'fixes');
+  assert.deepEqual(r.run.map((x) => x.agent), ['builder'], 'both findings are routine work');
+  assert.match(r.run[0].task, /rounds wrong[\s\S]*unclear name/, 'the slice review\'s findings count too');
+  // The fixer weakens the reviewer's test instead: sent back to the architect as a P1.
+  p.commit({ 'tests/neg.test.mjs': 'import { test } from "node:test";\ntest("doubles negatives", () => {});\n' }, 'cheat');
+  r = next();
+  assert.equal(r.step, 're-review');
+  p.put('.artifacts/build/review-2.md', 'tests: 3/3\nAll fixed.\n');
+  r = next();
+  assert.equal(r.step, 'fixes');
+  assert.equal(r.run[0].agent, 'architect');
+  assert.match(r.run[0].task, /changed the review's failing test/);
+  // Put right; then done, with the undo line: no migration, so it can be undone.
+  p.commit({ 'tests/neg.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { double } from "../src/b.mjs";\ntest("doubles negatives", () => assert.equal(double(-2), -4));\n' }, 'fixed');
+  r = next();
+  assert.equal(r.step, 'done', JSON.stringify(r));
+  assert.equal(r.undoable, true);
+  assert.match(r.undo, /can be undone/);
+  // The report opens in the founder's words: what people can do now (the spec's stories), how to try it, the undo line;
+  // the engineering detail sits below.
+  const report = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8');
+  assert.match(report, /^# What's new in runner-\w+\n\n- Add\. Adds\.\n- Double\. Doubles\.\n\n\*\*Try it before you say yes: ask me to start it[^\n]*\*\*\n\nThis change \*\*can be undone\*\*[^\n]*\n\n## For the curious\n[\s\S]*Tickets:\*\* 2 \(ticket a: green, ticket b: green\)/, 'the count first, then each ticket by name (an id of 2 alone read as two tickets)');
+  assert.deepEqual(r.whatsNew, ['Add. Adds.', 'Double. Doubles.']);
+});
+
+test('build.mjs: a change to saved data is a one-way door in the done reply', () => {
+  const p = product();
+  p.commit({ 'supabase/migrations/001_init.sql': 'create table x (id int);\n' }, 'pre-existing');
+  const next = (...a) => JSON.parse(spawnSync('node', [script('build.mjs'), 'next', '--dir', p.dir, '--no-push', ...a], { encoding: 'utf8', env: p.env }).stdout);
+  next('--spec', 'spec.md');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'],
+    'supabase/migrations/002_add.sql': 'alter table x add column y int;\n' }, 'core with a migration');
+  assert.equal(next().step, 'review');
+  p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  const r = next();
+  assert.equal(r.step, 'done', JSON.stringify(r));
+  assert.equal(r.undoable, false);
+  assert.match(r.undo, /can't easily be undone\*\*: it changes how saved data is stored\. Try it carefully/);
+  assert.doesNotMatch(r.undo, /\.sql/, 'no file names in the founder\'s line');
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /Hard to undo, because of:\*\* [^\n]*002_add\.sql/);
+});
+
+test('the runner: decided tickets in one folder go to one builder; each is still checked, and one that fails is retried alone', () => {
+  const p = product('3');
+  p.next('--spec', 'spec.md');
+  p.commit(skeletonFiles, 'skeleton');
+  let r = p.next();
+  assert.equal(r.step, 'tickets', JSON.stringify(r));
+  assert.deepEqual(r.grouped, ['a', 'b'], 'both touch src/');
+  assert.equal(r.run.length, 1);
+  assert.equal(r.run[0].agent, 'builder');
+  assert.match(r.run[0].task, /Packets, in this order: .*a\.md, .*b\.md[\s\S]*a: node .*prove a --dir[\s\S]*b: node .*prove b --dir/);
+  assert.equal(r.run[0].cwd, p.dir, 'a group works in the main checkout, never in a copy');
+  // a done right, b left failing: a is green, b goes back alone.
+  p.commit({ 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
+  r = p.next();
+  const L = p.ledger();
+  assert.equal(L.tickets.a.status, 'green');
+  assert.equal(L.tickets.b.status, 'open');
+  assert.match(L.tickets.b.feedback, /unit tests tests\/b\.test\.mjs/);
+  assert.equal(r.step, 'tickets');
+  assert.equal(r.grouped, undefined);
+  assert.deepEqual(p.ledger().pending.items.map((i) => i.id), ['b']);
+  assert.match(r.run[0].task, /Your last try didn't pass/);
+  p.commit({ 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'b');
+  assert.equal(p.next().step, 'review');
+  // Grouping off: the same tickets run at once in their own copies, as before.
+  const q = product('1'); q.next('--spec', 'spec.md'); q.commit(skeletonFiles, 'skeleton');
+  assert.equal(q.next().parallel, true);
+});
+
+test('agents stay out of the plugin: their prompt says so, and a step that changes a git-checkout plugin stops the run', async () => {
+  const { headless } = await import('../plugin/scripts/headless.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'guard-'));
+  const fakePlugin = join(root, 'plugin'); const work = join(root, 'product');
+  mkdirSync(join(fakePlugin, 'agents'), { recursive: true }); mkdirSync(work, { recursive: true });
+  writeFileSync(join(fakePlugin, 'agents', 'builder.md'), '---\nmodel: sonnet\ntools: Read\n---\nYou build.\n');
+  const g = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: fakePlugin, encoding: 'utf8' });
+  g('init', '-q'); g('add', '-A'); g('commit', '-q', '-m', 'plugin');
+  // A fake claude: records its prompt; with "touch the plugin" in it, writes into the plugin's folder.
+  const fake = join(root, 'claude.mjs'); const seen = join(root, 'prompt.txt');
+  writeFileSync(fake, [
+    "import { readFileSync, writeFileSync } from 'node:fs';",
+    "import { execFileSync } from 'node:child_process';",
+    "const input = readFileSync(0, 'utf8');",
+    `writeFileSync(${JSON.stringify(seen)}, input);`,
+    `if (input.includes('touch the plugin')) writeFileSync(${JSON.stringify(join(fakePlugin, 'agents', 'builder.md'))}, 'changed');`,
+    // A person tidying the plugin while a step runs (commit or undo) makes it cleaner, not changed.
+    `if (input.includes('tidy the plugin')) execFileSync('git', ['checkout', '--', 'agents/builder.md'], { cwd: ${JSON.stringify(fakePlugin)} });`,
+    "console.log(JSON.stringify({ result: 'PASS', total_cost_usd: 0.1, duration_ms: 1000, num_turns: 2 }));",
+  ].join('\n'));
+  process.env.FOUNDER_CLAUDE = `node "${fake}"`;
+  try {
+    const agents = headless({ plugin: fakePlugin, folder: join(work, '.artifacts'), cwd: work });
+    const ok = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'build it' }], 'tickets');
+    assert.equal(ok.error, undefined);
+    assert.match(readFileSync(seen, 'utf8'), /read it and run its scripts, but never change it\. Work only in .*product/);
+    const bad = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'touch the plugin' }], 'fixes');
+    assert.match(bad.error, /An agent in this step \(fixes\) changed the plugin's own files[^:]*: agents\/builder\.md\. They're left as they are/);
+    const tidied = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'tidy the plugin' }], 'verify');
+    assert.equal(tidied.error, undefined, 'fewer changes than before is no reason to stop (T4 stopped on an empty list)');
+  } finally { delete process.env.FOUNDER_CLAUDE; }
+});
+
+test('prove: work left uncommitted is not done yet', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit(skeletonFiles, 'skeleton');
+  p.next();
+  p.commit({ 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
+  writeFileSync(join(p.dir, 'src', 'a.mjs'), 'export const add = (a, b) => b + a;\n');
+  const r = spawnSync('node', [script('build.mjs'), 'prove', 'a', '--dir', p.dir], { encoding: 'utf8', env: p.env });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /uncommitted changes: commit them[\s\S]*src\/a\.mjs/);
+  p.git('commit', '-qam', 'a, tidied');
+  assert.equal(spawnSync('node', [script('build.mjs'), 'prove', 'a', '--dir', p.dir], { encoding: 'utf8', env: p.env }).status, 0);
+});
+
+test('what\'s new: each story in a few words, not the whole "As a user, I want…, so that…" line', async () => {
+  const { plainStory } = await import('../plugin/scripts/lib.mjs');
+  assert.equal(plainStory('**See the total.** As a user, I want to see the total of my counts above the list, so that I know my overall count.'), 'See the total.');
+  assert.equal(plainStory('As a user, I want to delete a tally I no longer need, so that the list stays short.'), 'Delete a tally I no longer need.');
+  assert.equal(plainStory('**Add.** Adds.'), 'Add. Adds.');
+  assert.equal(plainStory('Plan the week. People pick 7 dinners. [S1]'), 'Plan the week. People pick 7 dinners.');
+});
+
+test('template: the Next.js dev badge is off, so it never covers a link in screenshots', () => {
+  assert.match(readFileSync(join(plugin, 'templates', 'product', 'apps', 'web', 'next.config.ts'), 'utf8'), /devIndicators: false/);
 });

@@ -19,7 +19,7 @@ export const PARTS = {
   captcha: 'bot protection (Turnstile)',
 };
 const FILES = {
-  db: ['supabase', 'apps/web/app/api/feedback', 'apps/web/components/feedback-form.tsx', 'apps/web/lib/feedback.ts', 'apps/web/lib/feedback.test.ts', 'docs/adr/0002-data-access-and-rls.md', '.github/workflows/backup.yml'],
+  db: ['supabase', 'apps/web/app/api/feedback', 'apps/web/components/feedback-form.tsx', 'apps/web/lib/feedback.ts', 'apps/web/lib/feedback.test.ts', 'apps/web/lib/adapters/feedback-store.ts', 'docs/adr/0002-data-access-and-rls.md', '.github/workflows/backup.yml'],
   auth: ['docs/adr/0003-auth.md'],
   payments: [],
   email: ['apps/web/lib/adapters/email.ts'],
@@ -94,6 +94,7 @@ export function trim(dir, list) {
     if (existsSync(services)) {
       const j = JSON.parse(readFileSync(services, 'utf8'));
       j.services = (j.services ?? []).filter((s) => s.use !== 'supabase' && s.id !== 'supabase');
+      if (j.commands) delete j.commands.seed;
       writeFileSync(services, `${JSON.stringify(j, null, 2)}\n`);
     }
   }

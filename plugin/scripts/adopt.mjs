@@ -157,7 +157,7 @@ if (localOnly && args['create-repo']) {
 // 6. The knowledge folder, from the template. Existing files are never overwritten.
 step(`Creating the knowledge folder at ${kDir}`);
 const tpl = join(pluginRoot, 'templates', 'product', 'product');
-const fill = (s) => s.replaceAll('{{REPO}}', repo ?? '—').replaceAll('{{DRIVE}}', media ? name : '—').replaceAll('{{NAME}}', name).replaceAll('{{SLUG}}', slug);
+const fill = (s) => s.replaceAll('{{REPO_URL}}', repo ? `https://github.com/${repo}` : 'not on GitHub yet').replaceAll('{{REPO}}', repo ?? '—').replaceAll('{{DRIVE}}', media ? name : '—').replaceAll('{{NAME}}', name).replaceAll('{{SLUG}}', slug);
 const created = [];
 const copyMissing = (src, dest) => {
   for (const e of readdirSync(src)) {

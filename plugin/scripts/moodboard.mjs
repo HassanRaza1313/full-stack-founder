@@ -116,6 +116,8 @@ if (!isMain) { /* imported for pick() */ } else if (cmd === 'families') {
 } else if (cmd === 'check-sites') {
   // Every site on the list, shot fresh into the kept folder (one browser per family): which ones no longer work.
   const looks = JSON.parse(readFileSync(join(root, 'references', 'looks.json'), 'utf8'));
+  // The landing-page effects' live examples too (references/effects.json): seasonal pages go stale.
+  looks.effects = JSON.parse(readFileSync(join(root, 'references', 'effects.json'), 'utf8')).effects.map((e) => e.example);
   const out = resolve(args.out ?? cacheDir); mkdirSync(out, { recursive: true });
   const broken = []; let checked = 0;
   for (const [family, list] of Object.entries(looks).filter(([k]) => k[0] !== '$')) {

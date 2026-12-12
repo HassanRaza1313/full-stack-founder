@@ -1,0 +1,9 @@
+language js
+
+`process.env.$name` where {
+  $filename <: r".*[\\/](?:apps|packages)[\\/].*",
+  not $name <: r"^(?:NEXT_PUBLIC_\w+|NODE_ENV|CI)$",
+  not $filename <: r".*[\\/]shared[\\/]src[\\/]env\.ts$",
+  not $filename <: r".*(?:config|\.test|\.spec)\.[cm]?[jt]sx?$",
+  register_diagnostic(span = $name, message = "no-raw-env: Read settings through serverEnv() from @repo/shared, so each one is checked and listed in .env.example.", severity = "error")
+}
