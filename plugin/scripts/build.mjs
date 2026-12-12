@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs, productDir } from './lib.mjs';
+import { fail, parseArgs, plainStory, productDir } from './lib.mjs';
 
 const args = parseArgs();
 const [cmd] = args._;
@@ -91,7 +91,7 @@ function stories(spec) {
 /** The spec's user stories as the founder wrote them, without the markdown: "Plan the week. People pick 7 dinners." */
 function storyLines(spec) {
   const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
-  return [...section.matchAll(/^\d+\.\s+(.+)$/gm)].map((m) => m[1].replace(/\*\*|__|`/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim().slice(0, 160));
+  return [...section.matchAll(/^\d+\.\s+(.+)$/gm)].map((m) => plainStory(m[1]));
 }
 /** Why a change can't simply be undone, in the founder's words (the files go in the report's detail). */
 function plainDoors(files) {

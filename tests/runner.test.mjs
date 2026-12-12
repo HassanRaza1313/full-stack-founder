@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { script } from './helpers.mjs';
+import { plugin, script } from './helpers.mjs';
 
 function product(group = '1') {
   const dir = mkdtempSync(join(tmpdir(), 'runner-'));
@@ -377,4 +377,16 @@ test('prove: work left uncommitted is not done yet', () => {
   assert.match(r.stdout, /uncommitted changes: commit them[\s\S]*src\/a\.mjs/);
   p.git('commit', '-qam', 'a, tidied');
   assert.equal(spawnSync('node', [script('build.mjs'), 'prove', 'a', '--dir', p.dir], { encoding: 'utf8', env: p.env }).status, 0);
+});
+
+test('what\'s new: each story in a few words, not the whole "As a user, I want…, so that…" line', async () => {
+  const { plainStory } = await import('../plugin/scripts/lib.mjs');
+  assert.equal(plainStory('**See the total.** As a user, I want to see the total of my counts above the list, so that I know my overall count.'), 'See the total.');
+  assert.equal(plainStory('As a user, I want to delete a tally I no longer need, so that the list stays short.'), 'Delete a tally I no longer need.');
+  assert.equal(plainStory('**Add.** Adds.'), 'Add. Adds.');
+  assert.equal(plainStory('Plan the week. People pick 7 dinners. [S1]'), 'Plan the week. People pick 7 dinners.');
+});
+
+test('template: the Next.js dev badge is off, so it never covers a link in screenshots', () => {
+  assert.match(readFileSync(join(plugin, 'templates', 'product', 'apps', 'web', 'next.config.ts'), 'utf8'), /devIndicators: false/);
 });
