@@ -125,7 +125,7 @@ test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1
   assert.equal(s.run('contrast.mjs', ['#000 on #fff']).status, 0);
 });
 
-test('design: a family, then three references, then one contract from the pick, with no previews', () => {
+test('design: a family, then three references, then one contract from the pick; previews only when asked, and thrown away', () => {
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(card, /moodboard\.mjs" families/);
   assert.match(card, /moodboard\.mjs"? refs --family/);
@@ -135,7 +135,15 @@ test('design: a family, then three references, then one contract from the pick, 
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
   assert.match(brief, /take properties from the pick, never its content/);
   assert.match(brief, /contrast\.mjs/);
-  assert.match(brief, /No previews/);
+  assert.match(brief, /take only the decision from the picked one, never its code/);
+  assert.match(card, /"Not sure"\*\* or torn between two: offer "\*\*see it on my app\*\*"[^\n]*preview\.md/);
+  const preview = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'preview.md'), 'utf8');
+  assert.match(preview, /throwaway/);
+  assert.match(preview, /real copy for this product/);
+  assert.match(preview, /shots\.mjs" --serve \.artifacts\/design\/previews/);
+  const critique = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'critique.md'), 'utf8');
+  for (const law of ['Fitts', 'Von Restorff', 'Jakob', 'Doherty', 'goal gradient: never faked', 'peak-end', 'Miller']) assert.ok(critique.includes(law), law);
+  assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /\*\*Feedback states\*\*[\s\S]*pending → done or failed[\s\S]*says what's missing/);
   assert.match(brief, /Simple first/);
   assert.match(brief, /exactly one of `threejs-shaders`/);
   assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'screens.md'), 'utf8'), /craft-floor\.md/);
@@ -252,4 +260,12 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
       assert.match(brief, /Stop\.\s*$/m, `${b}.md ends by stopping`);
     }
   }
+});
+
+test('spec: a small change skips the interview; a look-and-feel question gets previews, not words', () => {
+  const card = readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8');
+  assert.match(card, /0\. \*\*Small change\?\*\* If it's one screen and one flow, with no sign-in, payments, deletion or change to saved data/);
+  assert.match(card, /no grilling, no threat model, one ticket\. "Not sure" or anything bigger: the full steps/);
+  assert.match(card, /want to see 2 quick versions\?[\s\S]*preview\.md`, task "layout: <the question>/);
+  assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /\*\*Seeing beats describing\.\*\*/);
 });
