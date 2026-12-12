@@ -159,7 +159,8 @@ if (!args['skip-install']) {
   biome.vcs = { enabled: true, clientKind: 'git', useIgnoreFile: true };
   biome.css = { parser: { tailwindDirectives: true } };
   // Quality in rules, not in reviews: what a review would otherwise keep finding fails the lint on write.
-  biome.plugins = ['./.biome/no-raw-colors.grit'];
+  // Our rules, each a GritQL file in .biome/ (raw colours, outside services, settings, effects, type casts).
+  biome.plugins = readdirSync(join(target, '.biome')).filter((f) => f.endsWith('.grit')).sort().map((f) => `./.biome/${f}`);
   biome.linter = { enabled: true, rules: {
     recommended: true,
     suspicious: { noExplicitAny: 'error', noConsole: { level: 'error', options: { allow: ['error', 'warn', 'info'] } } },

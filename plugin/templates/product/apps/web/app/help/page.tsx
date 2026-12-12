@@ -1,3 +1,4 @@
+import { serverEnv } from "@repo/shared"; // founder:db
 import { FeedbackForm } from "@/components/feedback-form"; // founder:db
 import { contactLine, site } from "@/lib/site";
 
@@ -45,7 +46,7 @@ const topics: { title: string; steps: string[] }[] = [
 // founder:db {
 // The form needs somewhere to save messages: without the database settings it would fail on every message, so the
 // section then offers the contact line alone.
-const feedbackOn = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+const feedbackOn = Boolean(serverEnv().NEXT_PUBLIC_SUPABASE_URL && serverEnv().SUPABASE_SERVICE_ROLE_KEY);
 // founder:}
 
 export default function HelpPage() {

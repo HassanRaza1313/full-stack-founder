@@ -1,0 +1,99 @@
+// The product template's guardrails: our lint rules (GritQL in .biome/), the ratchet that lets a new rule land on code
+// that already breaks it, and learn.mjs's inputs (mutation survivors, the founder's pull request comments).
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { plugin, script } from './helpers.mjs';
+
+const template = join(plugin, 'templates', 'product');
+const { NODE_TEST_CONTEXT: _nested, ...env } = process.env;
+
+test('the template\'s lint rules: each names itself, setup wires every one, CI runs the ratchet', () => {
+  const grit = readdirSync(join(template, '.biome')).filter((f) => f.endsWith('.grit'));
+  assert.deepEqual(grit.sort(), ['no-outside-fetch.grit', 'no-raw-colors.grit', 'no-raw-env.grit', 'no-type-cast.grit', 'no-use-effect.grit']);
+  for (const f of grit) assert.match(readFileSync(join(template, '.biome', f), 'utf8'), new RegExp(`message = "${f.replace('.grit', '')}: `), f);
+  assert.match(readFileSync(join(plugin, 'scripts', 'setup-product.mjs'), 'utf8'), /readdirSync\(join\(target, '\.biome'\)\)\.filter\(\(f\) => f\.endsWith\('\.grit'\)\)/);
+  assert.match(readFileSync(join(template, '.github', 'workflows', 'ci.yml'), 'utf8'), /pnpm check\r?\n\s+- run: node \.biome\/ratchet\.mjs/);
+  assert.equal(readFileSync(join(template, '.biome', 'baseline.json'), 'utf8').trim(), '{}', 'a new product starts with nothing ratcheted');
+  // The rules the template's own prose used to state are now enforced, and its code keeps them.
+  const code = (dir) => readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !/config|\.test\./.test(f)).map((f) => [f.replace(/\\/g, '/'), readFileSync(join(dir, f), 'utf8')]);
+  for (const [f, text] of code(join(template, 'apps', 'web'))) {
+    if (!f.startsWith('lib/adapters/')) assert.doesNotMatch(text, /\bfetch\(\s*[`"'][^/]/, `${f}: an outside call outside the adapters`);
+    assert.doesNotMatch(text, /process\.env\.(?!NEXT_PUBLIC_|NODE_ENV|CI\b)/, `${f}: a setting read without serverEnv()`);
+    assert.doesNotMatch(text, /\buse(Layout)?Effect\(/, `${f}: an effect in a screen`);
+  }
+});
+
+function ratchetRepo() {
+  const dir = mkdtempSync(join(tmpdir(), 'ratchet-'));
+  cpSync(join(template, '.biome'), join(dir, '.biome'), { recursive: true });
+  writeFileSync(join(dir, 'biome.json'), JSON.stringify({ linter: { rules: { suspicious: { noExplicitAny: 'error' } } } }));
+  const lint = join(dir, 'lint.txt');
+  // A stand-in for Biome: prints whatever lint.txt holds, in its --reporter=github format.
+  const fake = join(dir, 'fake-lint.mjs');
+  writeFileSync(fake, `process.stdout.write(require('node:fs').readFileSync(${JSON.stringify(lint)}, 'utf8'));`.replace("require('node:fs')", "(await import('node:fs'))"));
+  const say = (n, m) => writeFileSync(lint, [...Array(n)].map(() => '::error title=plugin,file=apps/web/app/x.tsx,line=1::no-use-effect: No effects').concat([...Array(m)].map(() => '::error title=lint/suspicious/noExplicitAny,file=a.ts,line=1::any')).join('\n'));
+  const run = (...a) => spawnSync('node', [join(dir, '.biome', 'ratchet.mjs'), ...a], { encoding: 'utf8', env: { ...env, RATCHET_LINT_CMD: `node "${fake}"` } });
+  return { dir, say, run, baseline: () => JSON.parse(readFileSync(join(dir, '.biome', 'baseline.json'), 'utf8')) };
+}
+
+test('ratchet: a new rule on old code becomes a warning with a baseline; more fails, fewer locks in, zero is an error again', () => {
+  const r = ratchetRepo();
+  r.say(3, 1);
+  assert.equal(r.run().status, 1, 'before --init, existing problems fail');
+  assert.match(r.run('--init').stdout, /no-use-effect \(3 today/);
+  assert.deepEqual(r.baseline(), { 'no-use-effect': 3, 'suspicious/noExplicitAny': 1 });
+  assert.match(readFileSync(join(r.dir, '.biome', 'no-use-effect.grit'), 'utf8'), /severity = "warn"/);
+  assert.equal(JSON.parse(readFileSync(join(r.dir, 'biome.json'), 'utf8')).linter.rules.suspicious.noExplicitAny, 'warn');
+  assert.equal(r.run().status, 0);
+  r.say(4, 1);
+  const rose = r.run();
+  assert.equal(rose.status, 1);
+  assert.match(rose.stderr, /no-use-effect: 4, was 3/);
+  r.say(1, 0);
+  assert.match(r.run().stdout, /lower/);
+  r.run('--update');
+  assert.deepEqual(r.baseline(), { 'no-use-effect': 1 });
+  assert.equal(JSON.parse(readFileSync(join(r.dir, 'biome.json'), 'utf8')).linter.rules.suspicious.noExplicitAny, 'error', 'cleared: an error again');
+});
+
+// The GritQL rules themselves, with a real Biome when one is available (BIOME_BIN, or the test sandbox's product).
+const biome = process.env.BIOME_BIN || ['D:/Code/Product Catalog/_smoke/0.10-build-full/products/rota-meals/node_modules/.bin/biome'].find((b) => existsSync(b) || existsSync(`${b}.cmd`));
+test('the GritQL rules catch what they say, and leave adapters, hooks, env.ts and `as const` alone', { skip: biome ? false : 'no Biome binary here (set BIOME_BIN)' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'grit-'));
+  cpSync(join(template, '.biome'), join(dir, '.biome'), { recursive: true });
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  put('biome.json', JSON.stringify({ plugins: readdirSync(join(dir, '.biome')).filter((f) => f.endsWith('.grit')).map((f) => `./.biome/${f}`), linter: { rules: { recommended: false } }, formatter: { enabled: false } }));
+  put('apps/web/app/bad.tsx', 'import { useEffect } from "react";\nexport async function a() { await fetch("https://api.x.com"); await fetch("/api/ok"); const u = process.env.SECRET_KEY; const p = process.env.NEXT_PUBLIC_X; const n = 1 as unknown as string; const c = [1] as const; return [u, p, n, c]; }\nexport function C() { useEffect(() => {}, []); return null; }\n');
+  put('apps/web/lib/adapters/ok.ts', 'export async function a() { const r = await fetch("https://api.x.com"); return (await r.json()) as { ok: boolean }; }\n');
+  put('apps/web/lib/hooks/use-x.ts', 'import { useEffect } from "react";\nexport function useX() { useEffect(() => {}, []); }\n');
+  put('packages/shared/src/env.ts', 'export const e = process.env.SECRET_KEY;\n');
+  const r = spawnSync(`"${biome}" lint --reporter=github --max-diagnostics=none .`, { cwd: dir, shell: true, encoding: 'utf8' });
+  // The template's own code keeps every rule.
+  cpSync(join(template, 'apps'), join(dir, 'tpl', 'apps'), { recursive: true });
+  cpSync(join(template, 'packages'), join(dir, 'tpl', 'packages'), { recursive: true });
+  const own = spawnSync(`"${biome}" lint --reporter=github --max-diagnostics=none tpl`, { cwd: dir, shell: true, encoding: 'utf8' });
+  assert.deepEqual([...own.stdout.matchAll(/^::\w+ title=plugin,file=([^,]+).*?::([\w-]+):/gm)].map((m) => `${m[1]} ${m[2]}`), [], 'the template breaks its own rules');
+  const hits = [...r.stdout.matchAll(/file=([^,]+),line=\d+.*?::([\w-]+):/g)].map((m) => `${m[1].replace(/\\/g, '/')} ${m[2]}`).sort();
+  assert.deepEqual(hits, ['apps/web/app/bad.tsx no-outside-fetch', 'apps/web/app/bad.tsx no-raw-env', 'apps/web/app/bad.tsx no-type-cast', 'apps/web/app/bad.tsx no-type-cast', 'apps/web/app/bad.tsx no-use-effect'], r.stdout + r.stderr);
+});
+
+test('learn.mjs: mutation survivors are weak tests, the founder\'s PR comments count double, accepting gives the builder its task', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'learn-'));
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  put('docs/engineering.md', '# Engineering\n');
+  put('.biome/ratchet.mjs', '');
+  put('.artifacts/build/run.json', JSON.stringify({ pr: 'https://github.com/o/r/pull/3', mutation: { survivors: [{ file: 'a.ts', line: 3, from: '+', to: '-' }, { file: 'b.ts', line: 9, from: '<=', to: '<' }] } }));
+  const bin = join(dir, 'bin'); mkdirSync(bin);
+  writeFileSync(join(bin, 'gh.cmd'), '@echo Opening it in a second tab overwrote my newer edit\r\n');
+  writeFileSync(join(bin, 'gh'), '#!/bin/sh\necho "Opening it in a second tab overwrote my newer edit"\n', { mode: 0o755 });
+  const learn = (...a) => JSON.parse(spawnSync('node', [script('learn.mjs'), '--dir', dir, ...a], { encoding: 'utf8', env: { ...env, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${env.PATH}` } }).stdout);
+  const r = learn();
+  assert.deepEqual(r.proposals.map((p) => [p.kind, p.founder]).sort(), [['cross-tab', true], ['weak-tests', false]]);
+  assert.deepEqual(learn('--offline').proposals.map((p) => p.kind), ['weak-tests'], 'offline: no pull request comments');
+  const a = learn('--accept', 'cross-tab');
+  assert.match(a.task, /version check[\s\S]*ratchet\.mjs --init/);
+});

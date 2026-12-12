@@ -24,5 +24,5 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
    No `claude` CLI: loop `build.mjs" next` instead, starting each agent it lists (at once when `parallel`) with its `brief` and `task` word for word.
 4. **Mark the idea** `status:building` (`gh issue edit`), then `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set stage=building "engineering=<spec> built, <the runner's test counts>, review rounds <n>" "next=say: verify it" --commit "Build <spec>"`.
 5. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" build --dir .`. Do whatever it lists, then run it again.
-6. **Learn:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/learn.mjs" --dir .`. Proposed rules: one line each, ask which to add. Each yes: `learn.mjs --accept <kind> --dir .`, then one `builder` makes it real (the lint rule, check or test it names).
+6. **Learn:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/learn.mjs" --dir .`. Proposed rules: one line each, ask which to add. Each yes: `learn.mjs --accept <kind> --dir .`, then one `builder` with its `task`.
 7. **Close:** the PR link, the `undo` line as it is, and the report's path; then say "**verify it**" (before anything goes public) or "**pause**".
