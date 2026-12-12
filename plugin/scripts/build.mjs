@@ -616,7 +616,7 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
     '## For the curious', '',
     `- **Pull request:** ${L.pr || '— (not pushed)'} · CI ${ci}`,
     `- **Took:** about ${minutes} min${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
-    `- **Tickets:** ${tickets.length ? tickets.map(([id, t]) => `${id} ${t.status}${t.tries > 1 ? ` (${t.tries} tries)` : ''}`).join(', ') : 'none (the core built the whole spec)'}`,
+    `- **Tickets:** ${tickets.length ? `${tickets.length} (${tickets.map(([id, t]) => `ticket ${id}: ${t.status}${t.tries > 1 ? `, ${t.tries} tries` : ''}`).join(', ')})` : 'none (the core built the whole spec)'}`,
     `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
     `- **Review:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
     ...(doors.length ? [`- **Hard to undo, because of:** ${doors.slice(0, 8).join(', ')}${doors.length > 8 ? ', …' : ''}`] : []),

@@ -281,7 +281,7 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   // The report opens in the founder's words: what people can do now (the spec's stories), how to try it, the undo line;
   // the engineering detail sits below.
   const report = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8');
-  assert.match(report, /^# What's new in runner-\w+\n\n- Add\. Adds\.\n- Double\. Doubles\.\n\n\*\*Try it before you say yes: ask me to start it[^\n]*\*\*\n\nThis change \*\*can be undone\*\*[^\n]*\n\n## For the curious\n[\s\S]*Tickets:\*\* a green, b green/);
+  assert.match(report, /^# What's new in runner-\w+\n\n- Add\. Adds\.\n- Double\. Doubles\.\n\n\*\*Try it before you say yes: ask me to start it[^\n]*\*\*\n\nThis change \*\*can be undone\*\*[^\n]*\n\n## For the curious\n[\s\S]*Tickets:\*\* 2 \(ticket a: green, ticket b: green\)/, 'the count first, then each ticket by name (an id of 2 alone read as two tickets)');
   assert.deepEqual(r.whatsNew, ['Add. Adds.', 'Double. Doubles.']);
 });
 

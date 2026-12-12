@@ -19,6 +19,7 @@ const { slug, name } = args;
 if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !name) fail('Usage: setup-product.mjs --slug <kebab-case> --name "<Product Name>" [--no-repo | --publish] [--local] [--out <folder>] [--skip-install]');
 
 const local = Boolean(args.local);
+const NO_REPO = 'not on GitHub yet';
 const studio = local ? workspaceDir({ required: false }) : workspaceDir();
 const config = loadConfig(studio);
 // The GitHub owner: the config's, else the workspace repo's owner, else whoever gh is signed in as.
@@ -39,6 +40,17 @@ if (args.publish) {
   const leaks = run('gitleaks', ['detect', '--source', target, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
   if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then try again.');
   if (leaks.code !== 0 && leaks.code !== 3) console.warn('Note: the secrets check (gitleaks) did not run, so nothing was checked before the push (the product repo has its own gitleaks check, which runs on GitHub).');
+  // STATE.md's repo link, now that there is one, committed so the push carries it.
+  const stateFile = join(target, 'product', 'STATE.md');
+  if (existsSync(stateFile)) {
+    const before = readFileSync(stateFile, 'utf8');
+    const after = before.replace(`links: repo ${NO_REPO}`, `links: repo https://github.com/${owner}/${repoName}`);
+    if (after !== before) {
+      writeFileSync(stateFile, after, 'utf8');
+      run('git', ['add', 'product/STATE.md'], { cwd: target });
+      run('git', ['commit', '-q', '-m', 'STATE: the GitHub repo link'], { cwd: target });
+    }
+  }
   publishRepo();
   // The research is in the repo now: the workspace copy kept as a backup gives way to a pointer.
   if (ideaFolder && existsSync(ideaFolder)) {
@@ -90,6 +102,8 @@ if (!custom) {
 step('Applying the studio template');
 const replacements = {
   '{{NAME}}': name, '{{SLUG}}': slug, '{{OWNER}}': owner ?? 'you', '{{REPO}}': `${owner ?? 'you'}/${repoName}`,
+  // No repo yet (--no-repo, or --local for tests): never a link to a repo that doesn't exist; --publish writes it.
+  '{{REPO_URL}}': local || noRepo ? NO_REPO : `https://github.com/${owner}/${repoName}`,
   '{{OWNER_NAME}}': run('git', ['config', 'user.name'], { capture: true, allowFail: true }).out || owner || name,
   '{{YEAR}}': String(new Date().getFullYear()), '{{DATE}}': new Date().toISOString().slice(0, 10), '{{DRIVE}}': mediaFolder || 'not set',
 };
