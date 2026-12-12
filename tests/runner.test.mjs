@@ -102,6 +102,7 @@ test('the runner: red first, tickets at once in their own copies, review, fixes,
   r = p.next();
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.tests.test, '2/2');
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /0 serious \(P1\), 1 to fix \(P2\), 2 notes \(P3\)/, 'a fixed finding counts once');
   assert.equal(r.ci, 'no GitHub remote');
 });
 

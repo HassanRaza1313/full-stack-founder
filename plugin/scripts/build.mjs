@@ -204,14 +204,15 @@ function reviewInput(L) {
   writeFileSync(join(b, 'review-input.md'), body.join('\n'));
 }
 /** [P1]/[P2] lines still open in the newest review file (a [deferred: why] mark leaves one for an issue). */
+// A re-review reports the last review's findings too: one it marks fixed ("[P2] x: fixed") is closed, not open.
+const markedFixed = (l) => /\[P[123]\][^\n]{0,160}?:\s*(fixed|resolved)\b/i.test(l);
 function openFindings() {
   const files = existsSync(b) ? readdirSync(b).filter((f) => /^review(-\d+)?\.md$/.test(f)) : [];
   const newest = files.sort((x, y) => Number(x.match(/\d+/)?.[0] ?? 1) - Number(y.match(/\d+/)?.[0] ?? 1)).pop();
   // The first round may have more reviewers: the attack review's and each slice's findings count with the first review's.
   const parts = newest === 'review.md' ? readdirSync(b).filter((f) => /^review-(attack|part-\d+)\.md$/.test(f)) : [];
   const text = [newest ?? '.none', ...parts].map((f) => read(join(b, f))).join('\n');
-  // A re-review reports the last review's findings too: one it marks fixed ("[P2] x: fixed") is closed, not open.
-  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l) && !/\[P[12]\][^\n]{0,160}?:\s*(fixed|resolved)\b/i.test(l));
+  const open = text.split(/\r?\n/).filter((l) => /\[P[12]\]/.test(l) && !/\[deferred:/i.test(l) && !markedFixed(l));
   return { file: newest, lines: open, p1: open.filter((l) => /\[P1\]/.test(l)).length };
 }
 
@@ -604,7 +605,8 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
   const minutes = Math.round((Date.parse(L.finished) - Date.parse(L.started)) / 60_000);
   const reviewFiles = existsSync(b) ? readdirSync(b).filter((f) => /^review(-[\w-]+)?\.md$/.test(f) && f !== 'review-input.md') : [];
   const all = reviewFiles.flatMap((f) => read(join(b, f)).split(/\r?\n/));
-  const sev = (s) => all.filter((l) => l.includes(`[${s}]`)).length;
+  // Each finding once: a re-review's "fixed" line repeats one the first review already counted.
+  const sev = (s) => all.filter((l) => l.includes(`[${s}]`) && !markedFixed(l)).length;
   const tickets = Object.entries(L.tickets ?? {});
   const name = read(join(dir, 'README.md')).match(/^#\s+(.+)$/m)?.[1].trim() || basename(dir);
   const body = [
