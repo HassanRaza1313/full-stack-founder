@@ -1,10 +1,12 @@
 // The 0.10 rethink: the plan, the money check, references-first design, proof per ticket, security scans, the first
 // deploy, the brand kit, the content library and the department lines. Scripts only; no network, browser or Docker.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { gitRepo, json, plugin, sandbox } from './helpers.mjs';
+import { gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
 import { fromText, moneyCheck } from '../plugin/scripts/money.mjs';
 import { neededNames, presentIn } from '../plugin/scripts/deploy.mjs';
 import { FAMILIES, render } from '../plugin/scripts/specimens.mjs';
@@ -136,6 +138,8 @@ test('looks: eight families, five live sites each, every one with why and differ
     assert.equal(list.length, 5, k);
     for (const r of list) { assert.match(r.url, /^https:\/\//); assert.ok(r.title && r.why && r.differs, `${k}: ${r.url}`); }
     assert.equal(new Set(list.map((r) => new URL(r.url).hostname)).size, 5, `${k}: one per site`);
+    // Sites that turn away GitHub's machines make the monthly site check fail every month.
+    for (const r of list) assert.doesNotMatch(r.url, /raycast\.com/, `${k}: ${r.url} doesn't load on GitHub's machines`);
   }
   const { pick } = await import('../plugin/scripts/moodboard.mjs');
   const { show, spare } = pick([{ url: 'https://www.mine.com/' }, { url: 'https://linear.app/about' }], looks['dark-product']);
@@ -192,4 +196,40 @@ test('the new steps are wired in: plan, look and feel, deploy, proof, threat mod
   assert.match(read('skills/deploy/SKILL.md'), /Never type, read back or print a password, key or token/);
   assert.match(read('skills/ceo/SKILL.md'), /put it online/);
   for (const p of ['architecture', 'spec', 'brand']) assert.match(read(`skills/${p}/SKILL.md`), /plan\.md/, `${p} reads the plan`);
+});
+
+test('effects: a short catalog for "make it stand out", one per page, each with a live example, a phone and a still version', () => {
+  const { effects } = JSON.parse(readFileSync(join(plugin, 'references', 'effects.json'), 'utf8'));
+  assert.ok(effects.length >= 5 && effects.length <= 8, 'a short list to recommend one from');
+  for (const e of effects) {
+    for (const k of ['key', 'name', 'what', 'fits', 'build', 'phone', 'still']) assert.ok(e[k], `${e.key}: ${k}`);
+    assert.match(e.example.url, /^https:\/\//); assert.ok(e.example.title);
+    assert.ok(['light', 'medium', 'heavy'].includes(e.weight), e.key);
+  }
+  assert.equal(new Set(effects.map((e) => e.key)).size, effects.length);
+  assert.match(readFileSync(join(plugin, 'scripts', 'moodboard.mjs'), 'utf8'), /looks\.effects = JSON\.parse\(readFileSync\(join\(root, 'references', 'effects\.json'\)/);
+  const contract = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
+  assert.match(contract, /"Make it stand out"\*\* \(only then\)[\s\S]*\*\*one\*\* signature effect[\s\S]*2 others[\s\S]*never two on one page/);
+});
+
+test('demo loop: a cursor glides to each target before the action, then an MP4 and a snippet with a still for reduced motion', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'loop-'));
+  const log = join(dir, 'pw.log');
+  writeFileSync(join(dir, 'pw.mjs'), [
+    "import { appendFileSync, writeFileSync } from 'node:fs';",
+    `appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' | ') + '\\n');`,
+    "if (process.argv[2] === 'open' && process.argv[3] !== '--browser') process.exit(1); // no Chrome here: Edge is tried next",
+  ].join('\n'));
+  writeFileSync(join(dir, 'steps.json'), JSON.stringify([['fill', 'e3', 'Lentil soup'], ['press', 'Enter'], ['click', 'e4']]));
+  const r = spawnSync('node', [script('demo-walkthrough.mjs'), '--steps', join(dir, 'steps.json'), '--url', 'http://localhost:3000', '--loop', '--out', join(dir, 'rec')],
+    { encoding: 'utf8', env: { ...process.env, FOUNDER_PLAYWRIGHT: `node "${join(dir, 'pw.mjs')}"`, FOUNDER_FFMPEG: 'none' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => l.split(' | ')[0] + (l.includes('founder-cursor') ? ' (glide)' : ''));
+  assert.deepEqual(calls, ['open', 'open', 'resize', 'video-start', 'eval (glide)', 'fill', 'press', 'eval (glide)', 'click', 'screenshot', 'video-stop', 'close']);
+  assert.match(readFileSync(log, 'utf8'), /^open \| --browser \| msedge/m);
+  assert.match(readFileSync(log, 'utf8'), /^resize \| 1280 \| 800/m);
+  const html = readFileSync(join(dir, 'rec', 'loop.html'), 'utf8');
+  assert.match(html, /<video class="founder-demo" src="loop-1280x800\.webm"[^>]* autoplay muted loop playsinline/);
+  assert.match(html, /prefers-reduced-motion: reduce\) \{ \.founder-demo \{ display: none; \} \.founder-demo-still \{ display: block; \}/);
+  assert.match(readFileSync(join(plugin, 'skills', 'market', 'SKILL.md'), 'utf8'), /demo-walkthrough\.mjs" --steps [^\n]*`--loop`/);
 });

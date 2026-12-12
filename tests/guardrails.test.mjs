@@ -163,6 +163,7 @@ test('verify-run.mjs: picks the scope by verify\'s rules, runs the scripts, then
   const log = `${dir}-claude.log`;
   writeFileSync(`${dir}-claude.mjs`, [
     "import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';",
+    "if (process.argv.includes('--version')) { console.log('2.0.0 (fake)'); process.exit(0); }",
     "const input = readFileSync(0, 'utf8');",
     `appendFileSync(${JSON.stringify(log)}, input.replace(/\\n/g, ' ') + '\\n');`,
     `const kind = /qa\\.md/.test(input) ? 'qa' : 'security'; mkdirSync('audits', { recursive: true }); writeFileSync('audits/' + kind + '-${today}.md', 'scope: full\\n');`,
