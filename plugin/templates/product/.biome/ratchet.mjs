@@ -22,12 +22,15 @@ const r = spawnSync(lint, { cwd: root, shell: true, encoding: 'utf8', maxBuffer:
 const out = `${r.stdout ?? ''}\n${r.stderr ?? ''}`;
 // One line per diagnostic: ::error title=lint/suspicious/noExplicitAny,file=…::message, or title=plugin with
 // "<rule-id>: …" leading the message for our own GritQL rules.
+// Output through the streams (the product's lint bans console).
+const say = (text) => process.stdout.write(`${text}\n`);
+const warn = (text) => process.stderr.write(`${text}\n`);
 const counts = {};
 for (const m of out.matchAll(/^::(error|warning) title=([^,]+),[^\n]*?::(.*)$/gm)) {
   const rule = m[2] === 'plugin' ? (m[3].match(/^([\w-]+):/)?.[1] ?? 'plugin') : m[2].replace(/^lint\//, '');
   counts[rule] = (counts[rule] ?? 0) + 1;
 }
-if (r.status !== 0 && !Object.keys(counts).length) { console.error(`The lint didn't run:\n${out.trim().split('\n').slice(-10).join('\n')}`); process.exit(2); }
+if (r.status !== 0 && !Object.keys(counts).length) { warn(`The lint didn't run:\n${out.trim().split('\n').slice(-10).join('\n')}`); process.exit(2); }
 
 const baseline = (() => { try { return JSON.parse(readFileSync(baselineFile, 'utf8')); } catch { return {}; } })();
 const save = (b) => writeFileSync(baselineFile, `${JSON.stringify(Object.fromEntries(Object.entries(b).sort()), null, 1)}\n`);
@@ -44,8 +47,11 @@ function setSeverity(rule, level) {
   const file = join(root, 'biome.json');
   if (!group || !name || !existsSync(file)) return;
   const j = JSON.parse(readFileSync(file, 'utf8'));
-  const rules = ((j.linter ??= {}).rules ??= {});
-  const g = (rules[group] ??= {});
+  j.linter ??= {};
+  j.linter.rules ??= {};
+  const rules = j.linter.rules;
+  rules[group] ??= {};
+  const g = rules[group];
   const cur = g[name];
   g[name] = cur && typeof cur === 'object' ? { ...cur, level } : level;
   writeFileSync(file, `${JSON.stringify(j, null, 2)}\n`);
@@ -56,18 +62,18 @@ if (mode === 'init') {
   for (const [rule, n] of Object.entries(counts)) if (n > 0 && !(rule in next)) { next[rule] = n; setSeverity(rule, 'warn'); }
   save(next);
   const added = Object.keys(next).filter((k) => !(k in baseline));
-  console.log(added.length ? `Ratcheted: ${added.map((k) => `${k} (${next[k]} today, may only go down)`).join(', ')}` : 'Nothing to ratchet: no rule has existing violations.');
+  say(added.length ? `Ratcheted: ${added.map((k) => `${k} (${next[k]} today, may only go down)`).join(', ')}` : 'Nothing to ratchet: no rule has existing violations.');
   process.exit(0);
 }
 
 const rose = Object.entries(counts).filter(([rule, n]) => n > (baseline[rule] ?? 0));
 if (mode === 'check') {
   if (rose.length) {
-    console.error(`New lint problems (the count may only go down):\n${rose.map(([rule, n]) => `- ${rule}: ${n}, was ${baseline[rule] ?? 0}`).join('\n')}\nFix the new ones: \`pnpm check\` lists them.`);
+    warn(`New lint problems (the count may only go down):\n${rose.map(([rule, n]) => `- ${rule}: ${n}, was ${baseline[rule] ?? 0}`).join('\n')}\nFix the new ones: \`pnpm check\` lists them.`);
     process.exit(1);
   }
   const fell = Object.keys(baseline).filter((k) => (counts[k] ?? 0) < baseline[k]);
-  console.log(fell.length ? `OK, and lower: ${fell.map((k) => `${k} ${counts[k] ?? 0} (was ${baseline[k]})`).join(', ')}. Run with --update to lock it in.` : 'OK: no rule has more problems than before.');
+  say(fell.length ? `OK, and lower: ${fell.map((k) => `${k} ${counts[k] ?? 0} (was ${baseline[k]})`).join(', ')}. Run with --update to lock it in.` : 'OK: no rule has more problems than before.');
   process.exit(0);
 }
 
@@ -79,5 +85,5 @@ for (const [rule, n] of Object.entries(baseline)) {
 }
 save(next);
 const cleared = Object.keys(baseline).filter((k) => !(k in next));
-console.log(`Baseline: ${Object.entries(next).map(([k, n]) => `${k} ${n}`).join(', ') || 'empty'}${cleared.length ? `. Back to errors: ${cleared.join(', ')}` : ''}.`);
-if (rose.length) { console.error(`Higher than the baseline (not raised): ${rose.map(([k, n]) => `${k} ${n}`).join(', ')}`); process.exit(1); }
+say(`Baseline: ${Object.entries(next).map(([k, n]) => `${k} ${n}`).join(', ') || 'empty'}${cleared.length ? `. Back to errors: ${cleared.join(', ')}` : ''}.`);
+if (rose.length) { warn(`Higher than the baseline (not raised): ${rose.map(([k, n]) => `${k} ${n}`).join(', ')}`); process.exit(1); }

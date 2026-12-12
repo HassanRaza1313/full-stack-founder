@@ -77,6 +77,12 @@ test('the GritQL rules catch what they say, and leave adapters, hooks, env.ts an
   cpSync(join(template, 'packages'), join(dir, 'tpl', 'packages'), { recursive: true });
   const own = spawnSync(`"${biome}" lint --reporter=github --max-diagnostics=none tpl`, { cwd: dir, shell: true, encoding: 'utf8' });
   assert.deepEqual([...own.stdout.matchAll(/^::\w+ title=plugin,file=([^,]+).*?::([\w-]+):/gm)].map((m) => `${m[1]} ${m[2]}`), [], 'the template breaks its own rules');
+  // The ratchet ships in every product, so it passes the product's own strict lint (setup-product.mjs's rules).
+  const strict = join(dir, 'strict'); mkdirSync(join(strict, '.biome'), { recursive: true });
+  cpSync(join(template, '.biome', 'ratchet.mjs'), join(strict, '.biome', 'ratchet.mjs'));
+  writeFileSync(join(strict, 'biome.json'), JSON.stringify({ linter: { enabled: true, rules: { recommended: true, suspicious: { noExplicitAny: 'error', noConsole: { level: 'error', options: { allow: ['error', 'warn', 'info'] } } } } } }));
+  const ratchetLint = spawnSync(`"${biome}" lint --reporter=github --max-diagnostics=none .biome/ratchet.mjs`, { cwd: strict, shell: true, encoding: 'utf8' });
+  assert.equal(ratchetLint.status, 0, ratchetLint.stdout + ratchetLint.stderr);
   const hits = [...r.stdout.matchAll(/file=([^,]+),line=\d+.*?::([\w-]+):/g)].map((m) => `${m[1].replace(/\\/g, '/')} ${m[2]}`).sort();
   assert.deepEqual(hits, ['apps/web/app/bad.tsx no-outside-fetch', 'apps/web/app/bad.tsx no-raw-env', 'apps/web/app/bad.tsx no-type-cast', 'apps/web/app/bad.tsx no-type-cast', 'apps/web/app/bad.tsx no-use-effect'], r.stdout + r.stderr);
 });
