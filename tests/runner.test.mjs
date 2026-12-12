@@ -344,9 +344,12 @@ test('agents stay out of the plugin: their prompt says so, and a step that chang
   const fake = join(root, 'claude.mjs'); const seen = join(root, 'prompt.txt');
   writeFileSync(fake, [
     "import { readFileSync, writeFileSync } from 'node:fs';",
+    "import { execFileSync } from 'node:child_process';",
     "const input = readFileSync(0, 'utf8');",
     `writeFileSync(${JSON.stringify(seen)}, input);`,
     `if (input.includes('touch the plugin')) writeFileSync(${JSON.stringify(join(fakePlugin, 'agents', 'builder.md'))}, 'changed');`,
+    // A person tidying the plugin while a step runs (commit or undo) makes it cleaner, not changed.
+    `if (input.includes('tidy the plugin')) execFileSync('git', ['checkout', '--', 'agents/builder.md'], { cwd: ${JSON.stringify(fakePlugin)} });`,
     "console.log(JSON.stringify({ result: 'PASS', total_cost_usd: 0.1, duration_ms: 1000, num_turns: 2 }));",
   ].join('\n'));
   process.env.FOUNDER_CLAUDE = `node "${fake}"`;
@@ -357,6 +360,8 @@ test('agents stay out of the plugin: their prompt says so, and a step that chang
     assert.match(readFileSync(seen, 'utf8'), /read it and run its scripts, but never change it\. Work only in .*product/);
     const bad = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'touch the plugin' }], 'fixes');
     assert.match(bad.error, /An agent in this step \(fixes\) changed the plugin's own files[^:]*: agents\/builder\.md\. They're left as they are/);
+    const tidied = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'tidy the plugin' }], 'verify');
+    assert.equal(tidied.error, undefined, 'fewer changes than before is no reason to stop (T4 stopped on an empty list)');
   } finally { delete process.env.FOUNDER_CLAUDE; }
 });
 

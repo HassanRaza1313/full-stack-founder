@@ -60,8 +60,9 @@ export function headless({ plugin, folder, cwd }) {
     const before = pluginState();
     const r = await allInner(items, step, waitHours);
     const after = pluginState();
-    if (before !== null && after !== before && !r.error) {
-      const changed = after.split(/\r?\n/).filter((l) => l && !before.split(/\r?\n/).includes(l)).map((l) => l.slice(3));
+    // Only new changes count: a plugin that got cleaner (a person committed or undid their own edits) is no reason to stop.
+    const changed = before !== null && after !== null ? after.split(/\r?\n/).filter((l) => l && !before.split(/\r?\n/).includes(l)).map((l) => l.slice(3)) : [];
+    if (changed.length && !r.error) {
       return { ...r, error: `An agent in this step (${step}) changed the plugin's own files, which agents must not do: ${changed.join(', ')}. They're left as they are for you to look at. Your product's work is saved. Say "resume" once the plugin is as it should be.` };
     }
     return r;
