@@ -32,7 +32,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`, `knowledge.md`. Gate: `sho
 - Requests:
   - a request matching an existing idea becomes an evidence comment, and its `evidence:` count goes up
   - new requests become draft `type:idea` issues (`source:feedback`); the user picks which to create
-- In-app feedback and outside issues: each is sorted into bug, idea or question. Bugs become draft `type:bug` issues; an outside issue is labelled in place rather than copied, with a short thanks drafted for the user to post. Once filed (after the user's yes): `feedback.mjs mark <id> --status filed --kind <bug|idea|question> --issue <url>`; answered questions get `--status answered`. Feedback is quoted without the sender's email.
+- In-app feedback and outside issues: each is sorted into bug, idea or question. Bugs are tried first, as support's **Bugs are tried before they're filed** says, then become draft `type:bug` issues with their steps; an outside issue is labelled in place rather than copied, with a short thanks drafted for the user to post. Once filed (after the user's yes): `feedback.mjs mark <id> --status filed --kind <bug|idea|question> --issue <url>`; answered questions get `--status answered`. Feedback is quoted without the sender's email.
 - Proposed `LEARNINGS.md` lines, added only once the user approves.
 
 **Write:**

@@ -122,3 +122,23 @@ test('verify.mjs lists the code\'s known shortcuts; the review input flags comme
   assert.equal(next().step, 'review');
   assert.match(readFileSync(join(dir, '.artifacts', 'build', 'review-input.md'), 'utf8'), /## Comments\n3\d% of the added lines are comments \(over 10%\)/);
 });
+
+test('feature map: every page, its heading and the links that reach it, written into the verification skill; triage tries bugs first', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'features-'));
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  put('product/services.json', '{"commands":{"url":"http://localhost:3000"}}');
+  put('apps/web/app/page.tsx', 'export default function P() { return <main><h1>Your meals</h1><a href="/plan">Plan the week</a></main>; }\n');
+  put('apps/web/app/(app)/plan/page.tsx', 'export default function P() { return <h1>This week&rsquo;s plan</h1>; }\n');
+  put('apps/web/app/recipes/[id]/page.tsx', 'export const metadata = { title: "A recipe" };\nexport default function P() { return null; }\n');
+  put('apps/web/components/nav.tsx', 'export const Nav = () => <nav><Link href="/plan">Plan</Link></nav>;\n');
+  const run = (...a) => spawnSync('node', [script('verify-skill.mjs'), '--dir', dir, ...a], { encoding: 'utf8', env });
+  run();
+  assert.equal(JSON.parse(run('--features').stdout).screens, 3);
+  run('--features'); // twice: replaced, not added again
+  const skill = readFileSync(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'), 'utf8');
+  assert.equal(skill.match(/## Feature map/g).length, 1);
+  assert.match(skill, /- `\/`: Your meals\n- `\/plan`: This week's plan · reached from "Plan the week" \(apps\/web\/app\/page\.tsx\), "Plan" \(apps\/web\/components\/nav\.tsx\)\n- `\/recipes\/:id`: A recipe\n\n## Key flows/);
+  assert.match(readFileSync(join(plugin, 'scripts', 'build.mjs'), 'utf8'), /verify-skill\.mjs'\)\}" --dir \. --features/);
+  assert.match(readFileSync(join(plugin, 'skills', 'support', 'SKILL.md'), 'utf8'), /\*\*Bugs are tried before they're filed\*\*[\s\S]*Feature map[\s\S]*\*reproduced\*[\s\S]*\*needs details\*/);
+  assert.match(readFileSync(join(plugin, 'skills', 'listen', 'SKILL.md'), 'utf8'), /Bugs are tried first/);
+});

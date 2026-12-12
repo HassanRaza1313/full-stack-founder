@@ -548,6 +548,15 @@ if (work.length) {
   reply({ step: 'fixes', parallel: false, run: Object.entries(byAgent).map(([type, ws]) => agentFor(type, 'ticket.md', `${L.fixesEmpty ? 'The last round committed nothing, so nothing was fixed: commit each fix this time. ' : ''}Fix these in ${dir}, one commit each (a bug: a failing test first; a finding with test: <file> already has its failing test, written by the reviewer: make it pass without changing it; never weaken a test). Files under .claude/ can't be edited directly: the verification skill's key flows change only through node "${join(plugin, 'scripts', 'verify-skill.mjs')}" --dir . --flows <a file of flow lines>.\n${ws.join('\n')}`)), say: `${work.length} problem(s) to fix (round ${(L.fixRounds ?? 0) + 1} of ${ROUNDS}).` });
 }
 
+// The feature map in the verification skill follows the code: every screen and how a user reaches it.
+if (!L.featureMap) {
+  if (existsSync(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'))) {
+    sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify-skill.mjs')}" --dir . --features`);
+    if (git('status --porcelain -- .claude')) { sh('git add .claude/skills/verify-app/SKILL.md'); sh('git commit -q -m "Feature map: the screens this build added"'); }
+  }
+  L.featureMap = true; save(L);
+}
+
 // 4. Ship: the pull request and its CI, when there's a GitHub remote and pushing is allowed.
 const remote = sh('git remote get-url origin').code === 0;
 if (remote && L.push && !L.ci?.ok) {
