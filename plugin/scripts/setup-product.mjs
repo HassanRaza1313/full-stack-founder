@@ -81,6 +81,7 @@ const WEB_ONLY = new Set(['apps', '.biome', 'packages', 'supabase', 'package.jso
   '.env.example', 'docs/adr', '.github/workflows/ci.yml', '.github/workflows/backup.yml', '.github/dependabot.yml']);
 
 const inTarget = (cmd, a) => run(cmd, a, { cwd: target });
+// At least 7 days old when you bump it: new products refuse younger packages (pnpm-workspace.yaml's minimumReleaseAge).
 const NEXT_VERSION = '16.5.0';
 // Installs reuse packages already on this computer (pnpm's store) before downloading: the second product sets up fast.
 const add = (...a) => inTarget('pnpm', [...a, '--prefer-offline']);
