@@ -37,6 +37,7 @@ claude plugin list
 
 - **It asks one thing first: what are you bringing?** Any mix of the idea in your head, your goals, notes or documents, and code (a folder or a GitHub link).
 - **Nothing to install for an idea or documents.** Setup happens only when a step needs it, and it says why first.
+- **Just opening a session?** Say hi. It offers a short choice: carry on with your latest product, another project, or something new.
 - **Want to keep it?** Say "keep it". The first time, it sets up a private place on GitHub (about 5 minutes) and moves the idea in.
 
 ---
@@ -82,10 +83,10 @@ build <idea>
 |---|---|
 | Asks a few plain questions about how big it needs to be ("not sure" is fine). Then it recommends how to build it, or shows two or three setups to compare. Each has a free test version and the cost for real customers | Yes, "show me the choices" or "pick for me" |
 | Suggests 5 names, best first, and makes a private GitHub repo for the product | Yes to the name. Or "not on GitHub yet": it stays on your computer until you say **back it up to GitHub** |
-| Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each) | Approve the spec |
-| **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"). Or say **other styles** to see all eight, or share your own links |
+| Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each). A small change, like one screen, skips the long interview | Approve the spec. Unsure how something should look? Say **want to see 2 quick versions?** |
+| **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"). Or say **other styles** to see all eight, or share your own links. Torn between two? Say **see it on my app** |
 | Builds the screens, then the critique fixes them. Landing pages get expressive motion; 3D only if you ask | Later changes in plain words as often as you like ("calmer", "make it 3D") |
-| Builds it test-first, in thin slices (about 30 minutes). Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume** | Look it over and say yes |
+| Builds it test-first, in small parts (about 30 minutes). The first time, it says what to expect and waits for your **go**. Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume**. It ends with what's new, a link to try it, and whether the change can be undone | Try it, then say yes |
 | Checks it in a real browser: speed, and how it handles the number of people you expect. Then security, against a named standard (OWASP ASVS Level 1). It runs a secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
 | Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
 
@@ -123,6 +124,8 @@ Payments go live only on your word, after your business details are in. Later ve
 | A name, colours, type, a logo or a brand guide | `/founder:ceo brand <product>` |
 | Your brand kit on one page, to look at or change | "show my brand kit", then "change the colours" |
 | A case study with an early-access form, demo, launch clip, posts and video | `/founder:ceo launch <product>` |
+| A landing page that people remember: one signature effect | "make it stand out" |
+| A short clip of your product in use, playing by itself, for your page or a post | "make a demo video" |
 | Every post, with its words and its picture together, as draft, approved or posted | "show my content" |
 | People to sell to, with email drafts in your Gmail and LinkedIn messages ready to copy | `/founder:ceo find customers for <product>` |
 | Your leads in a Google Sheet | "show my leads" |
@@ -131,7 +134,7 @@ Payments go live only on your word, after your business details are in. Later ve
 | Your week in about 15 minutes: what users said, follow-ups, support | "weekly check-in" |
 | A real, paid product: production, payments and the accounts it needs | "make <product> a real product" |
 
-- **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes.
+- **Feedback from your users:** every product has a quiet "Feedback" link in its footer. Messages, and issues people open on GitHub, are sorted into bugs, ideas and questions for your yes. A bug is tried on your app first, so only real ones are filed.
 - **Found in search:** before a product goes public, launch prep sets its search description and titles, the sitemap and a link-preview image. You can also say **launch prep** at any time. A phone app also gets its App Store and Google Play listing.
 - **You post and send everything yourself.** It only writes drafts.
 
