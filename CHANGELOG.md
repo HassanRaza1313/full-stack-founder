@@ -24,7 +24,7 @@
   - A ticket's work must be committed before it counts as done.
   - A finding the re-review marks fixed is closed, and counted once.
 - **Verify runs headless** (`verify-run.mjs`), like the build: the scripted checks, then QA and security at once, one reply. It lists every `shortcut:` comment as debt, and the feature map in the verification skill is kept by the runner. Support and listen try a reported bug before filing it.
-- **Rules in code, not prose:** new products' lint enforces outside calls through adapters, settings through one file, no effects in pages and no type casts outside the shared package. A ratchet lets an adopted codebase keep its old violations but never add new ones. Learned rules also come from mutation survivors and your pull request comments. The template adds soft delete and a property test on the core.
+- **Rules in code, not prose:** new products' lint enforces outside calls through adapters, settings through one file, no effects in pages and no type casts outside the shared package. A ratchet lets an adopted codebase keep its old violations but never add new ones. Learned rules also come from mutation survivors and your pull request comments. The template's rules add soft delete (hidden, purged after 30 days).
 - **Safer supply chain in new products:** GitHub Actions are pinned to exact commits; Dependabot waits 7 days after a release; pnpm refuses package versions under 7 days old, releases whose publishing got less trusted, and dependencies fetched from outside the registry.
 - **Fixes:**
   - setup stopped at its lint step (the ratchet broke the product's own strict lint);
