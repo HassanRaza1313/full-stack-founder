@@ -158,7 +158,7 @@ test('session-state hook: a product session gets its state, an opening choice an
   assert.match(c, /next: say: design it/);
   assert.match(c, /\*\*Done:\*\* the spec/);
   // The opening: only when the first message doesn't say what to do; the product first, recommended; at most 4 lines.
-  assert.match(c, /doesn't say what to do[^\n]*if it asks for something, just do that/);
+  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that\./);
   assert.match(c, /1\. \*\*Carry on with Shop\*\*: design it \(recommended\)\n2\. \*\*Something new:\*\* an idea of yours, or "\*\*find me ideas\*\*"\n3\. \*\*Not sure:\*\*/);
   assert.doesNotMatch(c, /Another project/, 'no other projects, so no such option');
   // One tip, fitting the next step, and never the same one twice.
@@ -295,7 +295,7 @@ test('spec: a small change skips the interview; a look-and-feel question gets pr
   assert.match(card, /0\. \*\*Small change\?\*\* If it's one screen and one flow, with no sign-in, payments, deletion or change to saved data/);
   assert.match(card, /no grilling, no threat model, one ticket\. "Not sure" or anything bigger: the full steps/);
   assert.match(card, /want to see 2 quick versions\?[\s\S]*preview\.md`, task "layout: <the question>/);
-  assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /\*\*Seeing beats describing\.\*\*/);
+  assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /\*\*Show, don't describe\.\*\*/);
 });
 
 test('tips and the build close: every phrase a tip offers is one a skill handles; the build closes in plain words', () => {

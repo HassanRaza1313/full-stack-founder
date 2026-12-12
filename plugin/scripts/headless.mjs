@@ -62,10 +62,10 @@ export function headless({ plugin, folder, cwd }) {
       const limited = todo.filter((_, k) => !done[k].ok && LIMIT.test(done[k].says));
       if (!limited.length) {
         const crashed = entries.filter((e) => !e.ok && !e.turns);
-        if (crashed.length === entries.length) return { entries, error: `Every agent in step ${step} stopped before doing anything:\n${crashed[0].says}\nSay "resume" later: it knows where it stopped.` };
+        if (crashed.length === entries.length) return { entries, error: `The agents for this step (${step}) stopped before they could start. Your work is saved. Say "resume" later, and it continues from here. What they said:\n${crashed[0].says}` };
         return { entries };
       }
-      if (Date.now() > waitUntil) return { entries, error: `Still at a usage limit after ${waitHours} hours:\n${tail(done.find((e) => LIMIT.test(e.says))?.says, 3)}\nSay "resume" later: it knows where it stopped.` };
+      if (Date.now() > waitUntil) return { entries, error: `Your Claude usage limit is still reached after ${waitHours} hours. Your work is saved. Say "resume" when the limit resets, and it continues from here.\n${tail(done.find((e) => LIMIT.test(e.says))?.says, 3)}` };
       appendFileSync(logFile, `${JSON.stringify({ at: now(), step, waiting: 'usage limit', agents: limited.length })}\n`);
       sleep(Number(process.env.FOUNDER_LIMIT_WAIT_MS ?? 15 * 60_000));
       todo = limited;

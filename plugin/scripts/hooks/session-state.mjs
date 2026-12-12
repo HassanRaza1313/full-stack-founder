@@ -51,7 +51,7 @@ function tip(next) {
 }
 
 const opening = (recent, others) => [
-  'If the founder\'s first message is only a greeting or doesn\'t say what to do, open with this choice, one short line each (if it asks for something, just do that):',
+  'If the founder\'s first message is only a greeting or doesn\'t say what to do, show this choice. If it asks for something, just do that.',
   recent ? `1. **Carry on with ${recent.name}**${recent.next ? `: ${firstStep(recent.next)}` : ''} (recommended)` : '',
   others ? `2. **Another project** (${others} more; list them only if picked)` : '',
   `${others ? 3 : 2}. **Something new:** an idea of yours, or "**find me ideas**"`,

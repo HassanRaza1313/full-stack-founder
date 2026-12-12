@@ -388,11 +388,11 @@ if (cmd === 'run') {
 if (cmd === 'first-run') {
   const earlier = existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build(-|$)/.test(d));
   reply({ first: !earlier, say: earlier ? '' : [
-    'Before the first build, three things to know:',
-    '- It takes about 20–40 minutes, and you can leave it running.',
-    '- Its agents run commands on this computer without asking each time: installing packages, running tests, saving with git. They work only in this product\'s folder.',
-    '- It uses about $2–6 of your Claude usage. On a Pro plan that can reach the limit: it waits for the limit to reset and carries on by itself.',
-    'Say **go** to start.',
+    'Before your first build, three things to know:',
+    '- It takes about 20–40 minutes. You can leave it running.',
+    '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',
+    '- It uses about $2–6 of your Claude usage. On a Pro plan, it can reach your usage limit. If it does, it waits for the limit to reset, then continues.',
+    'Say **go** to start, or ask me anything first.',
   ].join('\n') });
 }
 
@@ -433,10 +433,10 @@ await checkPending(L);
 // 1. The skeleton.
 if (!L.skeleton) {
   const last = (L.log ?? []).filter((e) => e.step === 'skeleton').pop();
-  if ((L.skeletonTries ?? 0) >= ROUNDS) needsYou(L, `The skeleton failed its checks twice: ${last?.problems?.join('; ')}`, 'Go through .artifacts/build/plan-review.md and the packets with the architect, then say "carry on".');
+  if ((L.skeletonTries ?? 0) >= ROUNDS) needsYou(L, `The first step (the core of the app and its tests) didn't pass its checks after two tries. Your work so far is saved. What failed: ${last?.problems?.join('; ')}`, 'Go through the plan with the architect (the senior agent), then say "carry on".');
   const fix = last?.problems?.length ? ` Your last try didn't pass the runner's checks. Fix only these: ${last.problems.join(' | ')}` : '';
   L.pending = { step: 'skeleton', at: now() }; save(L);
-  reply({ step: 'skeleton', run: [agentFor('architect', 'skeleton.md', `Spec: ${L.spec || 'the newest approved spec'}. The build's first commit: ${L.base}.${fix}`)], say: 'The core, every ticket\'s failing tests, and one packet per ticket.' });
+  reply({ step: 'skeleton', run: [agentFor('architect', 'skeleton.md', `Spec: ${L.spec || 'the newest approved spec'}. The build's first commit: ${L.base}.${fix}`)], say: 'First: the core of the app, and the tests each part must pass.' });
 }
 
 // 2. The tickets: open ones that share no files run at once, each in its own copy; the rest one at a time.
@@ -444,7 +444,7 @@ const all = packets();
 const open = all.filter((p) => L.tickets?.[p.id]?.status !== 'green');
 if (open.length) {
   const stuck = open.find((p) => L.tickets[p.id].escalate && L.tickets[p.id].last?.agent === 'architect');
-  if (stuck) needsYou(L, `Ticket ${stuck.id} failed its checks with the builder and then the architect:\n${L.tickets[stuck.id].feedback.slice(0, 800)}`, 'Look at it with the architect, or drop the ticket from this build.');
+  if (stuck) needsYou(L, `One part (${stuck.id}) still fails its checks after two agents tried it. Everything else is saved. What failed:\n${L.tickets[stuck.id].feedback.slice(0, 800)}`, 'Go through it with the architect (the senior agent), or leave this part out of this build.');
   // Decided tickets (a builder's, first try, nothing sent back) that touch the same folder go to one builder, up to
   // GROUP_MAX: each fresh agent's start-up reading is paid once. A group runs alone in the main checkout, and the
   // runner still checks each ticket; one that fails is retried on its own.
@@ -466,7 +466,7 @@ if (open.length) {
       ...group.map((p) => `${p.id}: node "${join(plugin, 'scripts', 'build.mjs')}" prove ${p.id} --dir "${dir}" --since ${from}.`),
       `If one ticket's test or interface is wrong, write the reason to ${join(b, 'needs-architect-<its id>.md')} and go on with the others: the architect takes that one next.`].join(' ');
     L.pending = { step: 'tickets', at: now(), items: [{ ids, agent: 'builder', from, w: null }] }; save(L);
-    reply({ step: 'tickets', parallel: false, grouped: ids, run: [agentFor('builder', 'ticket.md', task)], say: `${all.length - open.length} of ${all.length} tickets done; now ${ids.join(', ')} together (one builder: they touch the same folder).` });
+    reply({ step: 'tickets', parallel: false, grouped: ids, run: [agentFor('builder', 'ticket.md', task)], say: `${all.length - open.length} of ${all.length} parts done. Next: ${ids.join(', ')}, together, because they change the same area.` });
   }
   const batch = [];
   for (const p of open) {
@@ -487,7 +487,7 @@ if (open.length) {
     return { id: p.id, agent, from, w, task };
   });
   L.pending = { step: 'tickets', at: now(), items: items.map(({ task: _t, ...i }) => i) }; save(L);
-  reply({ step: 'tickets', parallel, run: items.map((i) => agentFor(i.agent, 'ticket.md', i.task, i.w?.folder)), say: `${all.length - open.length} of ${all.length} tickets done; ${parallel ? `${items.length} at once` : `now ${items[0].id}`}.` });
+  reply({ step: 'tickets', parallel, run: items.map((i) => agentFor(i.agent, 'ticket.md', i.task, i.w?.folder)), say: `${all.length - open.length} of ${all.length} parts done. ${parallel ? `Next: ${items.length} parts at the same time.` : `Next: ${items[0].id}.`}` });
 }
 
 // 3. The review (with the full suites run first, so it sees them), the fixes, and a re-review of the fixes.
@@ -513,7 +513,7 @@ if (!L.reviews) {
   if (split) slices.forEach((k, n) => run.push(agentFor('builder', 'review.md', `${given} Slice review: you check only ${k.files.join(', ')} (ticket ${k.id}, packet ${join(dir, k.file)}) against its packet, its tests and the repo's standards. Read the diff of those files only. Write .artifacts/build/review-part-${n + 1}.md in the same format.`)));
   // Risky paths get a second, independent reviewer whose only job is to break them.
   if (L.risky.length) run.push(agentFor('architect', 'review.md', `${given} Attack review: you are the second reviewer, and you look only for ways to break ${L.risky.slice(0, 12).join(', ')} (access by the wrong user, bypassed checks, data lost or leaked, replayed or forged requests, secrets exposed). Prove each finding with a failing test or an exact request. Write .artifacts/build/review-attack.md in the same format.`));
-  reply({ step: 'review', parallel: run.length > 1, run, say: `Every ticket passed its checks; the review is next${split ? `, split across ${run.length} reviewers (a ${size}-line change)` : run.length > 1 ? ', with a second reviewer for the risky paths' : ''}.` });
+  reply({ step: 'review', parallel: run.length > 1, run, say: `Every part passed its checks. Next: the code review${split ? `, by ${run.length} reviewers, because the change is large (${size} lines)` : run.length > 1 ? ', with a second reviewer for the sensitive parts' : ''}.` });
 }
 const red = Object.entries(L.suites ?? {}).filter(([, s]) => !s.ok);
 const findings = openFindings();
@@ -531,7 +531,7 @@ if (work.length) {
     const files = findings.file === 'review.md' && existsSync(join(b, 'review-attack.md')) ? 'review.md and review-attack.md' : findings.file ?? 'review.md';
     reply({ step: 're-review', run: [agentFor(who, 'review.md', `Re-review: only the diff since ${L.fixFrom}. Check each finding in ${files} is fixed, add any the fixes caused, and write .artifacts/build/review-${(L.fixRounds ?? 0) + 1}.md in the same format. Suites after the fixes: ${Object.entries(L.suites).map(([k, v]) => `${k} ${v.ok ? 'pass' : 'FAIL'}`).join(' · ')}. Don't run them.`)], say: 'Checking the fixes.' });
   }
-  if ((L.fixRounds ?? 0) >= ROUNDS) needsYou(L, `After ${ROUNDS} rounds of fixes, ${work.length} problem(s) remain (${findings.p1} P1). The first: ${work[0].split('\n')[0]}`, 'Fix the P1s with the architect, or mark a P2 [deferred: why] in the review to file it as an issue.');
+  if ((L.fixRounds ?? 0) >= ROUNDS) needsYou(L, `After ${ROUNDS} rounds of fixes, ${work.length} problem(s) remain, ${findings.p1} of them serious (P1). Your work is saved. The first: ${work[0].split('\n')[0]}`, 'Fix the serious ones with the architect. A smaller one (P2) can wait: mark it [deferred: why] in the review, and it becomes an issue for later.');
   const byAgent = {};
   for (const w of work) (byAgent[fixerFor(w)] ??= []).push(w);
   L.findingTests = [...new Set([...(L.findingTests ?? []), ...work.map(findingTest).filter(Boolean)])];
@@ -553,7 +553,7 @@ if (!L.featureMap) {
 // 4. Ship: the pull request and its CI, when there's a GitHub remote and pushing is allowed.
 const remote = sh('git remote get-url origin').code === 0;
 if (remote && L.push && !L.ci?.ok) {
-  if ((L.ciRounds ?? 0) >= ROUNDS) needsYou(L, `CI still fails after ${ROUNDS} rounds of fixes: ${lines(L.ci?.tail ?? '')[0] ?? ''}`, 'Go through the pull request\'s checks with the architect.');
+  if ((L.ciRounds ?? 0) >= ROUNDS) needsYou(L, `The online checks (CI) still fail after ${ROUNDS} rounds of fixes. Your work is saved. The first error: ${lines(L.ci?.tail ?? '')[0] ?? ''}`, 'Go through the pull request\'s checks with the architect.');
   sh(`git push -q -u origin ${quote(L.branch)}`);
   if (!L.pr) {
     const existing = sh(`gh pr view ${quote(L.branch)} --json url -q .url`).out.trim();
@@ -571,7 +571,7 @@ if (remote && L.push && !L.ci?.ok) {
     const id = sh(`gh run list --branch ${quote(L.branch)} --limit 1 --json databaseId -q ".[0].databaseId"`).out.trim();
     const log = id ? sh(`gh run view ${id} --log-failed`).out : L.ci.tail;
     L.pending = { step: 'ci-fix', at: now() }; save(L);
-    reply({ step: 'ci-fix', run: [agentFor('builder', 'ticket.md', `CI fails on the pull request ${L.pr}. Reproduce it here (${dir}), fix it, commit. The failing log ends:\n${tail(log, 40)}`)], say: 'CI failed; fixing it.' });
+    reply({ step: 'ci-fix', run: [agentFor('builder', 'ticket.md', `CI fails on the pull request ${L.pr}. Reproduce it here (${dir}), fix it, commit. The failing log ends:\n${tail(log, 40)}`)], say: 'The online checks failed. I\'m fixing them now.' });
   }
 }
 
@@ -591,7 +591,7 @@ const whatsNew = storyLines(L.spec);
 const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
-  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built, reviewed, and every check passed (the runner ran them itself).' });
+  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built and reviewed. Every check passed.' });
 
 /** The build on one page: what ran, what it cost, what the reviews found, the tests and the pull request. */
 function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Finishes a Check or Prove in one call, so the chat doesn't spend a turn per chore.
-//   --lint <verdict.md>    Checks the verdict against references/verdict.md: length, the four parts, no shorthand.
+//   --lint <verdict.md>    Checks the verdict against references/verdict.md: length, the four parts, no shorthand,
+//                          and the writing standard (voice.mjs).
 //   --record <slug> --stage check|prove --light green|yellow|red [--score 7/10] [--next "<words>"] [--tokens 600k]
 //                          Labels the idea, updates its metadata and card, logs runs.md, refreshes the index, commits
 //                          only the idea's folder and pushes.
@@ -11,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { fail, loadConfig, parseArgs, run, workspaceDir } from './lib.mjs';
 
 const args = parseArgs();
+import { check } from './voice.mjs';
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 function lint(text) {
@@ -24,6 +27,8 @@ function lint(text) {
   for (const part of ['**The call:**', "**What's promising**", "**What's risky**", '**Next:**']) if (!body.includes(part)) problems.push(`missing ${part}`);
   const shorthand = body.match(/\b[A-Z]{1,3}§\d+|\[assumption\]|\bWTP\b|\bTAM\b|\bSAM\b|\bv\d\b|\b[OE]\d\b/g);
   if (shorthand) problems.push(`shorthand to replace with plain words or a link: ${[...new Set(shorthand)].join(', ')}`);
+  // The writing standard (journey.md "How to write"): short sentences, simple words, nothing figurative.
+  for (const v of check(body.replace(/^#.*$/gm, ''), 'verdict')) problems.push(`${v.problem}: "${v.sentence.slice(0, 90)}"`);
   return { words, problems };
 }
 

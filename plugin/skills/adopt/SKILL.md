@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: Bring code you already have into Full Stack Founder and get it ready to build on, from a GitHub repo or a folder on this computer (vibe-coded or not). Captures your idea as it stands (your answers, your documents and what the code really does, and where they disagree), sets it up and runs the tests, checks it like any idea, then makes the plan forward. The code itself is never changed without a yes.
+description: "Bring code you already have into Full Stack Founder, and get it ready to build on. It can be a GitHub repo or a folder on this computer, vibe-coded or not. It captures your idea as it stands: your answers, your documents, what the code really does, and where they disagree. Then it sets it up, runs the tests, checks it like any idea, and makes the plan forward. The code itself is never changed without a yes."
 argument-hint: "[owner/repo | GitHub address | folder] [--from-idea <slug>]"
 disable-model-invocation: true
 user-invocable: false
@@ -8,7 +8,7 @@ user-invocable: false
 
 # /founder:adopt
 
-Adopting is the same journey as a new idea (**Capture → Check → Prove → Build**), with code attached: the code is read alongside the founder's answers and documents, and set up on this computer.
+Adopting follows the same stages as a new idea (**Capture → Check → Prove → Build**), with code attached: the code is read alongside the founder's answers and documents, and set up on this computer.
 
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly**), `knowledge.md`. Gate: `ideas`.
 

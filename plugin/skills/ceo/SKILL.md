@@ -33,7 +33,7 @@ With no direction, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"` once, wi
    Watch: <risks: stale research, paused demo, low runway, failing build>
    Best next moves: <3, each a plain-words direction>
    ```
-   Every ▸ row ends with the words to say back, from its `next:` (or the next stage): `pitch-market · checked 🟡 · say: prove pitch market`. Ideas in play get a row too, after the products. Older records may hold a command as `next:` (`/founder:discover x`, `/founder:spec`): say it as words from the current journey instead (Check for an idea not yet checked, "spec it", "finish bringing in <name>"), never the command.
+   Every ▸ row ends with the words to say back, from its `next:` (or the next stage): `pitch-market · checked 🟡 · say: prove pitch market`. Ideas in play get a row too, after the products. Older records may hold a command as `next:` (`/founder:discover x`, `/founder:spec`): say it as words from the current stages instead (Check for an idea not yet checked, "spec it", "finish bringing in <name>"), never the command.
 3. Offer to act on decision 1 or move 1 now. Offer a weekly brief on a schedule, with the `schedule` skill.
 
 ## Plan only

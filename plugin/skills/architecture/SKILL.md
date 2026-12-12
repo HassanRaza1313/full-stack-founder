@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Choose how a product is built (its technical setup) from what it must do, in plain words. Asks how involved the founder wants to be, then a few simple questions where "not sure" is a fine answer, then recommends one setup or compares two or three, each with a free test version and what production would need and cost. Runs before the product is set up, or on "change the technical setup".
+description: Choose how a product is built (its technical setup) from what it must do, in plain words. Asks how involved the founder wants to be. Then a few simple questions, where "not sure" is a fine answer. Then it recommends one setup or compares two or three. Each comes with a free test version, and what production would need and cost. Runs before the product is set up, or on "change the technical setup".
 argument-hint: "[idea or product]"
 disable-model-invocation: true
 user-invocable: false

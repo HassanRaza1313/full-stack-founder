@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build an approved spec test-first, after Matt Pocock's method, through the build runner, which re-runs every proof itself (red tests first, green after, the full suites, review and re-review, CI) and runs independent tickets at once. Starts only the services tickets need; ends with /founder:pause.
+description: "Build an approved spec test-first, after Matt Pocock's method, through the build runner. The runner re-runs every proof itself: red tests first, green after, the full suites, review and re-review, CI. It runs independent tickets at once. Starts only the services tickets need; ends with /founder:pause."
 argument-hint: "[spec#<n>] | <idea>"
 disable-model-invocation: true
 ---
