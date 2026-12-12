@@ -171,8 +171,16 @@ function reviewInput(L) {
     ? [`${m.killed} of ${m.mutants} small deliberate bugs in the changed code made a test fail. Each one no test noticed (below) is a weak test if it breaks a rule the spec or packets decide: a [P2] "weak-tests" finding naming the test to add. One that changes nothing that matters (an equivalent change) is not a finding.`,
       ...m.survivors.map((s) => `- ${s.file}:${s.line} \`${s.from}\` → \`${s.to}\`: \`${s.code}\``)]
     : [`Not run: ${m.skipped || 'no unit test command'}.`];
+  // Comments in the added code (Potato, Pocock: a comment beside a workaround is often a fig leaf for not fixing it).
+  const added = git(`diff -U0 ${L.base} HEAD -- . ${skip}`).split(/\r?\n/).filter((l) => l.startsWith('+') && !l.startsWith('+++') && l.slice(1).trim());
+  const commented = added.filter((l) => /^\+\s*(\/\/|\/\*|\*(?!\*?\/)|\{\/\*)/.test(l)).length;
+  const ratio = added.length ? Math.round((commented / added.length) * 100) : 0;
+  const comments = added.length >= 50 && ratio > 10
+    ? [`${ratio}% of the added lines are comments (over 10%). For each comment that explains a workaround or a limitation: a [P2] "comments" finding to make it the fix, an ADR (a decision) or a test's name (an edge case). Keep \`shortcut:\` comments and those that say why in one line.`]
+    : [`${ratio}% of the added lines are comments: fine.`];
   const body = [
     '# Review input (written by the runner)', '', '## Suites (already run: don\'t run them again)', ...suites, '',
+    '## Comments', ...comments, '',
     '## Mutation sample (already run)', ...mutation, '',
     '## What changed', fence, git(`diff --stat ${L.base} HEAD -- . ${skip}`), fence, '',
     `## The diff since ${L.base.slice(0, 7)}`, `${fence}diff`, git(`diff -U3 ${L.base} HEAD -- . ${skip}`), fence, '',

@@ -97,3 +97,28 @@ test('learn.mjs: mutation survivors are weak tests, the founder\'s PR comments c
   const a = learn('--accept', 'cross-tab');
   assert.match(a.task, /version check[\s\S]*ratchet\.mjs --init/);
 });
+
+test('verify.mjs lists the code\'s known shortcuts; the review input flags comment-heavy changes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'debt-'));
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  put('src/a.ts', 'export const a = 1; // shortcut: one region only, add more at 1,000 users\n');
+  put('product/services.json', '{"commands":{}}');
+  const git = (...a) => spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'x');
+  const v = JSON.parse(spawnSync('node', [script('verify.mjs'), '--dir', dir, '--only', 'ratchet'], { encoding: 'utf8', env }).stdout);
+  assert.deepEqual(v.debt, [{ file: 'src/a.ts', line: 1, text: 'one region only, add more at 1,000 users' }]);
+  assert.match(v.notRun.join(), /no lint ratchet/);
+  // The runner's review input: 60 added lines, 20 of them comments.
+  put('spec.md', '# Spec\n\n## User stories\n\n1. **A.** A.\n');
+  put('product/services.json', JSON.stringify({ commands: { testFiles: 'node --test {files}', test: 'node --test' } }));
+  put('.gitignore', '.artifacts/\n'); git('add', '-A'); git('commit', '-q', '-m', 'spec');
+  const next = () => JSON.parse(spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push'], { encoding: 'utf8', env }).stdout);
+  spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', '--spec', 'spec.md'], { encoding: 'utf8', env });
+  const body = [...Array(40)].map((_, i) => `export const v${i} = ${i};`).concat([...Array(20)].map((_, i) => `// works around the cache bug ${i}`)).join('\n');
+  put('src/b.mjs', `${body}\n`);
+  put('tests/b.test.mjs', 'import { test } from "node:test"; import assert from "node:assert"; import { v1 } from "../src/b.mjs";\ntest("[S1] a", () => assert.equal(v1, 1));\n');
+  put('.artifacts/build/context.md', 'x'); put('.artifacts/build/plan-review.md', 'x');
+  git('add', '-A'); git('commit', '-q', '-m', 'core');
+  assert.equal(next().step, 'review');
+  assert.match(readFileSync(join(dir, '.artifacts', 'build', 'review-input.md'), 'utf8'), /## Comments\n3\d% of the added lines are comments \(over 10%\)/);
+});
