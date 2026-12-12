@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased (0.12)
+
+- **Plain words for you:**
+  - Every build ends with what's new (each story in a few words), how to try it, and whether the change **can be undone** with one click or **can't easily be undone** (it changes saved data, payments or deletes data).
+  - Before the first build, a short notice says what to expect (time, cost, agents run commands) and waits for your go.
+  - Sessions open with a short choice: your recent product, another one, or something new, plus at most one tip.
+  - A writing standard for everything you read (short, literal sentences), checked by `voice.mjs`.
+- **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.
+- **See it before you pick:** "**see it on my app**" shows your main screen in the 2 or 3 styles you're torn between; "**want to see 2 quick versions?**" answers a layout question in pictures. Both are thrown away after the pick.
+- **Design:**
+  - The critique checks the design laws people feel without naming them (thumb reach, one standout action, a response within 0.4 s, real progress, a first run that ends on a win).
+  - Screens get full feedback states (pressed, pending, done, failed; a disabled button says what's missing).
+  - Bold-colourful can go neo-brutalist and playful can go clay.
+  - Screenshots show filled screens: an app that saves data in the browser gets sample data (`shots.mjs --storage`), and the fixes are checked with it.
+  - "Make it stand out" adds one signature effect to a landing page (a checked catalog); a self-playing demo loop for launch posts.
+- **The build runner:**
+  - Reviewers write the failing test for each finding, and Sonnet makes the fix.
+  - The architect checks its own skeleton; the mutation sample runs alongside the browser tests; big changes (over about 1,500 lines) are reviewed per ticket, then as a whole.
+  - Decided tickets in one folder share one builder (up to 3), each still checked.
+  - A one-page report (`.artifacts/build/report.md`).
+  - Agents never change the plugin: a step that does stops the run (only new changes count).
+  - A ticket's work must be committed before it counts as done.
+  - A finding the re-review marks fixed is closed, and counted once.
+- **Verify runs headless** (`verify-run.mjs`), like the build: the scripted checks, then QA and security at once, one reply. It lists every `shortcut:` comment as debt, and the feature map in the verification skill is kept by the runner. Support and listen try a reported bug before filing it.
+- **Rules in code, not prose:** new products' lint enforces outside calls through adapters, settings through one file, no effects in pages and no type casts outside the shared package. A ratchet lets an adopted codebase keep its old violations but never add new ones. Learned rules also come from mutation survivors and your pull request comments. The template adds soft delete and a property test on the core.
+- **Safer supply chain in new products:** GitHub Actions are pinned to exact commits; Dependabot waits 7 days after a release; pnpm refuses package versions under 7 days old, releases whose publishing got less trusted, and dependencies fetched from outside the registry.
+- **Fixes:**
+  - setup stopped at its lint step (the ratchet broke the product's own strict lint);
+  - a product not on GitHub yet no longer shows a link to a repo that doesn't exist;
+  - a verify rerun reports only its own cost;
+  - Semgrep's results are saved as UTF-8 on Windows;
+  - the security agent can run `/security-review` headless;
+  - the Next.js dev badge is off in new products (it covered links in screenshots).
+
 ## 0.11.1 · 2026-12-10
 
 - **Do the tests catch wrong code? (mutation sample):** before the review, the runner makes up to 12 small deliberate bugs in the code the build changed (a flipped comparison, "and" for "or", minus for plus, false for true). It runs, against each one, the unit tests that import that file. The bugs no test noticed go to the reviewer, who turns the ones that matter into weak-test fixes. In the live test it caught 9 of 12, and the 3 weak tests it found were fixed before the pull request.
