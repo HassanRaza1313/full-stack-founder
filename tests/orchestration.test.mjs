@@ -114,6 +114,10 @@ test('names.mjs and shots.mjs: say how to use them when called without what they
   const shots = s.run('shots.mjs', []);
   assert.equal(shots.status, 1);
   assert.match(shots.stderr, /Usage: shots\.mjs --url/);
+  assert.match(shots.stderr, /--storage <sample\.json>/);
+  const briefs = (f) => readFileSync(join(plugin, 'skills', 'design', 'briefs', f), 'utf8');
+  assert.match(briefs('screens.md'), /\.artifacts\/design\/sample\.json/);
+  assert.match(briefs('critique.md'), /--storage \.artifacts\/design\/sample\.json/);
 });
 
 test('contrast.mjs: WCAG ratios for every pair in one call; large text needs 3:1', () => {
@@ -269,6 +273,11 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
   utimesSync(after, new Date(Date.now() - 120_000), new Date(Date.now() - 120_000));
   assert.equal(check().ok, false, 'a re-shoot older than the critique\'s shot is stale');
   utimesSync(after, new Date(), new Date());
+  // An app that saves data in the browser has sample data: the re-shoot must show a filled screen too (T3 saw only empty ones).
+  writeFileSync(join(repo, '.artifacts', 'design', 'sample.json'), '{"tallies":"[]"}');
+  assert.ok(check().missing.some((m) => /with sample data/.test(m.what) && /--storage/.test(m.do)), 'an empty-only re-shoot keeps the stage open');
+  writeFileSync(join(repo, '.artifacts', 'design', 'after', 'home-filled-390x844.png'), 'png');
+  assert.ok(!check().missing.some((m) => /with sample data/.test(m.what)));
   writeFileSync(join(repo, 'src-new.tsx'), 'export {}\n');
   assert.ok(check().missing.some((m) => /work is committed \(1 file not saved: src-new\.tsx\)/.test(m.what)), 'unsaved work keeps the stage open');
   const build = json(s.run('done.mjs', ['build', '--dir', repo]));

@@ -4,13 +4,15 @@
 //   node shots.mjs --url http://localhost:3000 --routes /,/plan [--sizes 1440x900,390x844] [--out .artifacts/<date>/shots]
 //   node shots.mjs --serve .artifacts/design --routes /a.html,/b.html   (serves a folder of static previews itself; saves next to them)
 //   node shots.mjs --start --routes /,/plan   (starts the product with commands.dev from services.json, waits for commands.url, stops it after)
+//   --storage <sample.json>: before each shot, the page's browser storage (localStorage) is filled from that file (key → value)
+//   and the page reloaded, so an app that saves data in the browser shows filled screens; files are named <route>-filled-<size>.png.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, startApp } from './lib.mjs';
 
 const args = parseArgs();
-if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>]'); process.exit(1); }
+if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>] [--storage <sample.json>]'); process.exit(1); }
 // --start: the product's own dev command, in the background, stopped (with its children) when this ends.
 if (args.start) {
   try { args.url = (await startApp(process.cwd())).url; } catch (e) { console.error(e.message); process.exit(1); }
@@ -27,6 +29,12 @@ if (args.serve) {
   args.out ??= root;
 }
 process.on('exit', () => server?.kill());
+let storage = null;
+if (args.storage) {
+  try { storage = JSON.parse(readFileSync(resolve(String(args.storage)), 'utf8')); } catch (e) { console.error(`Couldn't read ${args.storage}: ${e.message}`); process.exit(1); }
+}
+// Strings are stored as they are; anything else as JSON, the way an app saves it.
+const FILL = storage && `() => { localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }`;
 const routes = String(args.routes ?? '/').split(',').map((r) => r.trim()).filter(Boolean);
 const sizes = String(args.sizes ?? '1440x900,390x844').split(',').map((s) => s.trim().split('x').map(Number));
 const out = resolve(args.out ?? join('.artifacts', new Date().toLocaleDateString('en-CA'), 'shots'));
@@ -48,9 +56,10 @@ try {
     cli([session, 'resize', String(w), String(h)]);
     for (const r of routes) {
       const url = new URL(r, args.url).href;
-      const name = `${(r.replace(/^\/|\/$/g, '') || 'home').replace(/[^a-z0-9]+/gi, '-')}-${w}x${h}.png`;
+      const name = `${(r.replace(/^\/|\/$/g, '') || 'home').replace(/[^a-z0-9]+/gi, '-')}${storage ? '-filled' : ''}-${w}x${h}.png`;
       const file = join(out, name);
-      const ok = cli([session, 'goto', url]).status === 0 && (!args.settle || (cli([session, 'eval', SETTLE]), true)) && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
+      const filled = () => !FILL || (cli([session, 'eval', FILL]).status === 0 && cli([session, 'goto', url]).status === 0);
+      const ok = cli([session, 'goto', url]).status === 0 && filled() && (!args.settle || (cli([session, 'eval', SETTLE]), true)) && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
       (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h} (is the app running at ${args.url}?)`);
     }
   }
