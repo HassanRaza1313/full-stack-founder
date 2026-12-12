@@ -330,3 +330,45 @@ test('the runner: decided tickets in one folder go to one builder; each is still
   const q = product('1'); q.next('--spec', 'spec.md'); q.commit(skeletonFiles, 'skeleton');
   assert.equal(q.next().parallel, true);
 });
+
+test('agents stay out of the plugin: their prompt says so, and a step that changes a git-checkout plugin stops the run', async () => {
+  const { headless } = await import('../plugin/scripts/headless.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'guard-'));
+  const fakePlugin = join(root, 'plugin'); const work = join(root, 'product');
+  mkdirSync(join(fakePlugin, 'agents'), { recursive: true }); mkdirSync(work, { recursive: true });
+  writeFileSync(join(fakePlugin, 'agents', 'builder.md'), '---\nmodel: sonnet\ntools: Read\n---\nYou build.\n');
+  const g = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: fakePlugin, encoding: 'utf8' });
+  g('init', '-q'); g('add', '-A'); g('commit', '-q', '-m', 'plugin');
+  // A fake claude: records its prompt; with "touch the plugin" in it, writes into the plugin's folder.
+  const fake = join(root, 'claude.mjs'); const seen = join(root, 'prompt.txt');
+  writeFileSync(fake, [
+    "import { readFileSync, writeFileSync } from 'node:fs';",
+    "const input = readFileSync(0, 'utf8');",
+    `writeFileSync(${JSON.stringify(seen)}, input);`,
+    `if (input.includes('touch the plugin')) writeFileSync(${JSON.stringify(join(fakePlugin, 'agents', 'builder.md'))}, 'changed');`,
+    "console.log(JSON.stringify({ result: 'PASS', total_cost_usd: 0.1, duration_ms: 1000, num_turns: 2 }));",
+  ].join('\n'));
+  process.env.FOUNDER_CLAUDE = `node "${fake}"`;
+  try {
+    const agents = headless({ plugin: fakePlugin, folder: join(work, '.artifacts'), cwd: work });
+    const ok = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'build it' }], 'tickets');
+    assert.equal(ok.error, undefined);
+    assert.match(readFileSync(seen, 'utf8'), /read it and run its scripts, but never change it\. Work only in .*product/);
+    const bad = await agents.all([{ agent: 'builder', brief: 'b.md', task: 'touch the plugin' }], 'fixes');
+    assert.match(bad.error, /An agent in this step \(fixes\) changed the plugin's own files[^:]*: agents\/builder\.md\. They're left as they are/);
+  } finally { delete process.env.FOUNDER_CLAUDE; }
+});
+
+test('prove: work left uncommitted is not done yet', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit(skeletonFiles, 'skeleton');
+  p.next();
+  p.commit({ 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
+  writeFileSync(join(p.dir, 'src', 'a.mjs'), 'export const add = (a, b) => b + a;\n');
+  const r = spawnSync('node', [script('build.mjs'), 'prove', 'a', '--dir', p.dir], { encoding: 'utf8', env: p.env });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /uncommitted changes: commit them[\s\S]*src\/a\.mjs/);
+  p.git('commit', '-qam', 'a, tidied');
+  assert.equal(spawnSync('node', [script('build.mjs'), 'prove', 'a', '--dir', p.dir], { encoding: 'utf8', env: p.env }).status, 0);
+});

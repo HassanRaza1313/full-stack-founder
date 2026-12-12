@@ -352,6 +352,9 @@ if (cmd === 'prove') {
     const touched = touchedTests(ledger, dir);
     if (touched.length) problems.push(`changed tests the skeleton wrote (only the architect may): ${touched.join(', ')}`);
   }
+  // The runner checks commits, so work left uncommitted isn't done yet (T1: a PASS whose last fix was never committed).
+  const loose = git('status --porcelain', dir);
+  if (loose) problems.push(`uncommitted changes: commit them (or undo what isn't meant to stay), then run this check again:\n${loose}`);
   console.log(problems.length ? `NOT YET\n\n${problems.join('\n\n')}` : 'PASS: tests, browser specs, lint and types');
   process.exit(problems.length ? 1 : 0);
 }

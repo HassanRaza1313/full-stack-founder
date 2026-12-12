@@ -39,7 +39,7 @@ export function headless({ plugin, folder, cwd }) {
     const d = def(item.agent);
     const line = [claude, '-p', '--model', d.model, ...(d.effort ? ['--effort', d.effort] : []), '--append-system-prompt-file', quote(d.prompt),
       '--allowedTools', quote(d.tools), '--permission-mode', 'acceptEdits', '--output-format', 'json'].join(' ');
-    const prompt = `Your brief is ${item.brief}: read it first and follow it. The plugin's folder (<plugin> in briefs) is ${plugin}.\n\nYour task: ${item.task}`;
+    const prompt = `Your brief is ${item.brief}: read it first and follow it. The plugin's folder (<plugin> in briefs) is ${plugin}: read it and run its scripts, but never change it. Work only in ${item.cwd ?? cwd} and the folders your task names. If the plugin itself seems wrong, say so in your reply.\n\nYour task: ${item.task}`;
     const t0 = Date.now();
     const r = await shAsync(line, item.cwd ?? cwd, prompt);
     let j = {}; try { j = JSON.parse(r.stdout.trim().split(/\r?\n/).pop()); } catch { /* not JSON: a crash or a limit */ }
@@ -51,8 +51,22 @@ export function headless({ plugin, folder, cwd }) {
     return entry;
   };
 
+  // The plugin's own folder is never the agents' to change. When it's a git checkout (a developer's copy), each step
+  // is checked: new changes there stop the run, left as they are for a person to look at.
+  const pluginState = () => { const r = spawnSync('git', ['-C', plugin, 'status', '--porcelain'], { encoding: 'utf8' }); return r.status === 0 ? r.stdout : null; };
+
   /** Several agents at once, waiting out usage limits. Returns their entries, or { error } when it can't go on. */
   const all = async (items, step, waitHours = 6) => {
+    const before = pluginState();
+    const r = await allInner(items, step, waitHours);
+    const after = pluginState();
+    if (before !== null && after !== before && !r.error) {
+      const changed = after.split(/\r?\n/).filter((l) => l && !before.split(/\r?\n/).includes(l)).map((l) => l.slice(3));
+      return { ...r, error: `An agent in this step (${step}) changed the plugin's own files, which agents must not do: ${changed.join(', ')}. They're left as they are for you to look at. Your product's work is saved. Say "resume" once the plugin is as it should be.` };
+    }
+    return r;
+  };
+  const allInner = async (items, step, waitHours) => {
     const waitUntil = Date.now() + waitHours * 3600_000;
     const entries = new Array(items.length);
     let todo = items.map((it, n) => ({ it, n }));
