@@ -88,6 +88,20 @@ function stories(spec) {
   const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
   return [...section.matchAll(/^(\d+)\.\s/gm)].map((m) => m[1]);
 }
+/** The spec's user stories as the founder wrote them, without the markdown: "Plan the week. People pick 7 dinners." */
+function storyLines(spec) {
+  const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
+  return [...section.matchAll(/^\d+\.\s+(.+)$/gm)].map((m) => m[1].replace(/\*\*|__|`/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim().slice(0, 160));
+}
+/** Why a change can't simply be undone, in the founder's words (the files go in the report's detail). */
+function plainDoors(files) {
+  const why = [];
+  if (files.some((f) => /(^|\/)migrations?\/|\.sql$/i.test(f))) why.push('changes how saved data is stored');
+  if (files.some((f) => /payment|billing|stripe/i.test(f))) why.push('touches payments');
+  if (files.some((f) => /webhook/i.test(f))) why.push('changes what outside services tell your app');
+  if (files.some((f) => /delete|purge/i.test(f))) why.push('deletes data');
+  return why;
+}
 function testedStories() {
   const seen = new Set();
   for (const f of lines(git('ls-files "*.test.*" "*.spec.*"'))) for (const m of read(join(dir, f)).matchAll(/\[S(\d+)\]/g)) seen.add(m[1]);
@@ -567,15 +581,20 @@ const ci = L.ci ? (L.ci.none ? 'no checks' : 'green') : (remote ? 'not pushed (-
 const tests = Object.fromEntries(Object.entries(L.suites ?? {}).filter(([, v]) => v.tests).map(([k, v]) => [k, v.tests]));
 const mutation = L.mutation?.mutants ? `${L.mutation.killed}/${L.mutation.mutants} caught` : 'not run';
 const doors = oneWay(lines(git(`diff --name-only ${L.base} HEAD`)));
+const why = plainDoors(doors);
 const undo = doors.length
-  ? `This change **can't easily be undone**: it changes saved data or payments (${doors.slice(0, 4).join(', ')}${doors.length > 4 ? ', …' : ''}). Worth a look before you merge.`
+  ? `This change **can't easily be undone**: it ${why.join(' and ') || 'changes saved data or payments'}. Try it carefully before you say yes.`
   : 'This change **can be undone** with one click after you merge it, if anything looks wrong.';
-writeReport(L, { ci, tests, mutation, undo, doors });
+// For the founder: what people can now do (the spec's stories), and how to see it before saying yes. The technical
+// detail stays in the report, under "For the curious".
+const whatsNew = storyLines(L.spec);
+const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
+writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
-  undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built, reviewed, and every check passed (the runner ran them itself).' });
+  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built, reviewed, and every check passed (the runner ran them itself).' });
 
 /** The build on one page: what ran, what it cost, what the reviews found, the tests and the pull request. */
-function writeReport(L, { ci, tests, mutation, undo }) {
+function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
   const agents = lines(read(join(b, 'agents.jsonl'))).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).filter((e) => e.model);
   const usd = Math.round(agents.reduce((n, e) => n + (e.cost ?? 0), 0) * 100) / 100;
   const minutes = Math.round((Date.parse(L.finished) - Date.parse(L.started)) / 60_000);
@@ -583,15 +602,19 @@ function writeReport(L, { ci, tests, mutation, undo }) {
   const all = reviewFiles.flatMap((f) => read(join(b, f)).split(/\r?\n/));
   const sev = (s) => all.filter((l) => l.includes(`[${s}]`)).length;
   const tickets = Object.entries(L.tickets ?? {});
+  const name = read(join(dir, 'README.md')).match(/^#\s+(.+)$/m)?.[1].trim() || basename(dir);
   const body = [
-    '# Build report', '',
+    `# What's new in ${name}`, '',
+    ...(whatsNew.length ? whatsNew.map((s) => `- ${s}`) : ['- The changes in the spec.']), '',
+    `**${tryIt}**`, '', undo, '',
+    '## For the curious', '',
     `- **Pull request:** ${L.pr || '— (not pushed)'} · CI ${ci}`,
     `- **Took:** about ${minutes} min${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
     `- **Tickets:** ${tickets.length ? tickets.map(([id, t]) => `${id} ${t.status}${t.tries > 1 ? ` (${t.tries} tries)` : ''}`).join(', ') : 'none (the core built the whole spec)'}`,
     `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
     `- **Review:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
-    '', `**${undo.replace(/\*\*/g, '')}**`, '',
-    '## Steps', ...(L.log ?? []).map((e) => `- ${e.checked?.slice(11, 16) ?? ''} ${e.step}${e.ok === false ? ' (sent back)' : ''}`),
+    ...(doors.length ? [`- **Hard to undo, because of:** ${doors.slice(0, 8).join(', ')}${doors.length > 8 ? ', …' : ''}`] : []),
+    '', '## Steps', ...(L.log ?? []).map((e) => `- ${e.checked?.slice(11, 16) ?? ''} ${e.step}${e.ok === false ? ' (sent back)' : ''}`),
   ];
   writeFileSync(join(b, 'report.md'), `${body.join('\n')}\n`);
 }

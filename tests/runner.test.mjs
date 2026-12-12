@@ -276,7 +276,11 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.undoable, true);
   assert.match(r.undo, /can be undone/);
-  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /# Build report[\s\S]*Tickets:\*\* a green, b green[\s\S]*can be undone/);
+  // The report opens in the founder's words: what people can do now (the spec's stories), how to try it, the undo line;
+  // the engineering detail sits below.
+  const report = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8');
+  assert.match(report, /^# What's new in runner-\w+\n\n- Add\. Adds\.\n- Double\. Doubles\.\n\n\*\*Try it before you say yes: ask me to start it[^\n]*\*\*\n\nThis change \*\*can be undone\*\*[^\n]*\n\n## For the curious\n[\s\S]*Tickets:\*\* a green, b green/);
+  assert.deepEqual(r.whatsNew, ['Add. Adds.', 'Double. Doubles.']);
 });
 
 test('build.mjs: a change to saved data is a one-way door in the done reply', () => {
@@ -292,7 +296,9 @@ test('build.mjs: a change to saved data is a one-way door in the done reply', ()
   const r = next();
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.undoable, false);
-  assert.match(r.undo, /can't easily be undone[\s\S]*002_add\.sql/);
+  assert.match(r.undo, /can't easily be undone\*\*: it changes how saved data is stored\. Try it carefully/);
+  assert.doesNotMatch(r.undo, /\.sql/, 'no file names in the founder\'s line');
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /Hard to undo, because of:\*\* [^\n]*002_add\.sql/);
 });
 
 test('the runner: decided tickets in one folder go to one builder; each is still checked, and one that fails is retried alone', () => {

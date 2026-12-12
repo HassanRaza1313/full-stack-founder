@@ -1,0 +1,14 @@
+{
+ "$comment": "One tip a session at most, said at a natural pause (after a step finishes), never at the start and never twice. `when` is matched against the product's next step (STATE.md's next:); a tip with no `when` fits any stage. Each names something the founder can say, in plain words.",
+ "tips": [
+  { "id": "previews", "when": "design", "tip": "Torn between two looks? Say **see it on my app** and you'll get quick versions of your own screen to point at." },
+  { "id": "small-change", "when": "build|verify", "tip": "Small changes, like one screen, skip the long interview: just describe what you want." },
+  { "id": "resume", "when": "build", "tip": "You can close the chat during a build. Say **resume** later and it picks up where it stopped." },
+  { "id": "try-first", "when": "verify|online|release", "tip": "Each build ends with what's new and a link to try it. Trying it is the best review you can give." },
+  { "id": "stand-out", "when": "online|release|showcase", "tip": "For your landing page, say **make it stand out** to add one signature effect." },
+  { "id": "demo", "when": "online|release|showcase|users", "tip": "Say **make a demo video** for a short clip of your product in use, for your page or a post." },
+  { "id": "listen", "when": "users|release", "tip": "Once people use it, say **how are users reacting?** about once a week to hear what to fix next." },
+  { "id": "pause", "tip": "Say **pause** any time: your place is saved, and the next session starts from it." },
+  { "id": "not-sure", "tip": "\"Not sure\" is always a fine answer: you get my recommendation and why, in one line." }
+ ]
+}
