@@ -36,7 +36,8 @@ const b = join(mainDir, '.artifacts', 'build');
 const ledgerFile = join(b, 'run.json');
 const ROUNDS = 2; // builder tries per ticket before the architect takes it; fix rounds after the review; CI fix rounds
 const BASE_PORT = 3100;
-const SPLIT_LINES = Number(process.env.FOUNDER_SPLIT_LINES || 1500); // past this many changed lines, the review is split by ticket
+const SPLIT_LINES = Number(process.env.FOUNDER_SPLIT_LINES || 1500);
+const GROUP_MAX = Number(process.env.FOUNDER_GROUP_MAX ?? 3); // decided tickets in one folder share one builder (0 or 1: never) // past this many changed lines, the review is split by ticket
 
 const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); } catch { return ''; } };
 const save = (l) => { mkdirSync(b, { recursive: true }); writeFileSync(ledgerFile, `${JSON.stringify(l, null, 1)}\n`); };
@@ -286,7 +287,8 @@ async function checkPending(L) {
     else L.skeletonTries = (L.skeletonTries ?? 0) + 1;
   }
   if (p.step === 'tickets') {
-    for (const item of p.items) {
+    // A group's tickets are checked one by one, from the commit the group started at.
+    for (const item of p.items.flatMap((it) => (it.ids ? it.ids.map((id) => ({ ...it, id })) : [it]))) {
       const k = packets().find((x) => x.id === item.id); const t = L.tickets[item.id];
       const cwd = item.w?.folder ?? dir;
       const problems = git('rev-parse HEAD', cwd) === item.from ? ['nothing committed'] : proveTicket(k, cwd, item.from, item.w?.port ?? BASE_PORT);
@@ -429,6 +431,29 @@ const open = all.filter((p) => L.tickets?.[p.id]?.status !== 'green');
 if (open.length) {
   const stuck = open.find((p) => L.tickets[p.id].escalate && L.tickets[p.id].last?.agent === 'architect');
   if (stuck) needsYou(L, `Ticket ${stuck.id} failed its checks with the builder and then the architect:\n${L.tickets[stuck.id].feedback.slice(0, 800)}`, 'Look at it with the architect, or drop the ticket from this build.');
+  // Decided tickets (a builder's, first try, nothing sent back) that touch the same folder go to one builder, up to
+  // GROUP_MAX: each fresh agent's start-up reading is paid once. A group runs alone in the main checkout, and the
+  // runner still checks each ticket; one that fails is retried on its own.
+  const decided = (p) => p.agent === 'builder' && !p.serial && p.files.length && !L.tickets[p.id].tries && !L.tickets[p.id].escalate;
+  const folders = (p) => new Set(p.files.map((f) => dirname(f)));
+  const group = [];
+  if (GROUP_MAX > 1 && decided(open[0])) {
+    group.push(open[0]);
+    for (const p of open.slice(1)) {
+      if (group.length >= GROUP_MAX) break;
+      if (decided(p) && [...folders(p)].some((d) => group.some((q) => folders(q).has(d)))) group.push(p);
+    }
+  }
+  if (group.length > 1) {
+    const from = git('rev-parse HEAD');
+    const ids = group.map((p) => p.id);
+    const task = [`Packets, in this order: ${group.map((p) => join(dir, p.file)).join(', ')}; the context pack: ${join(b, 'context.md')}. Work in ${dir}.`,
+      `They touch the same part of the code, so you do all ${group.length}: read what they share once, then finish one ticket at a time, with its own commit(s), and run its check before the next:`,
+      ...group.map((p) => `${p.id}: node "${join(plugin, 'scripts', 'build.mjs')}" prove ${p.id} --dir "${dir}" --since ${from}.`),
+      `If one ticket's test or interface is wrong, write the reason to ${join(b, 'needs-architect-<its id>.md')} and go on with the others: the architect takes that one next.`].join(' ');
+    L.pending = { step: 'tickets', at: now(), items: [{ ids, agent: 'builder', from, w: null }] }; save(L);
+    reply({ step: 'tickets', parallel: false, grouped: ids, run: [agentFor('builder', 'ticket.md', task)], say: `${all.length - open.length} of ${all.length} tickets done; now ${ids.join(', ')} together (one builder: they touch the same folder).` });
+  }
   const batch = [];
   for (const p of open) {
     if (batch.length && batch.some((q) => q.serial || p.serial || !p.files.length || !q.files.length || q.files.some((f) => p.files.includes(f)))) break;

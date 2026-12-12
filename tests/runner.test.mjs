@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { script } from './helpers.mjs';
 
-function product() {
+function product(group = '1') {
   const dir = mkdtempSync(join(tmpdir(), 'runner-'));
   const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
   put('product/services.json', JSON.stringify({ commands: { testFiles: 'node --test {files}', test: 'node --test', check: 'node -e 0', typecheck: 'node -e 0' } }));
@@ -18,7 +18,8 @@ function product() {
   const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'init');
   const commit = (files, msg) => { for (const [f, body] of Object.entries(files)) put(f, body); git('add', '-A'); git('commit', '-q', '-m', msg); };
-  const { NODE_TEST_CONTEXT: _nested, ...env } = process.env; // else the product's own node --test reports to this runner
+  const { NODE_TEST_CONTEXT: _nested, ...rest } = process.env; // else the product's own node --test reports to this runner
+  const env = { ...rest, FOUNDER_GROUP_MAX: group }; // most tests here are about tickets in their own copies: no grouping
   const next = (...a) => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', ...a], { encoding: 'utf8', env }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
   const ledger = () => JSON.parse(readFileSync(join(dir, '.artifacts', 'build', 'run.json'), 'utf8'));
   return { dir, put, git, commit, next, ledger, env };
@@ -292,4 +293,33 @@ test('build.mjs: a change to saved data is a one-way door in the done reply', ()
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.undoable, false);
   assert.match(r.undo, /can't easily be undone[\s\S]*002_add\.sql/);
+});
+
+test('the runner: decided tickets in one folder go to one builder; each is still checked, and one that fails is retried alone', () => {
+  const p = product('3');
+  p.next('--spec', 'spec.md');
+  p.commit(skeletonFiles, 'skeleton');
+  let r = p.next();
+  assert.equal(r.step, 'tickets', JSON.stringify(r));
+  assert.deepEqual(r.grouped, ['a', 'b'], 'both touch src/');
+  assert.equal(r.run.length, 1);
+  assert.equal(r.run[0].agent, 'builder');
+  assert.match(r.run[0].task, /Packets, in this order: .*a\.md, .*b\.md[\s\S]*a: node .*prove a --dir[\s\S]*b: node .*prove b --dir/);
+  assert.equal(r.run[0].cwd, p.dir, 'a group works in the main checkout, never in a copy');
+  // a done right, b left failing: a is green, b goes back alone.
+  p.commit({ 'src/a.mjs': 'export const add = (a, b) => a + b;\n' }, 'a');
+  r = p.next();
+  const L = p.ledger();
+  assert.equal(L.tickets.a.status, 'green');
+  assert.equal(L.tickets.b.status, 'open');
+  assert.match(L.tickets.b.feedback, /unit tests tests\/b\.test\.mjs/);
+  assert.equal(r.step, 'tickets');
+  assert.equal(r.grouped, undefined);
+  assert.deepEqual(p.ledger().pending.items.map((i) => i.id), ['b']);
+  assert.match(r.run[0].task, /Your last try didn't pass/);
+  p.commit({ 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'b');
+  assert.equal(p.next().step, 'review');
+  // Grouping off: the same tickets run at once in their own copies, as before.
+  const q = product('1'); q.next('--spec', 'spec.md'); q.commit(skeletonFiles, 'skeleton');
+  assert.equal(q.next().parallel, true);
 });
