@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs } from './lib.mjs';
+import { fail, parseArgs, productBin } from './lib.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -52,7 +52,8 @@ let summary = {}; try { summary = JSON.parse(v.stdout.slice(v.stdout.indexOf('{'
 // 2. Who sees what (a Supabase database with its access test).
 let access = 'not run: no supabase/tests/access.test.sql';
 if (existsSync(join(dir, 'supabase', 'tests', 'access.test.sql'))) {
-  const t = sh('supabase test db');
+  // Setup installs the Supabase CLI inside the product (a dev package), not system-wide: run that copy first.
+  const t = sh(`${productBin(dir, 'supabase')} test db`);
   access = /command not found|not recognized/i.test(t.out) ? 'not run: the Supabase CLI isn\'t installed' : t.code === 0 ? 'pass' : `FAIL (a P1): ${t.out.trim().split(/\r?\n/).slice(-5).join(' | ')}`;
 }
 // 3. QA and security at once.

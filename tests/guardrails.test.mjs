@@ -184,6 +184,14 @@ test('verify-run.mjs: picks the scope by verify\'s rules, runs the scripts, then
   // A second run the same day (after fixes) reports only its own cost: T4's rerun showed both runs added up.
   const again = JSON.parse(run('--only', 'ratchet').stdout);
   assert.deepEqual(again.spent, o.spent, 'a rerun counts only itself');
+  // A product with a database: setup installs the Supabase CLI inside the product (node_modules/.bin), never system-wide.
+  // Verify must run that copy: a founder's machine has no global one, and the who-sees-what test was skipped as "not installed".
+  put('supabase/tests/access.test.sql', 'select 1;\n');
+  put('node_modules/.bin/supabase.cmd', '@echo access ok\r\n');
+  put('node_modules/.bin/supabase', '#!/bin/sh\necho access ok\n');
+  spawnSync('chmod', ['+x', join(dir, 'node_modules', '.bin', 'supabase')]);
+  const withDb = JSON.parse(run('--only', 'ratchet').stdout);
+  assert.equal(withDb.access, 'pass', `the product's own Supabase CLI ran the access test: ${withDb.access}`);
   const prompts = readFileSync(log, 'utf8');
   assert.match(prompts, /briefs[\\/]qa\.md[\s\S]*Scope: full[\s\S]*summary\.json \(don't run them again\)/);
   assert.match(prompts, /security\.md[\s\S]*Who sees what: not run: no supabase/);
@@ -196,4 +204,27 @@ test('verify: Semgrep writes UTF-8 on Windows; the security brief\'s /security-r
   assert.match(readFileSync(join(plugin, 'skills', 'verify', 'briefs', 'security.md'), 'utf8'), /\/security-review/);
   const tools = readFileSync(join(plugin, 'agents', 'architect.md'), 'utf8').match(/^tools:\s*(.+)$/m)[1].split(',').map((t) => t.trim());
   assert.ok(tools.includes('Skill'), tools.join(', '));
+});
+
+test('verify.mjs: the Supabase advisors run with the product\'s own CLI (setup installs it there, not system-wide)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'advisors-'));
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  put('product/services.json', '{"commands":{}}'); put('supabase/config.toml', '');
+  put('node_modules/.bin/supabase.cmd', '@echo []\r\n');
+  put('node_modules/.bin/supabase', '#!/bin/sh\necho "[]"\n');
+  spawnSync('chmod', ['+x', join(dir, 'node_modules', '.bin', 'supabase')]);
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  const r = spawnSync('node', [script('verify.mjs'), '--dir', dir, '--only', 'advisors'], { encoding: 'utf8' });
+  const o = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
+  const step = o.steps.find((s) => s.name === 'advisors');
+  assert.equal(step?.ran, true, JSON.stringify(o.notRun));
+});
+
+test('every Supabase command a card or script gives runs the product\'s own CLI (setup never installs it system-wide)', () => {
+  const bare = [];
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'vendor' || e.name === 'templates' ? [] : walk(join(d, e.name))) : [join(d, e.name)]));
+  for (const f of walk(plugin).filter((f) => /\.(md|mjs)$/.test(f))) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/(^|[`'"(]\s*)supabase (login|link|db|test|start|stop|projects|gen|init)\b/g)) bare.push(`${f.slice(plugin.length + 1)}: ${m[0].trim()}`);
+  }
+  assert.deepEqual(bare, [], 'use `pnpm exec supabase …` (or the product script), as a founder\'s machine has it only inside the product');
 });

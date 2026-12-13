@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fail, parseArgs, productDir } from './lib.mjs';
+import { fail, parseArgs, productBin, productDir } from './lib.mjs';
 
 const args = parseArgs();
 const [cmd] = args._;
@@ -41,7 +41,7 @@ if (!isMain) {
   const tools = {
     vercel: host === 'vercel' ? (sh('vercel whoami').ok ? 'signed in' : sh('vercel --version').ok ? 'not signed in: the founder runs `vercel login`' : 'not installed: `npm i -g vercel`') : 'not needed',
     wrangler: host === 'cloudflare' ? (sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
-    supabase: existsSync(join(dir, 'supabase')) ? (sh('supabase projects list').ok ? 'signed in' : 'not signed in: the founder runs `supabase login`') : 'not needed',
+    supabase: existsSync(join(dir, 'supabase')) ? (sh(`${productBin(dir, 'supabase')} projects list`).ok ? 'signed in' : 'not signed in: the founder runs `pnpm exec supabase login`') : 'not needed',
   };
   // Settings the hosting record rules out (no error service) aren't asked for.
   const noErrors = /^\|\s*Errors?\s*\|\s*None\b/im.test(adr);
@@ -55,7 +55,7 @@ if (!isMain) {
   const lastVerify = verifyDir ? spawnSync('git', ['log', '-1', '--format=%cs', '--', verifyDir], { cwd: dir, encoding: 'utf8' }).stdout.trim() : '';
   console.log(JSON.stringify({
     ok: true, host, custom, parts, decided: /^Status:\s*accepted/m.test(adr),
-    tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `supabase link --project-ref <ref>`') : 'none',
+    tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `pnpm exec supabase link --project-ref <ref>`') : 'none',
     settings: { needed: names.length, set: listing ? set.length : 'unknown until signed in', missing: listing ? names.filter((n) => !set.includes(n)) : names },
     lastVerify: lastVerify || 'never',
   }, null, 1));
