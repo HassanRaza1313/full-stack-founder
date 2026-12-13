@@ -411,6 +411,9 @@
     {
       "id": "docker",
       "stage": "build",
+      "when": {
+        "service": "docker"
+      },
       "title": "Docker",
       "why": "Runs the attack scan of a product's running app (OWASP ZAP) at verify, and a product's local database when it has one.",
       "check": {

@@ -1,0 +1,15 @@
+# Tests
+
+`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs real flows headless, and costs tokens.
+
+## The rule: real founder flows, real impact
+
+A test earns its place when it would fail on a real founder's machine for the reason the founder would hit.
+
+- **Enter the way a founder does.** The stage card and its gate (`doctor.mjs` for that stage and product, then setup). The product as setup makes it: its own packages in `node_modules/.bin`, and no global tool that only this computer happens to have. The commands the card tells the founder to type.
+- **Assert what the founder sees.** The check ran, the scan reached the app, the step was skipped with a reason they can act on, the app was stopped after. Not that a file contains the phrase the change just added.
+- **No tautologies.** A test that reads a card or script for a string proves only that the string is there. Keep text checks for rules about text (card size, plain words, no bare commands a founder's machine can't run).
+- **Red first, for the right reason.** Run the new test on the old code. It must fail with the founder's symptom, like "the Supabase CLI isn't installed", not a typo or a missing fixture.
+- **Not this machine.** If a test passes only because this computer has a tool installed, it tests the computer. Use stand-ins (`fixtures/fakegh.mjs`, a stand-in `docker` on `PATH`) and isolate state (`FOUNDER_STATE_DIR`).
+- **Live runs list their shortcuts.** Calling a script directly, `--local`, a tool already installed: each is a part of the founder's path that wasn't tested. Write it on the test plan.
+- **Still lean.** The smallest real case per change, never unrelated stages.

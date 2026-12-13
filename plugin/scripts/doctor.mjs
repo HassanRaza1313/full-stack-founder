@@ -64,11 +64,13 @@ function productServices() {
 }
 const services = productServices();
 
+const only = args.only ? String(args.only).split(',') : null;
 function applies(item) {
   const w = item.when ?? {};
   if (w.platform && w.platform !== platform) return { applies: false };
   if (w.config && !getPath(config, w.config)) return { applies: false };
-  if (w.service) {
+  // Asked for by name (`--only docker`, as verify does for its attack scan): needed, whatever the products use.
+  if (w.service && !only?.includes(item.id)) {
     const users = services[w.service];
     return users ? { applies: true, note: `needed by ${[...new Set(users)].join(', ')}` } : { applies: false, note: 'only for products that need it' };
   }
@@ -245,7 +247,6 @@ const saveCache = (list) => {
   writeState('doctor-cache.json', cache);
 };
 
-const only = args.only ? String(args.only).split(',') : null;
 const inScope = reqs.items.filter((i) => stageNames.indexOf(i.stage) <= stageNames.indexOf(target) && (!only || only.includes(i.id)));
 const evaluateAll = () => Promise.all(inScope.map(evaluate));
 

@@ -127,6 +127,12 @@ export function plainStory(line) {
   const want = s.match(/^As an? [^,]+, I want (?:to )?(.+?)(?:, so that\b.*)?\.?$/i)?.[1] ?? s;
   return `${want.charAt(0).toUpperCase()}${want.slice(1)}.`.slice(0, 160);
 }
+/** A command a product installs for itself (setup adds the Supabase CLI as a dev package, never system-wide): its own
+ * copy in node_modules/.bin, quoted for a shell line, else the name (a system-wide install). */
+export function productBin(dir, name) {
+  const local = join(dir, 'node_modules', '.bin', process.platform === 'win32' ? `${name}.cmd` : name);
+  return existsSync(local) ? `"${local}"` : name;
+}
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

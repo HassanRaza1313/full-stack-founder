@@ -22,7 +22,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder 
    5. Ideas whose spec shipped get `status:shipped` and `next: say: how are users reacting to <name>?`.
 4. **Production** (only after the first deploy, `skills/deploy/SKILL.md`; for products not on the template's stack (Next.js on Cloudflare Workers or Vercel, with Supabase), follow the deploy notes in the engineering rules instead). Stop at the first failure:
    1. Back up the database.
-   2. `supabase db push` (expand only).
+   2. `pnpm exec supabase db push` (expand only).
    3. Deploy to production: `npx wrangler deploy` after the OpenNext build (Cloudflare), or promote the Vercel deployment.
    4. Check `/api/health` and run the smoke suite.
    5. Create the Sentry release.

@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, productDir } from './lib.mjs';
+import { parseArgs, productBin, productDir } from './lib.mjs';
 
 // Python tools (Semgrep) write files in UTF-8, not the Windows code page, so every reader can parse them.
 process.env.PYTHONUTF8 = '1';
@@ -71,7 +71,7 @@ const steps = [
   }, () => { try { const j = JSON.parse(readFileSync(join(out, 'semgrep.json'), 'utf8')); const by = {}; for (const f of j.results ?? []) by[f.extra?.severity ?? 'INFO'] = (by[f.extra?.severity ?? 'INFO'] ?? 0) + 1; return { findings: (j.results ?? []).length, bySeverity: by }; } catch { return {}; } }],
   ['audit', () => commands.audit],
   // Supabase's own security advisors on the local database: tables without row-level security, exposed auth data.
-  ['advisors', () => (existsSync(join(dir, 'supabase')) && has('supabase') ? 'supabase db advisors --type security --level warn -o json' : null),
+  ['advisors', () => { const cli = productBin(dir, 'supabase'); return existsSync(join(dir, 'supabase')) && (cli !== 'supabase' || has('supabase')) ? `${cli} db advisors --type security --level warn -o json` : null; },
     (r) => { try { const j = JSON.parse(r.all.slice(r.all.search(/[[{]/))); const list = Array.isArray(j) ? j : j.lints ?? j.advisors ?? []; return { findings: list.length, errors: list.filter((x) => /error/i.test(x.level ?? '')).length }; } catch { return {}; } }],
   // OWASP ZAP's baseline scan of the running app (headers, cookies, CSP, session flags), in Docker, reaching the app
   // on this computer through host.docker.internal.
@@ -86,7 +86,7 @@ const appUp = commands.url ? await fetch(commands.url).then(() => true, () => fa
 const whyNot = {
   ratchet: 'no lint ratchet (.biome/ratchet.mjs)', gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
   advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
-  zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running: say "set everything up"',
+  zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running (the attack scan needs it)',
 };
 
 const results = [];
