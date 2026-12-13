@@ -147,11 +147,14 @@ const touchedTests = (L, cwd) => {
 
 /** The full suites, once, from the product's own commands: lint, types and unit tests at once, then the browser tests
  *  and the build one after the other (they share the app's build folder). */
+// The app didn't start in time for the browser tests (a cold or busy computer): the machine, not the code.
+const SLOW_START = /Timed out waiting \d+ms from config\.webServer/i;
 async function fullSuites() {
   const out = {};
   const one = async (k) => {
-    const r = await shAsync(c[k], dir, { PW_PORT: String(BASE_PORT) });
-    out[k] = { ok: r.code === 0, tests: counts(r.out), tail: r.code === 0 ? '' : tail(r.out, 20) };
+    let r = await shAsync(c[k], dir, { PW_PORT: String(BASE_PORT) });
+    if (r.code !== 0 && SLOW_START.test(r.out)) r = await shAsync(c[k], dir, { PW_PORT: String(BASE_PORT) }); // warm now
+    out[k] = { ok: r.code === 0, tests: counts(r.out), tail: r.code === 0 ? '' : tail(r.out, 20), ...(r.code !== 0 && SLOW_START.test(r.out) && { slowStart: true }) };
   };
   await Promise.all(['check', 'typecheck', 'test'].filter((k) => c[k]).map(one));
   for (const k of ['e2e', 'build']) if (c[k]) await one(k);
@@ -430,7 +433,12 @@ if (!L || L.phase === 'done') {
 }
 if (args['no-push']) L.push = false;
 if (args.spec) L.spec = args.spec;
-if (L.phase === 'needs-you') L.phase = 'building'; // the founder answered: carry on
+if (L.phase === 'needs-you') {
+  L.phase = 'building'; // the founder answered: carry on
+  // A slow computer was the problem: run the suites again rather than read the old failure.
+  // (A ledger saved before the flag existed keeps the error text.)
+  if (Object.values(L.suites ?? {}).some((s) => s.slowStart || (!s.ok && SLOW_START.test(s.tail ?? '')))) { L.suites = await fullSuites(); save(L); }
+}
 const dirty = git('status --porcelain --untracked-files=no');
 if (dirty) reply({ step: 'commit', say: `Uncommitted changes in ${dir}: the agent that made them should commit them (or undo them); then run next again.\n${dirty}` });
 await checkPending(L);
@@ -520,6 +528,8 @@ if (!L.reviews) {
   if (L.risky.length) run.push(agentFor('architect', 'review.md', `${given} Attack review: you are the second reviewer, and you look only for ways to break ${L.risky.slice(0, 12).join(', ')} (access by the wrong user, bypassed checks, data lost or leaked, replayed or forged requests, secrets exposed). Prove each finding with a failing test or an exact request. Write .artifacts/build/review-attack.md in the same format.`));
   reply({ step: 'review', parallel: run.length > 1, run, say: `Every part passed its checks. Next: the code review${split ? `, by ${run.length} reviewers, because the change is large (${size} lines)` : run.length > 1 ? ', with a second reviewer for the sensitive parts' : ''}.` });
 }
+const slow = Object.entries(L.suites ?? {}).filter(([, s]) => !s.ok && s.slowStart);
+if (slow.length) needsYou(L, `The browser tests couldn't start the app in time, twice (over 2 minutes each). That's this computer being slow or busy, not your code: nothing was sent to be fixed. Your work is saved.`, 'Close other heavy apps (or restart the computer), then say "carry on": the tests run again.');
 const red = Object.entries(L.suites ?? {}).filter(([, s]) => !s.ok);
 const findings = openFindings();
 const untested = stories(L.spec).filter((s) => !testedStories().has(s));

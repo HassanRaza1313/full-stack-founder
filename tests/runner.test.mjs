@@ -429,3 +429,31 @@ test('build.mjs: a key in the build\'s commits stops it before anything ships, e
   assert.equal(next2().step, 'done');
   assert.match(readFileSync(join(clean.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /\*\*Secret scan:\*\* no keys or passwords in this build's commits/);
 });
+
+test('build.mjs: an app too slow to start for the browser tests is tried once more, never sent to fixers as a code bug', () => {
+  // R3, after a power cut: the dev server took over 2 minutes, Playwright gave up, and the runner spent two fix rounds
+  // on "[P1] the full e2e fails" when nothing in the code was wrong.
+  const core = { '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] };
+  const slowStart = (p, startsOnRetry) => {
+    // A stand-in browser-test command: the app "times out" starting; with startsOnRetry, the second start is warm.
+    p.put('e2e.mjs', `import { existsSync, writeFileSync } from 'node:fs';\nif (${startsOnRetry} && existsSync('.warm')) { console.log('24 passed'); process.exit(0); }\nwriteFileSync('.warm', 'x');\nconsole.log('Error: Timed out waiting 120000ms from config.webServer.');\nprocess.exit(1);\n`);
+    p.put('.gitignore', '.artifacts/\n.warm\n');
+    p.put('product/services.json', JSON.stringify({ commands: { testFiles: 'node --test {files}', test: 'node --test', check: 'node -e 0', typecheck: 'node -e 0', e2e: 'node e2e.mjs' } }));
+    p.git('add', '-A'); p.git('commit', '-q', '-m', 'browser tests');
+    const next = (...a) => JSON.parse(spawnSync('node', [script('build.mjs'), 'next', '--dir', p.dir, '--no-push', ...a], { encoding: 'utf8', env: p.env }).stdout);
+    next('--spec', 'spec.md');
+    p.commit(core, 'core');
+    assert.equal(next().step, 'review');
+    p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+    return { r: next(), next, p };
+  };
+  const warm = slowStart(product(), true).r;
+  assert.equal(warm.step, 'done', `a warm second start passes: ${JSON.stringify(warm).slice(0, 300)}`);
+  const run = slowStart(product(), false); const cold = run.r;
+  assert.equal(cold.step, 'needs-you', JSON.stringify(cold).slice(0, 300));
+  assert.match(cold.say, /couldn't start the app in time[\s\S]*not your code/);
+  // The founder closes other apps and says "carry on": the tests run again, and now the app starts.
+  run.p.put('e2e.mjs', "console.log('24 passed');\n"); run.p.git('add', '-A'); run.p.git('commit', '-q', '-m', 'faster computer');
+  assert.equal(run.next().step, 'done', 'carry on re-runs the tests instead of reading the old failure');
+});
