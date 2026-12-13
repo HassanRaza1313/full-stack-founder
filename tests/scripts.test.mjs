@@ -386,5 +386,6 @@ test('template supply chain: actions pinned to commits, a Dependabot cooldown, p
   }
   assert.equal((t('.github/dependabot.yml').match(/cooldown:\s*\n\s+default-days: 7/g) ?? []).length, 2);
   const ws = t('pnpm-workspace.yaml');
-  for (const line of ['minimumReleaseAge: 10080', 'trustPolicy: no-downgrade', 'blockExoticSubdeps: true']) assert.ok(ws.includes(line), line);
+  // The trust check covers recent releases only: on every release it stopped a fresh setup (R1) at a two-year-old package.
+  for (const line of ['minimumReleaseAge: 10080', 'trustPolicy: no-downgrade', 'trustPolicyIgnoreAfter: 40320', 'blockExoticSubdeps: true']) assert.ok(ws.includes(line), line);
 });

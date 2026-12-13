@@ -1,8 +1,10 @@
 packages:
   - apps/*
   - packages/*
-# Supply-chain guards: no package version younger than 7 days, none whose publishing got less trusted than
-# before, and no dependency of a dependency fetched from outside the registry (git or a link).
+# Supply-chain guards: no package version younger than 7 days; none from the last 28 days whose publishing got less
+# trusted than before (older ones are judged safe by age: old release lines, like undici-types 6.x, predate signing and
+# stopped setup); and no dependency of a dependency fetched from outside the registry (git or a link).
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 40320
 blockExoticSubdeps: true
