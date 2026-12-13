@@ -92,16 +92,79 @@ const mealIssue = { number: 2, title: 'Shift Meals: meal planning for night-shif
 function tally(root, ref, { state = {}, after } = {}) {
   const dir = join(root, 'products', 'tiny-tally');
   execFileSync('git', ['clone', '-q', '--no-hardlinks', T1, dir]);
-  git(dir, 'checkout', '-q', '-B', 'main', ref);
+  // A branch of T1's sandbox is origin/<branch> in the clone; a commit is itself.
+  const remoteRef = spawnSync('git', ['-C', dir, 'rev-parse', '--verify', '--quiet', `origin/${ref}`], { encoding: 'utf8' }).status === 0;
+  git(dir, 'checkout', '-q', '-B', 'main', remoteRef ? `origin/${ref}` : ref);
   for (const b of git(dir, 'branch', '--format=%(refname:short)').split(/\r?\n/).filter((b) => b && b !== 'main')) git(dir, 'branch', '-q', '-D', b);
   git(dir, 'remote', 'remove', 'origin');
   for (const [k, v] of Object.entries(state)) setLine(join(dir, 'product', 'STATE.md'), k, v);
-  if (Object.keys(state).length) { git(dir, 'add', 'product/STATE.md'); git(dir, 'commit', '-q', '-m', 'State for the test'); }
+  if (Object.keys(state).length) {
+    git(dir, 'add', 'product/STATE.md');
+    if (spawnSync('git', ['-C', dir, 'diff', '--cached', '--quiet']).status !== 0) git(dir, 'commit', '-q', '-m', 'State for the test');
+  }
   if (after) after(dir);
   return dir;
 }
 
+/** A real setup of a new product, as setup makes it (--local: no GitHub repo), in a workspace on the stand-in GitHub. */
+function setupProduct(root, { slug, name, uses }) {
+  const ws = join(root, 'ws');
+  const bin = join(root, 'bin'); mkdirSync(bin, { recursive: true });
+  const fake = join(repo, 'tests', 'fixtures', 'fakegh.mjs');
+  writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
+  const env = { ...process.env, STUDIO_DIR: ws, FOUNDER_STATE_DIR: join(root, 'state'), FAKEGH_STATE: join(root, 'gh.json'), PATH: `${bin};${process.env.PATH}`, NEXT_TELEMETRY_DISABLED: '1', MSYS_NO_PATHCONV: '1' };
+  const r = spawnSync(process.execPath, [join(plugin, 'scripts', 'setup-product.mjs'), '--slug', slug, '--name', name, '--local', '--uses', uses, '--out', join(root, 'products')], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  writeFileSync(join(root, `setup-${slug}.log`), r.stdout + r.stderr);
+  if (r.status !== 0) throw new Error(`setup of ${name} failed: see ${join(root, `setup-${slug}.log`)}`);
+  rmSync(bin, { recursive: true, force: true }); rmSync(join(root, 'state'), { recursive: true, force: true });
+  return join(root, 'products', slug);
+}
+const dockerUp = () => spawnSync('docker info', { shell: true, stdio: 'ignore' }).status === 0;
+async function startDocker() {
+  if (dockerUp()) return false;
+  spawnSync('docker desktop start', { shell: true, stdio: 'ignore', timeout: 300_000 });
+  for (let i = 0; i < 60 && !dockerUp(); i++) await new Promise((r) => setTimeout(r, 5000));
+  if (!dockerUp()) throw new Error('Docker didn\'t start.');
+  return true;
+}
+
 export const MAKERS = {
+  'tally-setup': (root) => {
+    makeWorkspace(root, { issues: [productIssue(1, 'say: spec it')] });
+    setupProduct(root, { slug: 'tiny-tally', name: 'Tiny Tally', uses: 'none' });
+    return { workspace: true, cwd: 'products/tiny-tally', install: ['products/tiny-tally'] };
+  },
+  'tally-cut': async (root) => {
+    // A real build, cut off at its review, as a power cut or a usage limit would leave it (about $1.50).
+    makeWorkspace(root, { issues: [productIssue(1, 'say: carry on building')] });
+    const dir = tally(root, 'build/tiny-tally', { state: { stage: 'building', next: 'say: carry on building' } });
+    spawnSync('pnpm install --prefer-offline --frozen-lockfile --reporter=silent', { cwd: dir, shell: true, stdio: 'ignore' });
+    write(join(dir, 'product', 'features', 'reset', 'spec.md'), '---\ntopic: spec\nfeature: reset\nstatus: approved\npath: short\napproved: 2026-12-14\napproved-by: founder (test fixture)\n---\n# Spec: Reset a tally\n\n**Summary:** each tally gets a reset button that sets its count back to 0, after a confirm. Small change, written the short way.\n\n## User stories\n\n1. **Reset a tally.** As a user, I want to reset a tally to zero, so that I can start counting again.\n   - Given "Water" at 5, when I tap its reset button and confirm, then it shows 0, and still 0 after a reload.\n   - When I tap reset and choose "Keep it", nothing changes.\n\n## Implementation decisions\n\n- A pure `resetTally(list, id)` in the tallies module; the button in the tally card.\n\n## Testing decisions\n\n- Unit tests for `resetTally` and one browser test for the story, tagged [S1].\n');
+    git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'Spec: reset a tally (short way)');
+    const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', MSYS_NO_PATHCONV: '1' };
+    const { spawn } = await import('node:child_process');
+    const child = spawn(process.execPath, [join(plugin, 'scripts', 'build.mjs'), 'run', '--dir', '.', '--spec', 'product/features/reset/spec.md', '--no-push'], { cwd: dir, env, stdio: ['ignore', 'ignore', 'ignore'], detached: process.platform !== 'win32' });
+    const ledger = join(dir, '.artifacts', 'build', 'run.json');
+    const pending = () => { try { return JSON.parse(readFileSync(ledger, 'utf8')).pending?.step; } catch { return ''; } };
+    for (let i = 0; i < 480 && pending() !== 'review'; i++) await new Promise((r) => setTimeout(r, 5000));
+    // Cut the power: the runner and every agent it started.
+    if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); else try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
+    if (pending() !== 'review') throw new Error(`the build didn't reach its review in 40 minutes (pending: ${pending() || 'none'})`);
+    return { workspace: true, cwd: 'products/tiny-tally', install: ['products/tiny-tally'] };
+  },
+  'meals-db': async (root) => {
+    makeWorkspace(root, { issues: [{ ...productIssue(1, 'say: spec it'), title: 'Shift Meals', body: '<!-- studio\nslug: shift-meals\nlocal: shift-meals\nknowledge: repo\nnext: say: spec it\nupdated: 2026-12-14\n-->\n' }] });
+    const dir = setupProduct(root, { slug: 'shift-meals', name: 'Shift Meals', uses: 'db' });
+    // Its database once, as a founder's first start would: Docker downloads Supabase's images (kept until the end of
+    // step E, then removed). Stopped again, and Docker too if this started it: nothing left running.
+    const started = await startDocker();
+    const up = spawnSync('pnpm exec supabase start', { cwd: dir, shell: true, encoding: 'utf8', timeout: 1_800_000 });
+    writeFileSync(join(root, 'supabase-start.log'), up.stdout + up.stderr);
+    spawnSync('pnpm exec supabase stop --no-backup', { cwd: dir, shell: true, stdio: 'ignore', timeout: 300_000 });
+    if (started) { spawnSync('docker desktop stop', { shell: true, stdio: 'ignore', timeout: 300_000 }); spawnSync('wsl --shutdown', { shell: true, stdio: 'ignore' }); }
+    if (up.status !== 0) throw new Error(`supabase start failed: see ${join(root, 'supabase-start.log')}`);
+    return { workspace: true, cwd: 'products/shift-meals', install: ['products/shift-meals'], docker: true };
+  },
   fresh: (root) => ({ workspace: false, cwd: '.' }),
   'party-planner-code': (root) => {
     const app = join(root, 'Desktop', 'Party Planner');
@@ -163,6 +226,19 @@ export async function checkFixture(name, { root = FIXTURES } = {}) {
     need(pnpm('check') && pnpm('test'), "Tiny Tally's own lint and unit tests pass");
   }
   if (name === 'tally-checked') { need(/Add tally/.test(head(product)), 'one small change since the check'); need(existsSync(join(product, 'audits', 'security-2026-12-13.md')), "yesterday's check is committed"); }
+  if (name === 'tally-setup') {
+    need(/^next: say: spec it/m.test(readFileSync(join(product, 'product', 'STATE.md'), 'utf8')), 'next step: spec it');
+    need(/impeccable@impeccable/.test(readFileSync(join(product, '.claude', 'settings.json'), 'utf8')), 'the design tool in the product');
+  }
+  if (name === 'tally-cut') {
+    const L = JSON.parse(readFileSync(join(product, '.artifacts', 'build', 'run.json'), 'utf8'));
+    need(L.phase === 'building' && L.pending?.step === 'review', `a build cut at its review (phase ${L.phase}, pending ${L.pending?.step})`);
+  }
+  if (name === 'meals-db') {
+    const meals = join(work, 'products', 'shift-meals');
+    need(existsSync(join(meals, 'supabase', 'config.toml')), 'a Supabase database');
+    need(/supabase/.test(readFileSync(join(meals, 'product', 'services.json'), 'utf8')), 'the database listed in services.json');
+  }
   if (name === 'tally-backlog') need(/keep good tallies|Keep good/i.test(spawnSync('git', ['-C', product, 'log', '--format=%s', '-12'], { encoding: 'utf8' }).stdout), 'the saved-data change is in the backlog');
   rmSync(ctx.dir, { recursive: true, force: true });
   return { ok: !problems.length, problems, cwd: m.cwd };
