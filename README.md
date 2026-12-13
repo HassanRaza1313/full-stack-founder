@@ -166,7 +166,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **Large jobs have a cost.** A Check measured 2.3M tokens and Prove 7.9M (testing two versions, to an approved plan), mostly cached re-reads, which count far less toward usage limits. The full build stage measured 15.7M tokens over 57 minutes, with every check enforced. Per-flow figures: [costs.md](plugin/references/costs.md).
 - **It does not run on a server.** It runs in your Claude Code, with your files and your GitHub account.
 - **It does not speak for the skills' authors.** Their open-source skills ship with credit and licences; they have not endorsed this plugin.
-- **Going live is guided, not automatic.** You create the accounts, pay for hosting and paste every key; Stripe goes live only on your word. The attack scan needs Docker on your computer.
+- **Going live is guided, not automatic.** You create the accounts, pay for hosting and paste every key; Stripe goes live only on your word. The attack scan and a local database need Docker on your computer; it's asked for only when your product needs it.
 
 ## Testing
 

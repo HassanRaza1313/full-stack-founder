@@ -32,7 +32,10 @@
   - a verify rerun reports only its own cost;
   - Semgrep's results are saved as UTF-8 on Windows;
   - the security agent can run `/security-review` headless;
-  - the Next.js dev badge is off in new products (it covered links in screenshots).
+  - the Next.js dev badge is off in new products (it covered links in screenshots);
+  - **Docker only when needed:** it's asked for at the build stage only when a product has a database, and verify offers it once for the attack scan; a browser-only app never needs it;
+  - **the database checks run on a founder's machine:** setup installs the Supabase CLI inside the product, but verify's who-sees-what test and advisors, and deploy's sign-in check, looked only for a system-wide copy and were skipped; the deploy, release and verify cards now give `pnpm exec supabase …`;
+  - **the headless verify runs the attack scan:** it starts the app when Docker is here, and stops it after (before, the scan could never run on that path).
 
 ## 0.11.1 · 2026-12-10
 
