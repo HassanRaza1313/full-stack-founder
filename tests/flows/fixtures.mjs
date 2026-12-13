@@ -236,7 +236,9 @@ export async function checkFixture(name, { root = FIXTURES } = {}) {
   }
   if (name === 'meals-db') {
     const meals = join(work, 'products', 'shift-meals');
-    need(existsSync(join(meals, 'supabase', 'config.toml')), 'a Supabase database');
+    // The Supabase CLI writes config.toml (v1–2) or config.jsonc (v3).
+    need(['config.toml', 'config.jsonc'].some((f) => existsSync(join(meals, 'supabase', f))), 'a Supabase database');
+    need(/Starting database[\s\S]*Applying migration/.test(readFileSync(join(root, name, 'supabase-start.log'), 'utf8')), 'its database started once (images downloaded)');
     need(/supabase/.test(readFileSync(join(meals, 'product', 'services.json'), 'utf8')), 'the database listed in services.json');
   }
   if (name === 'tally-backlog') need(/keep good tallies|Keep good/i.test(spawnSync('git', ['-C', product, 'log', '--format=%s', '-12'], { encoding: 'utf8' }).stdout), 'the saved-data change is in the backlog');
