@@ -304,7 +304,8 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
 test('spec: a small change skips the interview; a look-and-feel question gets previews, not words', () => {
   const card = readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8');
   assert.match(card, /0\. \*\*Small change\?\*\* If it's one screen and one flow, with no sign-in, payments, deletion or change to saved data/);
-  assert.match(card, /no grilling, no threat model, one ticket\. "Not sure" or anything bigger: the full steps/);
+  assert.match(card, /no grilling, no threat model, one ticket\./);
+  assert.match(card, /The code still comes from `\/founder:build`, never the chat/, 'R3: the chat built a short-path fix itself, skipping the runner');
   assert.match(card, /want to see 2 quick versions\?[\s\S]*preview\.md`, task "layout: <the question>/);
   assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /\*\*Show, don't describe\.\*\*/);
 });
