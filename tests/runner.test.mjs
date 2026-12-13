@@ -390,3 +390,42 @@ test('what\'s new: each story in a few words, not the whole "As a user, I wantâ€
 test('template: the Next.js dev badge is off, so it never covers a link in screenshots', () => {
   assert.match(readFileSync(join(plugin, 'templates', 'product', 'apps', 'web', 'next.config.ts'), 'utf8'), /devIndicators: false/);
 });
+
+test('build.mjs: a key in the build\'s commits stops it before anything ships, even on a build that never pushes', () => {
+  // A stand-in gitleaks that scans the commit range it's given, as the real one does (CI machines don't have it).
+  const bin = mkdtempSync(join(tmpdir(), 'gitleaks-bin-'));
+  writeFileSync(join(bin, 'gitleaks.mjs'), [
+    "import { execFileSync } from 'node:child_process'; import { writeFileSync } from 'node:fs';",
+    "const a = process.argv.slice(2); const opt = (k) => a[a.indexOf(k) + 1];",
+    "if (a[0] === 'version') { console.log('8.0.0'); process.exit(0); }",
+    "const diff = execFileSync('git', ['-C', opt('--source'), 'log', '-p', ...(a.includes('--log-opts') ? [opt('--log-opts')] : [])], { encoding: 'utf8' });",
+    "const hit = diff.includes('sk_live_TESTKEY123');",
+    "writeFileSync(opt('--report-path'), JSON.stringify(hit ? [{ File: 'src/pay.mjs', StartLine: 1, RuleID: 'stripe-access-token' }] : []));",
+    "process.exit(hit ? 3 : 0);",
+  ].join('\n'));
+  writeFileSync(join(bin, 'gitleaks.cmd'), `@node "${join(bin, 'gitleaks.mjs')}" %*\r\n`);
+  writeFileSync(join(bin, 'gitleaks'), `#!/bin/sh\nexec node "${join(bin, 'gitleaks.mjs')}" "$@"\n`, { mode: 0o755 });
+  const build = (p) => {
+    const env = { ...p.env, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${p.env.PATH ?? p.env.Path}` };
+    const next = (...a) => JSON.parse(spawnSync('node', [script('build.mjs'), 'next', '--dir', p.dir, '--no-push', ...a], { encoding: 'utf8', env }).stdout);
+    next('--spec', 'spec.md');
+    return next;
+  };
+  const core = { '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] };
+
+  const leaky = product(); const next = build(leaky);
+  leaky.commit({ ...core, 'src/pay.mjs': 'export const key = "sk_live_TESTKEY123";\n' }, 'core, with a key pasted in');
+  assert.equal(next().step, 'review');
+  leaky.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  const r = next();
+  assert.equal(r.step, 'needs-you', JSON.stringify(r));
+  assert.match(r.say, /key or password[\s\S]*src\/pay\.mjs[\s\S]*Nothing was sent anywhere/);
+  assert.ok(!r.say.includes('sk_live_TESTKEY123'), 'the key itself is never repeated');
+
+  const clean = product(); const next2 = build(clean);
+  clean.commit(core, 'core');
+  next2(); clean.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  assert.equal(next2().step, 'done');
+  assert.match(readFileSync(join(clean.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /\*\*Secret scan:\*\* no keys or passwords in this build's commits/);
+});
