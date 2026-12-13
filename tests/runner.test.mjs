@@ -295,8 +295,14 @@ test('build.mjs: a change to saved data is a one-way door in the done reply', ()
     'supabase/migrations/002_add.sql': 'alter table x add column y int;\n' }, 'core with a migration');
   assert.equal(next().step, 'review');
   p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  // R3: a power cut paused this build for hours; the report said "about 321 min" for a few minutes of work.
+  const ledgerFile = join(p.dir, '.artifacts', 'build', 'run.json');
+  writeFileSync(ledgerFile, JSON.stringify({ ...JSON.parse(readFileSync(ledgerFile, 'utf8')), started: new Date(Date.now() - 5 * 3600_000).toISOString() }));
   const r = next();
   assert.equal(r.step, 'done', JSON.stringify(r));
+  const took = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8').match(/\*\*Took:\*\*[^\n]*/)[0];
+  assert.match(took, /end to end, with a pause/, took);
+  assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /\*\*Review found:\*\*/, 'found, not open: they were fixed');
   assert.equal(r.undoable, false);
   assert.match(r.undo, /can't easily be undone\*\*: it changes how saved data is stored\. Try it carefully/);
   assert.doesNotMatch(r.undo, /\.sql/, 'no file names in the founder\'s line');

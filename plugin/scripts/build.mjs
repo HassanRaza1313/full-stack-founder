@@ -629,6 +629,9 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
   const agents = lines(read(join(b, 'agents.jsonl'))).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).filter((e) => e.model);
   const usd = Math.round(agents.reduce((n, e) => n + (e.cost ?? 0), 0) * 100) / 100;
   const minutes = Math.round((Date.parse(L.finished) - Date.parse(L.started)) / 60_000);
+  // A build that waited (a power cut, a usage limit, a night) took far longer end to end than the agents worked.
+  const worked = Math.round(agents.reduce((n, e) => n + (e.seconds ?? 0), 0) / 60);
+  const took = minutes - worked > 60 ? `${worked ? `about ${worked} min of agents' work, ` : ''}${minutes} min end to end, with a pause` : `about ${minutes} min`;
   const reviewFiles = existsSync(b) ? readdirSync(b).filter((f) => /^review(-[\w-]+)?\.md$/.test(f) && f !== 'review-input.md') : [];
   const all = reviewFiles.flatMap((f) => read(join(b, f)).split(/\r?\n/));
   // Each finding once: a re-review's "fixed" line repeats one the first review already counted.
@@ -641,10 +644,10 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
     `**${tryIt}**`, '', undo, '',
     '## For the curious', '',
     `- **Pull request:** ${L.pr || '— (not pushed)'} · CI ${ci}`,
-    `- **Took:** about ${minutes} min${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
+    `- **Took:** ${took}${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
     `- **Tickets:** ${tickets.length ? `${tickets.length} (${tickets.map(([id, t]) => `ticket ${id}: ${t.status}${t.tries > 1 ? `, ${t.tries} tries` : ''}`).join(', ')})` : 'none (the core built the whole spec)'}`,
     `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
-    `- **Review:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
+    `- **Review found:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
     `- **Secret scan:** ${L.secretScan?.ok ? 'no keys or passwords in this build\'s commits' : `not run (${L.secretScan?.why ?? 'no result'})`}`,
     ...(doors.length ? [`- **Hard to undo, because of:** ${doors.slice(0, 8).join(', ')}${doors.length > 8 ? ', …' : ''}`] : []),
     '', '## Steps', ...(L.log ?? []).map((e) => `- ${e.checked?.slice(11, 16) ?? ''} ${e.step}${e.ok === false ? ' (sent back)' : ''}`),

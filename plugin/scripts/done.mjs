@@ -74,16 +74,19 @@ if (stage === 'build' && args.next) {
 
 if (stage === 'build') {
   need(existsSync(join(artifacts, 'build', 'context.md')), 'the context pack (.artifacts/build/context.md)', 'context-pack.mjs');
+  const ledger = (() => { try { return JSON.parse(read(join(artifacts, 'build', 'run.json'))); } catch { return null; } })();
   const tickets = existsSync(join(artifacts, 'build', 'tickets')) ? readdirSync(join(artifacts, 'build', 'tickets')).filter((f) => f.endsWith('.md')) : [];
-  need(tickets.length > 0, 'the skeleton wrote a packet per ticket (.artifacts/build/tickets/)', 'build brief: the skeleton');
+  // No packets is fine once the runner finished: then the core built the whole spec, and every story has its test.
+  need(tickets.length > 0 || ledger?.phase === 'done', 'the skeleton wrote a packet per ticket (.artifacts/build/tickets/)', 'build brief: the skeleton');
   need(existsSync(join(artifacts, 'build', 'plan-review.md')), 'the engineering plan review was written (.artifacts/build/plan-review.md)', 'build brief: the skeleton (its plan review comes first)');
-  need(existsSync(join(dir, 'docs', 'threat-model.md')), 'the threat model exists (docs/threat-model.md)', 'spec step: the threat model');
+  // A small change written the short way (`path: short` in its spec) has no threat model, by design.
+  const short = /^path:\s*short\b/m.test(read(join(dir, ledger?.spec || '.none')).split(/^---\s*$/m)[1] ?? '');
+  need(short || existsSync(join(dir, 'docs', 'threat-model.md')), 'the threat model exists (docs/threat-model.md)', 'spec step: the threat model');
   const verifySkill = read(join(dir, '.claude', 'skills', 'verify-app', 'SKILL.md'));
   need(Boolean(verifySkill), "the product's verification skill exists (.claude/skills/verify-app/SKILL.md)", 'verify-skill.mjs --dir .');
   need(!verifySkill || !/^- \(to fill\)/m.test(verifySkill), 'the verification skill lists the key flows (no "(to fill)" left)', 'verify-skill.mjs --dir . --flows .artifacts/build/flows.md (the skeleton writes the flows)');
   // The proof is the runner's, not the agents' (pstack's rule: nothing is done on an agent's word): it re-ran every
   // ticket's tests, the full suites, the review and its re-reviews, and CI.
-  const ledger = (() => { try { return JSON.parse(read(join(artifacts, 'build', 'run.json'))); } catch { return null; } })();
   need(ledger?.phase === 'done', `the build runner finished (.artifacts/build/run.json says done${ledger ? `; it says ${ledger.phase}` : ''})`, 'node build.mjs next --dir ., followed to "done"');
   need(!ledger || Object.values(ledger.suites ?? {}).every((v) => v.ok), 'the full suites passed when the runner last ran them', 'node build.mjs next --dir .');
   need(/^stage: building\b/m.test(read(join(knowledge, 'STATE.md'))), 'STATE.md says "stage: building"', 'state.mjs set stage=building');
