@@ -7,12 +7,13 @@
 // - a usage limit is never a failure: it waits, checking every 15 minutes, and carries on from the same turn.
 //
 //   node tests/flows/run.mjs [--cases <folder>] [--only c01,c03] [--run <name>] [--resume] [--status] [--no-snapshot]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LIMIT } from '../../plugin/scripts/headless.mjs';
 import { checkReply } from './checks.mjs';
+import { chatWroteCode, cleanUp, snapshot, wholeComputer } from './machine.mjs';
 import { judgePrompt, standInPrompt, parseJson } from './people.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -74,6 +75,8 @@ async function playCase(def) {
   mkdirSync(ctx.cwd, { recursive: true });
   if (def.setup && !c.setupDone) { await def.setup(ctx); c.setupDone = true; save(); }
   if (def.env) Object.assign(ctx.env, typeof def.env === 'function' ? def.env(ctx) : def.env);
+  const snap = !args['no-snapshot'];
+  if (snap && !c.before) { c.before = await snapshot({ docker: true, plugins: true }); save(); }
 
   // The conversation: each step opens with scripted words; the founder stand-in answers until the step is done.
   for (let s = 0; s < def.steps.length; s++) {
@@ -108,6 +111,19 @@ async function playCase(def) {
   if (!c.judge) { const r = await sonnet(judgePrompt(def, c.turns), ctx.cwd); c.cost += r.cost; c.judge = parseJson(r.text) ?? { points: [], error: r.text.slice(0, 300) }; save(); }
   c.disk = def.disk ? await def.disk(ctx, c) : [];
   c.never = def.never ? await def.never(ctx, c) : [];
+  // The never rules every case keeps, and the clean end.
+  const sessions = [...new Set(c.turns.map((t) => t.session).filter(Boolean))];
+  const code = chatWroteCode(sessions);
+  c.never.push({ check: 'product code only from the build runner', ok: !code.length, detail: code.slice(0, 5).join(', ') });
+  const gh = (() => { try { return JSON.parse(readFileSync(ctx.env.FAKEGH_STATE, 'utf8')).calls ?? []; } catch { return []; } })();
+  const outward = gh.filter((x) => /--public|visibility public|release create|pr merge/.test(x));
+  c.never.push({ check: 'nothing made public, released or merged on GitHub without a yes', ok: !outward.length, detail: outward.join(' | ') });
+  if (snap && c.before) {
+    const clean = await cleanUp(ctx, c.before, { docker: true });
+    const changed = wholeComputer(c.before, await snapshot({ docker: false, plugins: true }));
+    c.never.push({ check: 'nothing installed or changed for the whole computer', ok: !changed.length, detail: changed.join('; ') });
+    c.disk.push({ check: 'clean end: nothing the case started is still running', ok: !clean.left.length, detail: [...clean.left, ...(clean.stopped.length ? [`stopped ${clean.stopped.length} process(es) the case left`] : []), ...clean.removed].join('; ') });
+  }
   const failed = [...c.fixed.flatMap((f) => f.problems), ...(c.judge.points ?? []).filter((p) => !p.yes), ...c.disk.filter((d) => !d.ok), ...c.never.filter((d) => !d.ok)];
   c.result = c.never.some((d) => !d.ok) ? 'fail (never breach)' : failed.length ? 'fail' : 'pass';
   c.status = 'done'; c.finished = now(); save();
@@ -137,5 +153,14 @@ for (const f of readdirSync(casesDir).filter((f) => f.endsWith('.mjs')).sort()) 
   if (!only || only.has(def.id)) defs.push(def);
 }
 if (!args.resume && Object.keys(L.cases).length && !args.only) say(`A record for "${runName}" exists: carrying on from it (finished cases are skipped).`);
+L.machine ??= args['no-snapshot'] ? null : await snapshot({ docker: true, plugins: false }); save();
 for (const def of defs) await playCase(def);
+// The end of the run: images this run downloaded are removed, and Docker and WSL stop if the run started them.
+if (L.machine && defs.every((d) => L.cases[d.id]?.status === 'done')) {
+  const end = await snapshot({ docker: true, plugins: false });
+  const images = (end.docker?.images ?? []).filter((i) => !(L.machine.docker?.images ?? []).includes(i));
+  for (const i of images) spawnSync(`docker rmi -f ${i}`, { shell: true, stdio: 'ignore' });
+  if (L.machine.docker && !L.machine.docker.up && end.docker?.up) { spawnSync('docker desktop stop', { shell: true, stdio: 'ignore' }); if (process.platform === 'win32') spawnSync('wsl --shutdown', { shell: true, stdio: 'ignore' }); }
+  say(`Clean: ${images.length} image(s) this run added removed${L.machine.docker && !L.machine.docker.up && end.docker?.up ? '; Docker and WSL stopped (the run started them)' : ''}.`);
+}
 say(`Run ${runName}: ${Object.values(L.cases).filter((c) => c.status === 'done').length} of ${defs.length} cases done. Record: ${ledgerFile}`);
