@@ -359,6 +359,13 @@ test('setup-product --stack custom: studio files only, no web template, the arch
   assert.deepEqual(JSON.parse(readFileSync(join(repo, 'product', 'services.json'), 'utf8')).commands, {});
   assert.match(readFileSync(join(repo, 'docs', 'adr', '0001-architecture.md'), 'utf8'), /WebSocket service in Go/);
   assert.match(r.stdout, /custom stack/);
+  // Impeccable (design) comes with the product, switched on for this product only: never a global install.
+  const settings = JSON.parse(readFileSync(join(repo, '.claude', 'settings.json'), 'utf8'));
+  assert.equal(settings.enabledPlugins?.['impeccable@impeccable'], true);
+  assert.equal(settings.extraKnownMarketplaces?.impeccable?.source?.repo, 'pbakaus/impeccable');
+  const calls = readFileSync(join(s.root, 'claude.log'), 'utf8');
+  assert.doesNotMatch(calls, /plugin (install|marketplace add)(?![^\n]*--scope project)/, 'nothing installed for the whole computer');
+  assert.match(execFileSync('git', ['-C', repo, 'ls-files', '.claude/settings.json'], { encoding: 'utf8' }), /settings\.json/, 'committed, so every copy of the product has it');
 });
 
 test('verify.mjs: runs the product commands in one call, reports failures with a short tail, keeps full logs', async () => {

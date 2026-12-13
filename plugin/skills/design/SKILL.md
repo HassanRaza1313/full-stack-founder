@@ -8,7 +8,7 @@ user-invocable: false
 
 # /founder:design
 
-Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. This chat starts each agent with its brief's path and task, shows the founder what to pick, and reads the short reports; it never reads the briefs or Impeccable. Briefs: `${CLAUDE_PLUGIN_ROOT}/skills/design/briefs/`.
+Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build --product .`. This chat starts each agent with its brief's path and task, shows the founder what to pick, and reads the short reports; it never reads the briefs or Impeccable. Briefs: `${CLAUDE_PLUGIN_ROOT}/skills/design/briefs/`.
 
 **The change picks the path.** No `DESIGN.md` yet, "redesign" or a look no family covers: steps 0–7. A feature on an existing design: no pick; `DESIGN.md` is the direction, so start at 2 with task "extend", and critique only the new screens. A tweak in words: step 2's tweak only.
 0. **Suggest, don't quiz.** Read `node "${CLAUDE_PLUGIN_ROOT}/scripts/moodboard.mjs" families`, pick the family that fits **Who it's for** in `plan.md` (and the brand, if any), then run `moodboard.mjs refs --family <key>`. Show the 3 images, numbered, and say: "For <their customers> I'd go <family>. Pick one and say what you'd change, or say **other styles**." **Stop.**

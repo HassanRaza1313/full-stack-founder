@@ -322,14 +322,16 @@
     {
       "id": "impeccable",
       "stage": "build",
-      "title": "Design review (Impeccable)",
-      "why": "Product UI design and reviews, and writes DESIGN.md. Its own plugin (it has an engine and tools), so it isn't pinned with the other skills.",
+      "title": "Design tool (Impeccable) in this product",
+      "why": "Product UI design and reviews, and writes DESIGN.md. Each product made with Full Stack Founder carries it in its own settings (.claude/settings.json), switched on in that product only, never for the whole computer. Its own plugin (it has an engine and tools), so it isn't pinned with the other skills.",
+      "when": {
+        "product": true
+      },
       "check": {
-        "fn": "plugin",
-        "name": "impeccable"
+        "fn": "productPlugins"
       },
       "fix": {
-        "all": "claude plugin marketplace add pbakaus/impeccable && claude plugin install impeccable@impeccable"
+        "fn": "productPlugins"
       }
     },
     {

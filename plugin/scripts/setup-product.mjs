@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
+import { addProductPlugins, fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
 import { PARTS, resolveUses, trim } from './trim-template.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -215,6 +215,11 @@ if (custom && architectureSource) {
   writeUtf8(join(target, 'docs', 'adr', '0001-architecture.md'), readFileSync(architectureSource, 'utf8'));
 }
 run('node', [join(pluginRoot, 'scripts', 'index.mjs'), target]);
+
+// Impeccable (design) for this product only, in its own settings, so it's part of the first commit.
+step('Adding the design tool (Impeccable) to this product');
+const plugins = addProductPlugins(target);
+if (!plugins.ok) console.warn(`Note: the design tool wasn't added (${plugins.why ?? 'unknown'}). The design step adds it before it's needed.`);
 
 step('First commit');
 inTarget('git', ['init', '-q', '-b', 'main']);
