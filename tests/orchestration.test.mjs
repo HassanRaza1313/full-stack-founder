@@ -324,3 +324,16 @@ test('tips and the build close: every phrase a tip offers is one a skill handles
   assert.match(card, /\*\*Close, in plain words:\*\* "What people can do now:" and the `whatsNew` lines, then `tryIt` and `undo`/);
   assert.match(card, /only on "\*\*show me the detail\*\*"/);
 });
+
+test('shots.mjs --storage: the script that fills the page survives the Windows command line and stores the sample as the app saved it', async () => {
+  // R2: every --storage shot failed on Windows: the fill script's double quotes broke the command line's quoting.
+  const { fillScript } = await import('../plugin/scripts/lib.mjs');
+  const sample = { 'tiny-tally:v1': [{ id: 'a1', name: 'Water "big"', count: 9 }], theme: 'dark' };
+  const script = fillScript(sample);
+  assert.ok(!script.includes('"'), 'no double quotes: cmd.exe quoting would cut the argument');
+  const store = new Map();
+  globalThis.localStorage = { clear: () => store.clear(), setItem: (k, v) => store.set(k, v) };
+  try { (0, eval)(script)(); } finally { delete globalThis.localStorage; }
+  assert.deepEqual(JSON.parse(store.get('tiny-tally:v1')), sample['tiny-tally:v1']);
+  assert.equal(store.get('theme'), 'dark', 'a string is stored as it is');
+});

@@ -13,7 +13,7 @@
   - The critique checks the design laws people feel without naming them (thumb reach, one standout action, a response within 0.4 s, real progress, a first run that ends on a win).
   - Screens get full feedback states (pressed, pending, done, failed; a disabled button says what's missing).
   - Bold-colourful can go neo-brutalist and playful can go clay.
-  - Screenshots show filled screens: an app that saves data in the browser gets sample data (`shots.mjs --storage`), and the fixes are checked with it.
+  - Screenshots show filled screens: an app that saves data in the browser gets sample data (`shots.mjs --storage`), and the fixes are checked with it. (A first version failed on Windows every time; found in a live run and fixed.)
   - "Make it stand out" adds one signature effect to a landing page (a checked catalog); a self-playing demo loop for launch posts.
 - **The build runner:**
   - Reviewers write the failing test for each finding, and Sonnet makes the fix.
