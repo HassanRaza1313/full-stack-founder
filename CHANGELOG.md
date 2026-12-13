@@ -38,6 +38,10 @@
   - **the trust check covers recent releases only** (`trustPolicyIgnoreAfter`, 28 days): on every release line it stopped a fresh setup at a two-year-old package (`undici-types` 6.21.0);
   - **every build scans its own commits for keys and passwords** before anything ships: the commit check missed a commit staged in the same command, and a build kept on your computer never reached the push check;
   - **Impeccable comes with each product, not your whole computer:** setup adds it to the product's own settings (committed, so every copy has it), switched on only there; the design step adds it to older or adopted products. Outside those products, install it yourself if you want it;
+  - **every code change goes through the build runner:** asked to fix a bug and build it, the chat had written the code itself, skipping the review, the secret scan and the report;
+  - **the product's lint skips Claude Code's `.claude/` folder,** which Claude Code rewrites in its own format (new products' `pnpm check` failed on it);
+  - **an app too slow to start for the browser tests** (a cold or busy computer) is tried once more, and never sent to fixers as a code bug; if it repeats, you hear it's the computer;
+  - **a small change finishes cleanly:** the build's done check no longer asks a short-path change for a threat model, or a build without tickets for ticket notes; the report gives the agents' working time when a build paused, and says what the review *found*;
   - **Docker installed but closed** is "not run: open it", never a failed check (verify checks the engine, not just the command);
   - **the headless verify runs the attack scan:** it starts the app when Docker is here, and stops it after (before, the scan could never run on that path).
 
