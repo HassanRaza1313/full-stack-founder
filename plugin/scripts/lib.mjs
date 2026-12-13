@@ -140,6 +140,24 @@ export function fillScript(storage) {
   const b64 = Buffer.from(JSON.stringify(storage), 'utf8').toString('base64');
   return `() => { const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0)))); localStorage.clear(); for (const k of Object.keys(d)) localStorage.setItem(k, typeof d[k] === 'string' ? d[k] : JSON.stringify(d[k])); }`;
 }
+// Plugins a product made with Full Stack Founder carries itself: declared in its own .claude/settings.json (committed),
+// switched on only in that product, never installed for the whole computer. Claude Code keeps the downloaded files in
+// its plugin folder, where skill.mjs finds them for the design agents.
+export const PRODUCT_PLUGINS = [{ id: 'impeccable@impeccable', marketplace: 'pbakaus/impeccable' }];
+export function hasProductPlugins(dir) {
+  let s = {}; try { s = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8')); } catch { /* none yet */ }
+  return PRODUCT_PLUGINS.every((p) => s.enabledPlugins?.[p.id] === true);
+}
+export function addProductPlugins(dir) {
+  const claude = process.env.FOUNDER_CLAUDE || 'claude';
+  for (const p of PRODUCT_PLUGINS) {
+    for (const a of [['plugin', 'marketplace', 'add', p.marketplace, '--scope', 'project'], ['plugin', 'install', p.id, '--scope', 'project']]) {
+      const r = run(claude, a, { cwd: dir, capture: true, allowFail: true });
+      if (r.code !== 0) return { ok: false, why: `${claude} ${a.join(' ')}: ${(r.err || r.out).split(/\r?\n/).pop()}` };
+    }
+  }
+  return { ok: hasProductPlugins(dir) };
+}
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

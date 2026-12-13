@@ -37,6 +37,7 @@
   - **the database checks run on a founder's machine:** setup installs the Supabase CLI inside the product, but verify's who-sees-what test and advisors, and deploy's sign-in check, looked only for a system-wide copy and were skipped; the deploy, release and verify cards now give `pnpm exec supabase …`;
   - **the trust check covers recent releases only** (`trustPolicyIgnoreAfter`, 28 days): on every release line it stopped a fresh setup at a two-year-old package (`undici-types` 6.21.0);
   - **every build scans its own commits for keys and passwords** before anything ships: the commit check missed a commit staged in the same command, and a build kept on your computer never reached the push check;
+  - **Impeccable comes with each product, not your whole computer:** setup adds it to the product's own settings (committed, so every copy has it), switched on only there; the design step adds it to older or adopted products. Outside those products, install it yourself if you want it;
   - **Docker installed but closed** is "not run: open it", never a failed check (verify checks the engine, not just the command);
   - **the headless verify runs the attack scan:** it starts the app when Docker is here, and stops it after (before, the scan could never run on that path).
 

@@ -20,9 +20,13 @@ export function sandbox(ghState = {}) {
   const fake = join(testsDir, 'fixtures', 'fakegh.mjs');
   writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
+  // A stand-in Claude Code CLI: setup's plugin installs land in the sandbox, never in this computer's Claude Code.
+  const fakeClaude = join(testsDir, 'fixtures', 'fakeclaude.mjs');
+  writeFileSync(join(bin, 'claude.cmd'), `@node "${fakeClaude}" %*\r\n`);
+  writeFileSync(join(bin, 'claude'), `#!/bin/sh\nexec node "${fakeClaude}" "$@"\n`, { mode: 0o755 });
   // gitleaks off the PATH unless the machine has it; HOME points into the sandbox so the copy search stays inside it.
   const { NODE_TEST_CONTEXT: _nested, ...outer } = process.env; // a nested `node --test` would report to this runner instead
-  const env = { ...outer, STUDIO_DIR: ws, FAKEGH_STATE: state, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}`, HOME: root, USERPROFILE: root };
+  const env = { ...outer, STUDIO_DIR: ws, FAKEGH_STATE: state, FAKECLAUDE_LOG: join(root, 'claude.log'), PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}`, HOME: root, USERPROFILE: root };
   const runScript = (name, args, opts = {}) => spawnSync('node', [script(name), ...args], { env, encoding: 'utf8', cwd: opts.cwd ?? root });
   const gh = () => JSON.parse(readFileSync(state, 'utf8'));
   return { root, ws, products, env, run: runScript, gh };

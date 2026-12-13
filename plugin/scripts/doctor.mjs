@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, writeFile
 import { homedir, totalmem } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addUserPath, getPath, isWin, loadConfig, ok, parseArgs, platform, productDir, readRegEnv, readState, readUserEnv, run, setUserEnv, workspaceDir, writeState } from './lib.mjs';
+import { addProductPlugins, addUserPath, getPath, hasProductPlugins, isWin, loadConfig, ok, parseArgs, platform, productDir, readRegEnv, readState, readUserEnv, run, setUserEnv, workspaceDir, writeState } from './lib.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const reqs = JSON.parse(readFileSync(join(pluginRoot, 'requirements.json'), 'utf8'));
@@ -24,7 +24,9 @@ const claudeSettingsPath = join(homedir(), '.claude', 'settings.json');
 // Windows: pick up PATH changes from installs made after this terminal opened.
 function refreshPath() {
   if (!isWin) return;
-  process.env.Path = [readRegEnv('Path', 'Machine'), readUserEnv('Path'), process.env.Path].filter(Boolean).join(';');
+  // After this process's own PATH: it adds tools installed since this shell started, but never outranks what's already
+  // first on PATH (a test's stand-ins, or the founder's own choice).
+  process.env.Path = [process.env.Path, readRegEnv('Path', 'Machine'), readUserEnv('Path')].filter(Boolean).join(';');
 }
 refreshPath();
 
@@ -69,6 +71,7 @@ function applies(item) {
   const w = item.when ?? {};
   if (w.platform && w.platform !== platform) return { applies: false };
   if (w.config && !getPath(config, w.config)) return { applies: false };
+  if (w.product && !args.product) return { applies: false, note: 'added to each product, not to the computer' };
   // Asked for by name (`--only docker`, as verify does for its attack scan): needed, whatever the products use.
   if (w.service && !only?.includes(item.id)) {
     const users = services[w.service];
@@ -117,6 +120,8 @@ const checks = {
     if (c.alsoCmd && !(await okAsync(c.alsoCmd))) missing.push(c.alsoCmd.split(' ')[0]);
     return { ok: missing.length === 0, note: missing.length ? `missing: ${missing.join(', ')}` : '' };
   },
+  // The product's own plugins (Impeccable): declared in its settings, and their files downloaded where skill.mjs looks.
+  productPlugins: () => hasProductPlugins(resolve(args.product)) && spawnSync(process.execPath, [join(pluginRoot, 'scripts', 'skill.mjs'), 'impeccable'], { stdio: 'ignore', cwd: resolve(args.product) }).status === 0,
   async plugin(c) {
     pluginListPromise ??= sh('claude plugin list --json').then((r) => { try { return JSON.parse(r.out || '[]'); } catch { return []; } });
     return (await pluginListPromise).some((p) => p.id.split('@')[0] === c.name && p.enabled);
@@ -147,6 +152,10 @@ const checks = {
 // --- Fixes ----------------------------------------------------------------------
 const fixes = {
   cmd: (f) => run(f.cmd),
+  productPlugins() {
+    const r = addProductPlugins(resolve(args.product));
+    if (!r.ok) throw new Error(r.why ?? 'the product\'s plugins weren\'t added');
+  },
   // A Python CLI installed for this user (Semgrep): pip puts it in a scripts folder that often isn't on PATH, so add it.
   pipUser(f) {
     const py = ok('python --version') ? 'python' : 'python3';
