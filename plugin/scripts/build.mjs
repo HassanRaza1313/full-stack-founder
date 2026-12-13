@@ -555,6 +555,22 @@ if (!L.featureMap) {
   L.featureMap = true; save(L);
 }
 
+// The secret scan, over every commit this build made, before anything ships. The commit hook misses a commit staged
+// in the same command (agents' usual `git add -A && git commit`), and a build kept on this computer never pushes, so
+// the push check never runs: this is the one place every build passes. The key itself is never repeated.
+{
+  const report = join(b, 'gitleaks.json');
+  const scan = sh(`gitleaks detect --source . --log-opts ${quote(`${L.base}..HEAD`)} --no-banner --redact --exit-code 3 --report-format json --report-path ${quote(report)}`);
+  if (scan.code === 3) {
+    let found = []; try { found = JSON.parse(read(report)); } catch { /* the count below still stops it */ }
+    const where = [...new Set(found.map((f) => `${f.File}:${f.StartLine}`))].slice(0, 5).join(', ') || 'see .artifacts/build/gitleaks.json';
+    L.secretScan = { ok: false, at: now() };
+    needsYou(L, `A key or password is in this build's saved work (${where}). Nothing was sent anywhere: nothing has been pushed.`, 'Ask me to take it out: I\'ll move it to your app\'s settings file (.env, which is never saved to git) and rewrite this build\'s commits so no copy is left. If it\'s a false alarm (a test value), say so and I\'ll mark it in .gitleaksignore. Then say "carry on".');
+  }
+  L.secretScan = scan.code === 0 ? { ok: true, at: now() } : { ok: null, why: /not recognized|not found|ENOENT/i.test(scan.out) || scan.code === 127 || scan.code === 9009 ? 'gitleaks isn\'t installed: say "set everything up"' : `gitleaks stopped: ${tail(scan.out, 1)}` };
+  save(L);
+}
+
 // 4. Ship: the pull request and its CI, when there's a GitHub remote and pushing is allowed.
 const remote = sh('git remote get-url origin').code === 0;
 if (remote && L.push && !L.ci?.ok) {
@@ -619,6 +635,7 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
     `- **Tickets:** ${tickets.length ? `${tickets.length} (${tickets.map(([id, t]) => `ticket ${id}: ${t.status}${t.tries > 1 ? `, ${t.tries} tries` : ''}`).join(', ')})` : 'none (the core built the whole spec)'}`,
     `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
     `- **Review:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
+    `- **Secret scan:** ${L.secretScan?.ok ? 'no keys or passwords in this build\'s commits' : `not run (${L.secretScan?.why ?? 'no result'})`}`,
     ...(doors.length ? [`- **Hard to undo, because of:** ${doors.slice(0, 8).join(', ')}${doors.length > 8 ? ', …' : ''}`] : []),
     '', '## Steps', ...(L.log ?? []).map((e) => `- ${e.checked?.slice(11, 16) ?? ''} ${e.step}${e.ok === false ? ' (sent back)' : ''}`),
   ];
