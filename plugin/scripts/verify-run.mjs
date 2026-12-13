@@ -50,7 +50,7 @@ const narrow = ['only', 'skip'].filter((k) => args[k]).map((k) => ` --${k} ${arg
 // The attack scan (ZAP) scans the running app: start it when Docker is here and the scan is asked for, stop it after.
 // An app that won't start is no reason to stop: verify.mjs says why the scan didn't run.
 const listed = (k) => String(args[k] ?? '').split(',').includes('zap');
-const scan = (!args.only || listed('only')) && !listed('skip') && sh('docker --version').code === 0;
+const scan = (!args.only || listed('only')) && !listed('skip') && sh('docker info').code === 0; // the engine running, not just installed
 const app = scan ? await startApp(dir).catch(() => null) : null;
 const v = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify.mjs')}" --dir .${narrow}`);
 app?.stop();
