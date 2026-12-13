@@ -50,3 +50,17 @@ test('Impeccable is part of each product, never the whole computer: the design s
   assert.equal(gate('--product', old).status, 'ok');
   assert.doesNotMatch(readFileSync(join(s.root, 'claude.log'), 'utf8'), /plugin install(?![^\n]*--scope project)/, 'never for the whole computer');
 });
+
+test('adding Impeccable to a product keeps its own lint passing: Claude Code\'s settings folder is outside the lint', async () => {
+  // R3: Claude Code writes .claude/settings.json with 2-space indents; the product's Biome (tabs) failed `pnpm check` on it.
+  const { sandbox } = await import('./helpers.mjs');
+  const s = sandbox();
+  const dir = join(s.root, 'older-with-lint');
+  mkdirSync(join(dir, 'product'), { recursive: true });
+  writeFileSync(join(dir, 'product', 'services.json'), JSON.stringify({ services: [] }));
+  writeFileSync(join(dir, 'biome.json'), JSON.stringify({ formatter: { indentStyle: 'tab' }, files: { ignoreUnknown: false } }));
+  spawnSync('node', [script('doctor.mjs'), '--stage', 'build', '--product', dir, '--only', 'impeccable', '--fix'], { encoding: 'utf8', env: { ...s.env, FOUNDER_STATE_DIR: join(s.root, 'state') } });
+  const biome = JSON.parse(readFileSync(join(dir, 'biome.json'), 'utf8'));
+  assert.deepEqual(biome.files.includes, ['**', '!**/.claude']);
+  assert.equal(biome.files.ignoreUnknown, false, 'the rest of the config is kept');
+});
