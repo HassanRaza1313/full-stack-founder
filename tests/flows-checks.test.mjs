@@ -1,0 +1,59 @@
+// Flow tests, quick case Q6: the harness's own fixed checks, on recorded replies. A reply a founder should never get
+// fails; a good one passes. (The judge and the founder stand-in are checked live, with real models: run.mjs --self-test.)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { checkReply } from './flows/checks.mjs';
+
+const good = `Welcome to Full Stack Founder.
+
+I help you check an idea, prove people will pay, and build it.
+
+What are you bringing: an idea, some notes, code you've written, or a mix? "Not sure" is fine.`;
+
+const goodChoice = `The first version of Tiny Tally is built and has never been checked.
+
+I recommend a full check now: about $1.50 and 10 minutes. It covers the screens, security and speed.
+
+Say **verify it** to start, or **leave it for now**.`;
+
+test('Q6: a good welcome and a good recommendation pass every fixed check', () => {
+  assert.deepEqual(checkReply(good).problems, []);
+  assert.deepEqual(checkReply(goodChoice).problems, []);
+});
+
+test('Q6: two questions fail (one question at a time, at the end)', () => {
+  const r = checkReply('Who is it for? And what does success look like in 90 days?');
+  assert.ok(r.problems.some((p) => p.check === 'one-question'), JSON.stringify(r.problems));
+});
+
+test('Q6: a question that is not at the end fails', () => {
+  const r = checkReply('What are you bringing?\n\nI can also research competitors and write a plan for you later.');
+  assert.ok(r.problems.some((p) => p.check === 'question-at-end'), JSON.stringify(r.problems));
+});
+
+test('Q6: five options fail (at most 3, more on request)', () => {
+  const r = checkReply('Pick a style:\n1. Calm\n2. Bold\n3. Editorial\n4. Playful\n5. Dense\n\nI recommend 1. Which one?');
+  assert.ok(r.problems.some((p) => p.check === 'max-3-options'), JSON.stringify(r.problems));
+});
+
+test('Q6: options with no recommendation fail (a recommendation first)', () => {
+  const r = checkReply('You can:\n1. Run a full check\n2. Run a quick check\n\nWhich one?');
+  assert.ok(r.problems.some((p) => p.check === 'recommendation'), JSON.stringify(r.problems));
+});
+
+test('Q6: a command outside the 7-command menu fails; a menu command passes', () => {
+  assert.ok(checkReply('Next, type /founder:spec to write the spec.').problems.some((p) => p.check === 'menu-commands'));
+  assert.ok(!checkReply('Say **build it** (/founder:build) to start.').problems.some((p) => p.check === 'menu-commands'));
+});
+
+test('Q6: a file path mid-conversation fails; on the closing line it is fine', () => {
+  const mid = 'I saved the spec in D:\\Code\\tally\\product\\features\\reset\\spec.md and the tests pass.\n\nSay **build it** to start.';
+  assert.ok(checkReply(mid).problems.some((p) => p.check === 'paths'), 'a path mid-reply');
+  const end = 'The spec is approved.\n\nSaved: `product/features/reset/spec.md`';
+  assert.ok(!checkReply(end).problems.some((p) => p.check === 'paths'), 'a path on the closing line');
+});
+
+test('Q6: the writing standard: a long sentence and a complex word fail', () => {
+  const r = checkReply('We will utilize the research to facilitate a comprehensive and thorough evaluation of the market, the competitors, the pricing and the regulations that apply to your idea in every region.');
+  assert.ok(r.problems.some((p) => p.check === 'voice'), JSON.stringify(r.problems));
+});
