@@ -76,17 +76,19 @@ const steps = [
   // OWASP ZAP's baseline scan of the running app (headers, cookies, CSP, session flags), in Docker, reaching the app
   // on this computer through host.docker.internal.
   ['zap', () => {
-    if (!appUp || !has('docker')) return null;
+    if (!appUp || docker !== 'up') return null;
     const target = commands.url.replace(/\/\/(localhost|127\.0\.0\.1)\b/, '//host.docker.internal');
     return `docker run --rm --add-host=host.docker.internal:host-gateway -v "${out}:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t ${target} -J zap.json -I`;
   }, () => { try { const j = JSON.parse(readFileSync(join(out, 'zap.json'), 'utf8')); const by = { high: 0, medium: 0, low: 0 }; for (const s of j.site ?? []) for (const a of s.alerts ?? []) { const k = { 3: 'high', 2: 'medium', 1: 'low' }[a.riskcode]; if (k) by[k]++; } return { findings: by.high + by.medium + by.low, byRisk: by }; } catch { return {}; } }],
 ];
 // The attack scan needs the app running; each step that can't run says why.
 const appUp = commands.url ? await fetch(commands.url).then(() => true, () => false) : false;
+// Docker's command can be there with its engine off (Docker Desktop closed): that's "not run", never a failed scan.
+const docker = !has('docker') ? 'none' : spawnSync('docker info', { shell: true, stdio: 'ignore', timeout: 20_000 }).status === 0 ? 'up' : 'off';
 const whyNot = {
   ratchet: 'no lint ratchet (.biome/ratchet.mjs)', gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
   advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
-  zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running (the attack scan needs it)',
+  zap: !commands.url ? 'no web address (commands.url) to scan' : docker === 'off' ? 'Docker is installed but not running: open it, then verify.mjs --only zap' : docker === 'none' ? 'Docker isn\'t installed (the attack scan needs it)' : `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap`,
 };
 
 const results = [];

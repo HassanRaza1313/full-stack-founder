@@ -13,7 +13,7 @@
   - The critique checks the design laws people feel without naming them (thumb reach, one standout action, a response within 0.4 s, real progress, a first run that ends on a win).
   - Screens get full feedback states (pressed, pending, done, failed; a disabled button says what's missing).
   - Bold-colourful can go neo-brutalist and playful can go clay.
-  - Screenshots show filled screens: an app that saves data in the browser gets sample data (`shots.mjs --storage`), and the fixes are checked with it.
+  - Screenshots show filled screens: an app that saves data in the browser gets sample data (`shots.mjs --storage`), and the fixes are checked with it. (A first version failed on Windows every time; found in a live run and fixed.)
   - "Make it stand out" adds one signature effect to a landing page (a checked catalog); a self-playing demo loop for launch posts.
 - **The build runner:**
   - Reviewers write the failing test for each finding, and Sonnet makes the fix.
@@ -37,6 +37,7 @@
   - **the database checks run on a founder's machine:** setup installs the Supabase CLI inside the product, but verify's who-sees-what test and advisors, and deploy's sign-in check, looked only for a system-wide copy and were skipped; the deploy, release and verify cards now give `pnpm exec supabase …`;
   - **the trust check covers recent releases only** (`trustPolicyIgnoreAfter`, 28 days): on every release line it stopped a fresh setup at a two-year-old package (`undici-types` 6.21.0);
   - **every build scans its own commits for keys and passwords** before anything ships: the commit check missed a commit staged in the same command, and a build kept on your computer never reached the push check;
+  - **Docker installed but closed** is "not run: open it", never a failed check (verify checks the engine, not just the command);
   - **the headless verify runs the attack scan:** it starts the app when Docker is here, and stops it after (before, the scan could never run on that path).
 
 ## 0.11.1 · 2026-12-10

@@ -9,7 +9,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs, startApp } from './lib.mjs';
+import { fillScript, parseArgs, startApp } from './lib.mjs';
 
 const args = parseArgs();
 if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>] [--storage <sample.json>]'); process.exit(1); }
@@ -33,8 +33,7 @@ let storage = null;
 if (args.storage) {
   try { storage = JSON.parse(readFileSync(resolve(String(args.storage)), 'utf8')); } catch (e) { console.error(`Couldn't read ${args.storage}: ${e.message}`); process.exit(1); }
 }
-// Strings are stored as they are; anything else as JSON, the way an app saves it.
-const FILL = storage && `() => { localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }`;
+const FILL = storage && fillScript(storage);
 const routes = String(args.routes ?? '/').split(',').map((r) => r.trim()).filter(Boolean);
 const sizes = String(args.sizes ?? '1440x900,390x844').split(',').map((s) => s.trim().split('x').map(Number));
 const out = resolve(args.out ?? join('.artifacts', new Date().toLocaleDateString('en-CA'), 'shots'));
@@ -58,9 +57,10 @@ try {
       const url = new URL(r, args.url).href;
       const name = `${(r.replace(/^\/|\/$/g, '') || 'home').replace(/[^a-z0-9]+/gi, '-')}${storage ? '-filled' : ''}-${w}x${h}.png`;
       const file = join(out, name);
-      const filled = () => !FILL || (cli([session, 'eval', FILL]).status === 0 && cli([session, 'goto', url]).status === 0);
-      const ok = cli([session, 'goto', url]).status === 0 && filled() && (!args.settle || (cli([session, 'eval', SETTLE]), true)) && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
-      (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h} (is the app running at ${args.url}?)`);
+      const opened = cli([session, 'goto', url]).status === 0;
+      const filled = !opened || !FILL || (cli([session, 'eval', FILL]).status === 0 && cli([session, 'goto', url]).status === 0);
+      const ok = opened && filled && (!args.settle || (cli([session, 'eval', SETTLE]), true)) && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
+      (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h} (${!opened ? `is the app running at ${args.url}?` : !filled ? `couldn't load ${args.storage} into the page` : 'the screenshot failed'})`);
     }
   }
 } finally { cli([session, 'close']); }

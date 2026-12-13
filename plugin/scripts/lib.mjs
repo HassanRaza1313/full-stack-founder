@@ -133,6 +133,13 @@ export function productBin(dir, name) {
   const local = join(dir, 'node_modules', '.bin', process.platform === 'win32' ? `${name}.cmd` : name);
   return existsSync(local) ? `"${local}"` : name;
 }
+/** The browser script shots.mjs runs to fill the page's localStorage from sample data (key → value; strings stored as
+ * they are, anything else as JSON). The data travels as base64, so the script has no double quotes: on Windows the
+ * Playwright CLI goes through cmd.exe, whose quoting they break. */
+export function fillScript(storage) {
+  const b64 = Buffer.from(JSON.stringify(storage), 'utf8').toString('base64');
+  return `() => { const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0)))); localStorage.clear(); for (const k of Object.keys(d)) localStorage.setItem(k, typeof d[k] === 'string' ? d[k] : JSON.stringify(d[k])); }`;
+}
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

@@ -251,3 +251,26 @@ test('verify-run: the attack scan runs on the headless path: it starts the app w
   const after = await fetch(`http://localhost:${port}`).then(() => 'still running', () => 'stopped');
   assert.equal(after, 'stopped', 'the app verify started is stopped after');
 });
+
+test('verify: Docker installed but its engine off is "not run", never a failed check, and the app isn\'t started for nothing', async () => {
+  // R4: Docker Desktop was installed but not running; verify reported the attack scan as a failure (scripts ok: false).
+  const dir = mkdtempSync(join(tmpdir(), 'zap-off-'));
+  const bin = `${dir}-bin`; mkdirSync(bin);
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  const port = 43000 + Math.floor(Math.random() * 2000);
+  const started = join(dir, 'started.txt');
+  put('server.cjs', `require('fs').writeFileSync(${JSON.stringify(started)}, 'yes'); require('http').createServer((q, s) => s.end('ok')).listen(${port});\n`);
+  put('product/services.json', JSON.stringify({ commands: { dev: 'node server.cjs', url: `http://localhost:${port}` } }));
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  // A Docker whose command is there but whose engine is off: `docker info` fails, as Docker Desktop's does when closed.
+  writeFileSync(join(bin, 'docker.mjs'), "if (process.argv[2] === '--version') { console.log('Docker version 29'); process.exit(0); }\nconsole.error('failed to connect to the docker API: is the daemon running?'); process.exit(1);\n");
+  writeFileSync(join(bin, 'docker.cmd'), `@node "${join(bin, 'docker.mjs')}" %*\r\n`);
+  writeFileSync(join(bin, 'docker'), `#!/bin/sh\nexec node "${join(bin, 'docker.mjs')}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(`${dir}-claude.mjs`, "if (process.argv.includes('--version')) { console.log('2.0.0'); process.exit(0); }\nconsole.log(JSON.stringify({ result: 'done', total_cost_usd: 0, duration_ms: 1000, num_turns: 1 }));\n");
+  const env = { ...process.env, FOUNDER_CLAUDE: `node "${dir}-claude.mjs"`, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}` };
+  const r = spawnSync('node', [script('verify-run.mjs'), '--dir', dir, '--only', 'zap'], { encoding: 'utf8', env, timeout: 120_000 });
+  const o = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
+  assert.deepEqual(o.scripts.failed, [], 'a closed Docker is not a failed check');
+  assert.match(o.scripts.notRun.join('\n'), /zap: Docker is installed but not running/);
+  assert.ok(!existsSync(started), 'no app started for a scan that can\'t run');
+});
