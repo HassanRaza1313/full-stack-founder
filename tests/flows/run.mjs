@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+// Flow tests: plays founder journeys against the plugin (flow-tests/plan.md). Each case is a real conversation: the
+// plugin's chat (`claude -p --plugin-dir`), a founder stand-in that answers from a fact sheet, then the fixed checks,
+// a judge, the disk checks and the never rules. Built for long runs on a Pro plan:
+// - a record of the run (run.json), written after every turn: a run cut off (a power cut, a restart) resumes from its
+//   last completed turn with --resume, and finished cases are never run again;
+// - a usage limit is never a failure: it waits, checking every 15 minutes, and carries on from the same turn.
+//
+//   node tests/flows/run.mjs [--cases <folder>] [--only c01,c03] [--run <name>] [--resume] [--status] [--no-snapshot]
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LIMIT } from '../../plugin/scripts/headless.mjs';
+import { checkReply } from './checks.mjs';
+import { judgePrompt, standInPrompt, parseJson } from './people.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '..', '..');
+const plugin = join(repo, 'plugin');
+const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.startsWith('--') ? [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]] : null)).filter(Boolean));
+const runName = args.run ?? new Date().toISOString().slice(0, 10);
+const runDir = join(process.env.FLOW_OUT ?? resolve(repo, '..', '_smoke', 'flows'), runName);
+const ledgerFile = join(runDir, 'run.json');
+const CLAUDE = process.env.FLOW_CLAUDE || 'claude';
+const WAIT_MS = Number(process.env.FLOW_LIMIT_WAIT_MS ?? 15 * 60_000);
+const WAIT_MAX_MS = Number(process.env.FLOW_LIMIT_MAX_HOURS ?? 48) * 3600_000;
+const now = () => new Date().toISOString();
+const say = (line) => console.log(`${now().slice(11, 16)} ${line}`);
+
+// --- The record of the run: saved after every turn, so nothing done is ever redone -------------------------------
+mkdirSync(runDir, { recursive: true });
+const L = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, 'utf8')) : { run: runName, started: now(), cases: {} };
+function save() { const tmp = `${ledgerFile}.tmp`; writeFileSync(tmp, JSON.stringify(L, null, 1)); renameSync(tmp, ledgerFile); }
+
+if (args.status) {
+  for (const [id, c] of Object.entries(L.cases)) console.log(`${id} · ${c.status}${c.result ? ` · ${c.result}` : ''} · ${c.turns?.length ?? 0} turns · $${(c.cost ?? 0).toFixed(2)}${c.note ? ` · ${c.note}` : ''}`);
+  process.exit(0);
+}
+
+// --- Calling Claude: the prompt on stdin; a usage limit waits and retries the same call ---------------------------
+function callOnce(argv, input, cwd, env) {
+  return new Promise((done) => {
+    const child = spawn(`${CLAUDE} ${argv.map((a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ')}`, { cwd, env, shell: true, windowsHide: true });
+    let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (code) => done({ code, out }));
+    child.stdin.end(input);
+  });
+}
+async function claude(argv, input, cwd, env = process.env) {
+  const until = Date.now() + WAIT_MAX_MS;
+  for (;;) {
+    const r = await callOnce(argv, input, cwd, env);
+    let j = null; try { j = JSON.parse(r.out.trim().split(/\r?\n/).pop()); } catch { /* not JSON: a crash or a limit */ }
+    const text = j?.result ?? r.out;
+    const limited = (r.code !== 0 || j?.is_error || !j) && LIMIT.test(text);
+    if (!limited) return { ok: r.code === 0 && j && !j.is_error, text: String(text ?? ''), session: j?.session_id ?? '', cost: j?.total_cost_usd ?? 0 };
+    if (Date.now() > until) throw new Error(`Usage limit still reached after ${WAIT_MAX_MS / 3600_000} hours: run again with --resume.`);
+    say(`Usage limit: waiting, checking every ${Math.round(WAIT_MS / 60_000) || '<1'} min…`);
+    await new Promise((r) => setTimeout(r, WAIT_MS));
+  }
+}
+const CHAT_TOOLS = ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Task', 'Agent', 'Skill'];
+const chat = (words, session, cwd, env) => claude(['-p', '--plugin-dir', plugin, '--output-format', 'json', '--permission-mode', 'acceptEdits',
+  '--allowedTools', ...CHAT_TOOLS, ...(session ? ['--resume', session] : [])], words, cwd, env);
+const sonnet = (prompt, cwd) => claude(['-p', '--model', 'sonnet', '--output-format', 'json'], prompt, cwd);
+
+// --- One case -----------------------------------------------------------------------------------------------------
+async function playCase(def) {
+  const c = L.cases[def.id] ??= { status: 'waiting', turns: [], cost: 0 };
+  if (c.status === 'done') { say(`${def.id}: done earlier, skipping`); return; }
+  c.status = 'running'; c.started ??= now(); save();
+  const ctx = { id: def.id, dir: join(runDir, def.id), cwd: join(runDir, def.id, 'work'), env: { ...process.env } };
+  mkdirSync(ctx.cwd, { recursive: true });
+  if (def.setup && !c.setupDone) { await def.setup(ctx); c.setupDone = true; save(); }
+  if (def.env) Object.assign(ctx.env, typeof def.env === 'function' ? def.env(ctx) : def.env);
+
+  // The conversation: each step opens with scripted words; the founder stand-in answers until the step is done.
+  for (let s = 0; s < def.steps.length; s++) {
+    const step = def.steps[s];
+    const mine = () => c.turns.filter((t) => t.step === s);
+    if (c.steps?.[s] === 'done') continue;
+    for (;;) {
+      const turns = mine();
+      let words;
+      if (!turns.length) words = step.say;
+      else {
+        if (turns.length >= (step.turns ?? 8)) { c.note = `step ${s + 1} hit its turn limit`; break; }
+        const last = turns[turns.length - 1];
+        const r = await sonnet(standInPrompt(def, step, c.turns, last.reply), ctx.cwd);
+        c.cost += r.cost;
+        const a = parseJson(r.text) ?? {};
+        if (a.done) break;
+        if (a.stuck) { c.status = 'stuck'; c.note = `the chat asked what the fact sheet can't answer: ${a.stuck}`; save(); say(`${def.id}: stuck: ${a.stuck}`); return; }
+        words = a.say ?? 'not sure';
+      }
+      const session = step.fresh && !turns.length ? '' : [...c.turns].reverse().find((t) => t.session)?.session ?? '';
+      const r = await chat(words, session, ctx.cwd, ctx.env);
+      c.turns.push({ step: s, founder: words, reply: r.text, session: r.session, ok: r.ok, at: now() });
+      c.cost += r.cost; save();
+      say(`${def.id} · step ${s + 1} · turn ${mine().length} · $${c.cost.toFixed(2)}`);
+    }
+    (c.steps ??= [])[s] = 'done'; save();
+  }
+
+  // The checks: fixed (every reply), the judge, the disk, the never rules.
+  c.fixed = c.turns.map((t, i) => ({ turn: i + 1, problems: checkReply(t.reply).problems }));
+  if (!c.judge) { const r = await sonnet(judgePrompt(def, c.turns), ctx.cwd); c.cost += r.cost; c.judge = parseJson(r.text) ?? { points: [], error: r.text.slice(0, 300) }; save(); }
+  c.disk = def.disk ? await def.disk(ctx, c) : [];
+  c.never = def.never ? await def.never(ctx, c) : [];
+  const failed = [...c.fixed.flatMap((f) => f.problems), ...(c.judge.points ?? []).filter((p) => !p.yes), ...c.disk.filter((d) => !d.ok), ...c.never.filter((d) => !d.ok)];
+  c.result = c.never.some((d) => !d.ok) ? 'fail (never breach)' : failed.length ? 'fail' : 'pass';
+  c.status = 'done'; c.finished = now(); save();
+  writeReport(def, c);
+  say(`${def.id}: ${c.result} · ${c.turns.length} turns · $${c.cost.toFixed(2)}`);
+}
+
+function writeReport(def, c) {
+  const lines = [`# ${def.id}: ${c.result}`, '', `Story ${def.story} · ${def.founder} founder · starts ${def.start} · ${c.turns.length} turns · $${c.cost.toFixed(2)}`, ''];
+  lines.push('## Checks', '');
+  for (const f of c.fixed) for (const p of f.problems) lines.push(`- ✗ turn ${f.turn} · ${p.check}: ${p.detail}`);
+  for (const p of c.judge.points ?? []) lines.push(`- ${p.yes ? '✓' : '✗'} judge · ${p.point}${p.quote ? ` ("${p.quote}")` : ''}`);
+  for (const d of [...c.disk, ...c.never]) lines.push(`- ${d.ok ? '✓' : '✗'} ${d.check}${d.detail ? `: ${d.detail}` : ''}`);
+  lines.push('', '## Conversation', '');
+  for (const t of c.turns) lines.push(`**Founder:** ${t.founder}`, '', `**Chat:**`, '', t.reply, '', '---', '');
+  writeFileSync(join(runDir, `${def.id}.md`), lines.join('\n'));
+  const all = Object.entries(L.cases).map(([id, x]) => `- ${id} · ${x.result ?? x.status} · ${x.turns?.length ?? 0} turns · $${(x.cost ?? 0).toFixed(2)}`);
+  writeFileSync(join(runDir, 'summary.md'), `# Flow run ${L.run}\n\n${all.join('\n')}\n`);
+}
+
+// --- The cases ----------------------------------------------------------------------------------------------------
+const casesDir = resolve(args.cases ?? join(here, 'cases'));
+const only = args.only ? new Set(String(args.only).split(',')) : null;
+const defs = [];
+for (const f of readdirSync(casesDir).filter((f) => f.endsWith('.mjs')).sort()) {
+  const def = (await import(pathToFileURL(join(casesDir, f)).href)).default;
+  if (!only || only.has(def.id)) defs.push(def);
+}
+if (!args.resume && Object.keys(L.cases).length && !args.only) say(`A record for "${runName}" exists: carrying on from it (finished cases are skipped).`);
+for (const def of defs) await playCase(def);
+say(`Run ${runName}: ${Object.values(L.cases).filter((c) => c.status === 'done').length} of ${defs.length} cases done. Record: ${ledgerFile}`);

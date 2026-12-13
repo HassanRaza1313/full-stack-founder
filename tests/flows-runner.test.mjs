@@ -1,0 +1,72 @@
+// Flow tests: the runner itself. A long run on a Pro plan meets 5-hour usage limits and power cuts: it must wait a
+// limit out and carry on from the same turn, and a run cut off must resume from its last completed turn, never
+// redoing what's done. These run the real runner against a stand-in Claude (fixtures/fakechat.mjs).
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { testsDir } from './helpers.mjs';
+
+const runner = join(testsDir, 'flows', 'run.mjs');
+function setup(script) {
+  const root = mkdtempSync(join(tmpdir(), 'flows-'));
+  const cases = join(root, 'cases'); mkdirSync(cases);
+  writeFileSync(join(cases, 't1-hello.mjs'), `export default { id: 't1', story: 1, founder: 'idea', start: 'fresh', sheet: 'A nurse with an idea.',
+    steps: [{ say: 'hi', turns: 4 }], judge: ['It welcomed them.'] };\n`);
+  writeFileSync(join(root, 'script.json'), JSON.stringify(script));
+  const env = { ...process.env, FLOW_CLAUDE: `node "${join(testsDir, 'fixtures', 'fakechat.mjs')}"`, FAKECHAT_SCRIPT: join(root, 'script.json'),
+    FAKECHAT_STATE: join(root, 'n.txt'), FAKECHAT_LOG: join(root, 'calls.log'), FLOW_LIMIT_WAIT_MS: '50', FLOW_OUT: join(root, 'out') };
+  const args = ['--cases', cases, '--run', 'r1', '--no-snapshot'];
+  const run = (...extra) => spawnSync('node', [runner, ...args, ...extra], { env, encoding: 'utf8', timeout: 60_000 });
+  const ledger = () => JSON.parse(readFileSync(join(root, 'out', 'r1', 'run.json'), 'utf8'));
+  const calls = () => (existsSync(join(root, 'calls.log')) ? readFileSync(join(root, 'calls.log'), 'utf8') : '');
+  return { root, env, args, run, ledger, calls };
+}
+
+test('runner: plays the conversation turn by turn with the founder stand-in, records every turn, then judges', () => {
+  const s = setup([{ reply: 'Welcome to Full Stack Founder.\n\nWhat are you bringing?', session: 's1' }, { reply: 'All set: your idea is saved.', session: 's1' }]);
+  const r = s.run();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = s.ledger().cases.t1;
+  assert.equal(c.status, 'done');
+  assert.equal(c.turns.length, 2);
+  assert.equal(c.turns[0].founder, 'hi');
+  assert.equal(c.turns[1].founder, 'not sure', 'the stand-in answered the question');
+  assert.match(s.calls(), /chat 1 resume=s1/, 'the second turn continued the same chat');
+  // The judge scored the written rules, the four points of the overall picture, and the case's own point.
+  assert.equal(c.judge.points.length, 10);
+  assert.ok(c.judge.points.some((p) => p.point === 'It welcomed them.' && p.yes));
+  assert.match(c.result, /pass|fail/);
+});
+
+test('runner: a usage limit waits and carries on from the same turn, never a failure', () => {
+  const s = setup([{ limit: true }, { reply: 'All set.', session: 's2' }]);
+  const r = s.run();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Usage limit: waiting/);
+  const c = s.ledger().cases.t1;
+  assert.equal(c.status, 'done');
+  assert.equal(c.turns.length, 1, 'the limited call is retried, not counted as a turn');
+});
+
+test('runner: a run cut off mid-case resumes from its last completed turn, without redoing it', async () => {
+  const s = setup([{ reply: 'What are you bringing?', session: 's3' }, { hang: true }, { reply: 'All set.', session: 's3' }]);
+  // Start it, wait until the first turn is recorded, then cut the power (kill it).
+  const child = spawn('node', [runner, ...s.args], { env: s.env, stdio: 'ignore' });
+  const file = join(s.root, 'out', 'r1', 'run.json');
+  for (let i = 0; i < 100 && !(existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
+  child.kill('SIGKILL');
+  if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
+  assert.equal(s.ledger().cases.t1.turns.length, 1);
+  const r = s.run('--resume');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = s.ledger().cases.t1;
+  assert.equal(c.status, 'done');
+  assert.equal(c.turns.length, 2);
+  assert.equal((s.calls().match(/new :: hi/g) ?? []).length, 1, 'the first turn was never sent again');
+  assert.match(s.calls(), /resume=s3/, 'it carried on in the same chat');
+  // --status: one line per case.
+  assert.match(spawnSync('node', [runner, ...s.args, '--status'], { env: s.env, encoding: 'utf8' }).stdout, /t1 .*done/);
+});
