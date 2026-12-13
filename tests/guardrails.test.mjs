@@ -228,3 +228,26 @@ test('every Supabase command a card or script gives runs the product\'s own CLI 
   }
   assert.deepEqual(bare, [], 'use `pnpm exec supabase …` (or the product script), as a founder\'s machine has it only inside the product');
 });
+
+test('verify-run: the attack scan runs on the headless path: it starts the app when Docker is here, and stops it after', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zap-run-'));
+  const bin = `${dir}-bin`; mkdirSync(bin);
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  const port = 41000 + Math.floor(Math.random() * 2000);
+  put('server.cjs', `require('http').createServer((q, s) => s.end('ok')).listen(${port});\n`);
+  put('product/services.json', JSON.stringify({ commands: { dev: 'node server.cjs', url: `http://localhost:${port}` } }));
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  // A stand-in Docker: answers like the real one and records that the scan ran.
+  const seen = join(bin, 'docker.log');
+  writeFileSync(join(bin, 'docker.mjs'), `import { appendFileSync } from 'node:fs';\nappendFileSync(${JSON.stringify(seen)}, process.argv.slice(2).join(' ') + '\\n');\n`);
+  writeFileSync(join(bin, 'docker.cmd'), `@node "${join(bin, 'docker.mjs')}" %*\r\n`);
+  writeFileSync(join(bin, 'docker'), `#!/bin/sh\nexec node "${join(bin, 'docker.mjs')}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(`${dir}-claude.mjs`, "if (process.argv.includes('--version')) { console.log('2.0.0'); process.exit(0); }\nconsole.log(JSON.stringify({ result: 'done', total_cost_usd: 0, duration_ms: 1000, num_turns: 1 }));\n");
+  const env = { ...process.env, FOUNDER_CLAUDE: `node "${dir}-claude.mjs"`, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}` };
+  const r = spawnSync('node', [script('verify-run.mjs'), '--dir', dir, '--only', 'zap'], { encoding: 'utf8', env, timeout: 120_000 });
+  const o = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
+  assert.deepEqual(o.scripts.notRun, [], r.stderr);
+  assert.match(readFileSync(seen, 'utf8'), /zaproxy[\s\S]*host\.docker\.internal:\d+/, 'the scan reached the app');
+  const after = await fetch(`http://localhost:${port}`).then(() => 'still running', () => 'stopped');
+  assert.equal(after, 'stopped', 'the app verify started is stopped after');
+});

@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs, productBin } from './lib.mjs';
+import { fail, parseArgs, productBin, startApp } from './lib.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -47,7 +47,13 @@ if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: run the v
 
 // 1. Every scripted check, one call.
 const narrow = ['only', 'skip'].filter((k) => args[k]).map((k) => ` --${k} ${args[k]}`).join('');
+// The attack scan (ZAP) scans the running app: start it when Docker is here and the scan is asked for, stop it after.
+// An app that won't start is no reason to stop: verify.mjs says why the scan didn't run.
+const listed = (k) => String(args[k] ?? '').split(',').includes('zap');
+const scan = (!args.only || listed('only')) && !listed('skip') && sh('docker --version').code === 0;
+const app = scan ? await startApp(dir).catch(() => null) : null;
 const v = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify.mjs')}" --dir .${narrow}`);
+app?.stop();
 let summary = {}; try { summary = JSON.parse(v.stdout.slice(v.stdout.indexOf('{'))); } catch { summary = { ok: false, failed: ['verify.mjs'], tail: v.out.slice(-800) }; }
 // 2. Who sees what (a Supabase database with its access test).
 let access = 'not run: no supabase/tests/access.test.sql';
