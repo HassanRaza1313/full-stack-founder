@@ -156,7 +156,20 @@ export function addProductPlugins(dir) {
       if (r.code !== 0) return { ok: false, why: `${claude} ${a.join(' ')}: ${(r.err || r.out).split(/\r?\n/).pop()}` };
     }
   }
+  lintSkipsClaude(dir);
   return { ok: hasProductPlugins(dir) };
+}
+/** The product's lint (Biome) leaves Claude Code's own folder alone: Claude Code rewrites .claude/settings.json in its
+ * own format whenever plugins change, so linting it fails `pnpm check` for nothing. */
+export const CLAUDE_IGNORE = '!**/.claude';
+export function lintSkipsClaude(dir) {
+  const file = join(dir, 'biome.json');
+  let b; try { b = JSON.parse(readFileSync(file, 'utf8')); } catch { return; }
+  const includes = b.files?.includes ?? ['**'];
+  if (includes.includes(CLAUDE_IGNORE)) return;
+  b.files = { ...b.files, includes: [...includes, CLAUDE_IGNORE] };
+  writeFileSync(file, `${JSON.stringify(b, null, 2)}\n`);
+  run('pnpm', ['exec', 'biome', 'format', '--write', 'biome.json'], { cwd: dir, capture: true, allowFail: true }); // its own style
 }
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {

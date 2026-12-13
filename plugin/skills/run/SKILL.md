@@ -18,7 +18,7 @@ Playbooks live in `${CLAUDE_PLUGIN_ROOT}/playbooks/*.md` and `<workspace>/playbo
   1. Resolve the target as `/founder:idea` does. Open with the steps, their **Stop:** points, and the cost line from `${CLAUDE_PLUGIN_ROOT}/references/costs.md` (over 1M tokens, ask once first).
   2. **Skip a step** whose result is already fresh (from `INDEX.md`, the issue stage or `STATE.md`). Say "done <date>, skipping"; the user can say "redo <n>".
   3. **Run each step:** `Step i of n · <title>`.
-     - A `/founder:<name>` step means: read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it.
+     - A `/founder:<name>` step means: read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it, never doing its work another way (a `/founder:build` step is always the build runner).
      - A "Playbook X" step runs that playbook inline, with its Stops.
      - A named third-party skill runs per `${CLAUDE_PLUGIN_ROOT}/references/skills.md`.
      - At **Stop:**, give a summary, the options and a pick, then wait.

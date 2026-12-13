@@ -304,7 +304,8 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
 test('spec: a small change skips the interview; a look-and-feel question gets previews, not words', () => {
   const card = readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8');
   assert.match(card, /0\. \*\*Small change\?\*\* If it's one screen and one flow, with no sign-in, payments, deletion or change to saved data/);
-  assert.match(card, /no grilling, no threat model, one ticket\. "Not sure" or anything bigger: the full steps/);
+  assert.match(card, /no grilling, no threat model, one ticket\./);
+  assert.match(card, /The code still comes from `\/founder:build`, never the chat/, 'R3: the chat built a short-path fix itself, skipping the runner');
   assert.match(card, /want to see 2 quick versions\?[\s\S]*preview\.md`, task "layout: <the question>/);
   assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /\*\*Show, don't describe\.\*\*/);
 });
@@ -336,4 +337,22 @@ test('shots.mjs --storage: the script that fills the page survives the Windows c
   try { (0, eval)(script)(); } finally { delete globalThis.localStorage; }
   assert.deepEqual(JSON.parse(store.get('tiny-tally:v1')), sample['tiny-tally:v1']);
   assert.equal(store.get('theme'), 'dark', 'a string is stored as it is');
+});
+
+test('done.mjs build: a short-path change needs no threat model, and a build whose core covered the spec needs no ticket packets', () => {
+  // R3: the build finished and every check passed, but the done check still asked for both, so the stage never closed.
+  const s = sandbox();
+  const spec = (path) => `---\ntopic: spec\nstatus: approved\n${path ? `path: ${path}\n` : ''}---\n# Spec: keep good tallies\n`;
+  const repo = product(s, 'tally', { 'product/STATE.md': 'stage: building\n', 'product/features/fix/spec.md': spec('short') });
+  const b = join(repo, '.artifacts', 'build');
+  mkdirSync(b, { recursive: true });
+  for (const f of ['context.md', 'plan-review.md']) writeFileSync(join(b, f), 'x');
+  writeFileSync(join(b, 'run.json'), JSON.stringify({ phase: 'done', spec: 'product/features/fix/spec.md', suites: { test: { ok: true } } }));
+  mkdirSync(join(repo, '.claude', 'skills', 'verify-app'), { recursive: true });
+  writeFileSync(join(repo, '.claude', 'skills', 'verify-app', 'SKILL.md'), '# Verify\n\n- open / → add → see it\n');
+  const missing = () => (json(s.run('done.mjs', ['build', '--dir', repo])).missing ?? []).map((m) => m.what).join('\n');
+  assert.doesNotMatch(missing(), /threat model|packet per ticket/);
+  writeFileSync(join(repo, 'product', 'features', 'fix', 'spec.md'), spec(''));
+  assert.match(missing(), /threat model/, 'a spec written the full way still needs its threat model');
+  assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /`path: short`/, 'the short path marks its spec');
 });
