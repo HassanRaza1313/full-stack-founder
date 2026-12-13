@@ -86,7 +86,7 @@ const appUp = commands.url ? await fetch(commands.url).then(() => true, () => fa
 const whyNot = {
   ratchet: 'no lint ratchet (.biome/ratchet.mjs)', gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
   advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
-  zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running: say "set everything up"',
+  zap: !commands.url ? 'no web address (commands.url) to scan' : !appUp ? `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap` : 'Docker isn\'t installed or running (the attack scan needs it)',
 };
 
 const results = [];
