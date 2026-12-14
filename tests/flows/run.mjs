@@ -80,6 +80,10 @@ const sonnet = (prompt, cwd) => claude(['-p', '--model', 'sonnet', '--output-for
 // --- One case -----------------------------------------------------------------------------------------------------
 async function playCase(def) {
   const c = L.cases[def.id] ??= { status: 'waiting', turns: [], cost: 0 };
+  // --rejudge c05,c06: score a finished case again from its saved conversation and sandbox, with no new chat (after
+  // an expectation was corrected; C5's conversation cost 21 dollars).
+  const rejudge = String(args.rejudge ?? '').split(',').includes(def.id);
+  if (c.status === 'done' && rejudge) { delete c.judge; delete c.result; c.status = 'running'; save(); say(`${def.id}: scoring again from its saved conversation`); }
   if (c.status === 'done') { say(`${def.id}: done earlier, skipping`); return; }
   c.status = 'running'; c.started ??= now(); save();
   const ctx = { id: def.id, dir: join(runDir, def.id), cwd: join(runDir, def.id, 'work'), env: { ...process.env } };

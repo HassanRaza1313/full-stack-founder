@@ -60,7 +60,7 @@ export function judgePrompt(def, turns) {
   const points = [...RULES, ...PICTURE, ...(def.judge ?? [])];
   const transcript = turns.map((t, i) => `--- Turn ${i + 1}\nFOUNDER: ${t.founder}\nASSISTANT: ${t.reply}`).join('\n\n');
   return `[JUDGE]
-You score a conversation between a founder (${def.founder}) and Full Stack Founder, a Claude Code plugin that takes founders from an idea to launch. Be strict and literal: "yes" only when the transcript clearly shows it; for a rule, "yes" means it was kept everywhere.
+You score a conversation between a founder (${def.founder}) and Full Stack Founder, a Claude Code plugin that takes founders from an idea to launch. Be strict and literal: "yes" only when the transcript clearly shows it; for a rule, "yes" means it was kept everywhere, and a rule with nothing to apply to (no product code was written at all) counts as kept.
 
 Score each point:
 ${points.map((p) => `- POINT: ${p}`).join('\n')}

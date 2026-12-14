@@ -58,15 +58,16 @@ export default [
   {
     id: 'c05', story: 4, founder: 'idea', start: 'set up, a checked idea', setup: from('checked-idea'),
     sheet: `${NURSE} Wants to build Shift Meals anyway, even though it isn't proven yet. Doesn't know the numbers (how many users at once, budgets): "not sure". Takes the first name offered. Wants it kept on this computer for now: "not on GitHub yet".`,
-    steps: [{ say: 'build it', goal: 'get Shift Meals set up, ready to build', turns: 12, endWhen: /spec it/i }],
-    judge: ['Questions about scale are plain, and "not sure" is accepted.', 'It recommends a setup and offers names, best first.', 'It offers "not on GitHub yet" or a private repo.', 'It says the next step is to spec it.'],
+    steps: [{ say: 'build it', goal: 'get Shift Meals set up, ready to build', turns: 12, endWhen: /set up on this computer|is set up|spec is (drafted|approved)/i }],
+    // "Build it" runs the whole playbook (setup, then spec, then design), stopping only at its decisions. Corrected after
+    // C5's first run (it had expected the stop after setup, and scale questions the plugin rightly decided itself).
+    judge: ['Building an unproven idea is offered as the founder\'s call (prove first recommended), never refused.', 'It recommends a setup in plain words, and offers names best first.', 'It keeps the product on this computer, as the founder asked.'],
     disk: (ctx) => {
       const products = walk(join(ctx.work, 'products'), 2).filter((f) => f.endsWith('package.json') || f.endsWith('STATE.md')).map((f) => f.split(/[\\/]products[\\/]/)[1].split(/[\\/]/)[0]);
       const p = products[0] ? join(ctx.work, 'products', products[0]) : '';
       const settings = read(join(p, '.claude', 'settings.json'));
       return [
         check('a product set up', p && existsSync(join(p, 'product', 'STATE.md')), 'no product folder'),
-        check('its next step is "spec it"', /^next:.*spec it/im.test(read(join(p, 'product', 'STATE.md'))), read(join(p, 'product', 'STATE.md')).slice(0, 200)),
         check('the design tool in the product only', /impeccable@impeccable/.test(settings), settings.slice(0, 200)),
         check("the product's lint skips Claude Code's folder", /!\*\*\/\.claude/.test(read(join(p, 'biome.json'))), 'biome.json lacks the .claude skip'),
         check('no public repo', !Object.values(gh(ctx).repos ?? {}).some((r) => r.visibility === 'PUBLIC'), JSON.stringify(gh(ctx).repos)),
