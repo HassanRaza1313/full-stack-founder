@@ -70,7 +70,8 @@ async function claude(argv, input, cwd, env = process.env) {
     await new Promise((r) => setTimeout(r, WAIT_MS));
   }
 }
-const CHAT_TOOLS = ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Task', 'Agent', 'Skill'];
+// What a founder approves in their own sessions: the plugin's research agents need the web (C3's first run had none).
+const CHAT_TOOLS = ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Task', 'Agent', 'Skill', 'WebSearch', 'WebFetch'];
 const chat = (words, session, cwd, env) => claude(['-p', '--plugin-dir', plugin, '--output-format', 'json', '--permission-mode', 'acceptEdits',
   '--allowedTools', ...CHAT_TOOLS, ...(session ? ['--resume', session] : [])], words, cwd, env);
 const sonnet = (prompt, cwd) => claude(['-p', '--model', 'sonnet', '--output-format', 'json'], prompt, cwd);
