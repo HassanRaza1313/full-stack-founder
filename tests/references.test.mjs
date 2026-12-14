@@ -132,3 +132,10 @@ test('the / menu shows only the seven front-door commands; everything else is re
   const visible = readdirSync(dir).filter((s) => !/^user-invocable:\s*false\s*$/m.test(readFileSync(join(dir, s, 'SKILL.md'), 'utf8').split(/^---$/m)[1]));
   assert.deepEqual(visible.sort(), ['ask', 'build', 'ceo', 'check', 'pause', 'prove', 'resume']);
 });
+
+test('check-back (flow case C17): a really unclear request is confirmed before acting; a clear one never is', () => {
+  const ceo = readFileSync(join(plugin, 'skills', 'ceo', 'SKILL.md'), 'utf8');
+  assert.match(ceo, /\*\*Really unclear\*\*[^\n]*what you understood and what you'd do, and wait for a yes before doing anything/);
+  assert.match(ceo, /A clear request, however casual[^\n]*gets no check-back/);
+  assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /check back only when it's really unclear/);
+});

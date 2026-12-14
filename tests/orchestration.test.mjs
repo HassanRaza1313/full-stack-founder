@@ -135,14 +135,15 @@ test('design: a family, then three references, then one contract from the pick; 
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(card, /moodboard\.mjs" families/);
   assert.match(card, /moodboard\.mjs"? refs --family/);
-  assert.match(card, /I'd go <family>/);
+  // Flow case C10 (the grill, round 5): 3 styles first, drawn on their product, then that style's live sites.
+  assert.match(card, /Three styles first, on their product[\s\S]*specimens\.mjs[\s\S]*shots\.mjs[\s\S]*That style's sites:[^\n]*refs --family/);
   assert.match(card, /task "motion"/);
   assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'critique.md'), 'utf8'), /review-animations/);
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
   assert.match(brief, /take properties from the pick, never its content/);
   assert.match(brief, /contrast\.mjs/);
   assert.match(brief, /take only the decision from the picked one, never its code/);
-  assert.match(card, /"Not sure"\*\* or torn between two: offer "\*\*see it on my app\*\*"[^\n]*preview\.md/);
+  assert.match(card, /"Not sure"\*\* or torn: "\*\*see it on my app\*\*"[^\n]*preview\.md/);
   const preview = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'preview.md'), 'utf8');
   assert.match(preview, /throwaway/);
   assert.match(preview, /real copy for this product/);
