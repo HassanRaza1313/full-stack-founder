@@ -1,6 +1,6 @@
 ---
 name: ceo
-description: The front door to Full Stack Founder. Use when the user asks how their products or ideas are doing, what needs their attention, or gives a direction in plain words ("take my fraud idea to launch", "how's Fraud Guard doing financially?", "add device checks to Fraud Guard", "will customers pay for this?", "write the marketing plan", "verify it", "set everything up"). Gives a CEO brief, or runs the matching end-to-end flow and stops only for their decisions.
+description: The front door to Full Stack Founder. Use when the user asks how their products or ideas are doing, what needs their attention, or gives a direction in plain words ("take a look at my app", "I built something with Cursor", "take my fraud idea to launch", "how's Fraud Guard doing financially?", "add device checks to Fraud Guard", "will customers pay for this?", "write the marketing plan", "verify it", "set everything up"). Gives a CEO brief, or runs the matching end-to-end flow and stops only for their decisions.
 argument-hint: "[a direction in plain words]"
 ---
 

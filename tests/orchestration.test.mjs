@@ -165,7 +165,7 @@ test('session-state hook: a product session gets its state, an opening choice an
   assert.match(c, /next: say: design it/);
   assert.match(c, /\*\*Done:\*\* the spec/);
   // The opening: only when the first message doesn't say what to do; the product first, recommended; at most 4 lines.
-  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that\./);
+  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that: anything about their products, ideas or code goes through \/founder:ceo/);
   assert.match(c, /1\. \*\*Carry on with Shop\*\*: design it \(recommended\)\n2\. \*\*Something new:\*\* an idea of yours, or "\*\*find me ideas\*\*"\n3\. \*\*Not sure:\*\*/);
   assert.doesNotMatch(c, /Another project/, 'no other projects, so no such option');
   // One tip, fitting the next step, and never the same one twice.
@@ -201,7 +201,9 @@ test('session-state hook: a product session gets its state, an opening choice an
   const home = join(bare.root, 'home'); mkdirSync(home, { recursive: true });
   for (const env of [fresh, bare.env]) {
     const out = hook('session-state.mjs', { cwd: home }, env).stdout;
-    assert.match(out ? JSON.parse(out).hookSpecificOutput.additionalContext : '', /only a greeting[\s\S]*\/founder:ceo/, 'a greeting goes to the front door');
+    const said = out ? JSON.parse(out).hookSpecificOutput.additionalContext : '';
+    assert.match(said, /only a greeting[\s\S]*\/founder:ceo/, 'a greeting goes to the front door');
+    assert.match(said, /take a look at my app[\s\S]*\/founder:ceo/, 'and so does code they bring (C4: plain Claude wrote the app itself)');
   }
   assert.equal(hook('session-state.mjs', { cwd: gitRepo(join(bare.root, 'their-repo'), { 'a.md': 'x' }) }, fresh).stdout, '');
 });

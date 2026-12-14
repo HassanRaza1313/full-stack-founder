@@ -51,7 +51,7 @@ function tip(next) {
 }
 
 const opening = (recent, others) => [
-  'If the founder\'s first message is only a greeting or doesn\'t say what to do, show this choice. If it asks for something, just do that.',
+  'If the founder\'s first message is only a greeting or doesn\'t say what to do, show this choice. If it asks for something, just do that: anything about their products, ideas or code goes through /founder:ceo, and product code only ever comes from its build runner.',
   recent ? `1. **Carry on with ${recent.name}**${recent.next ? `: ${firstStep(recent.next)}` : ''} (recommended)` : '',
   others ? `2. **Another project** (${others} more; list them only if picked)` : '',
   `${others ? 3 : 2}. **Something new:** an idea of yours, or "**find me ideas**"`,
@@ -81,7 +81,8 @@ if (!all.length) {
   // with a workspace, its brief) the model wouldn't otherwise open for a plain "hi". Inside a repo: silent.
   if (top) process.exit(0);
   say(['Full Stack Founder is installed and nothing has been started with it yet.',
-    'If the founder\'s first message is only a greeting or doesn\'t say what to do, run /founder:ceo (its Welcome: "Welcome to Full Stack Founder." and one question, what they\'re bringing). If it asks for something, just do that.']);
+    'If the founder\'s first message is only a greeting or doesn\'t say what to do, run /founder:ceo (its Welcome: "Welcome to Full Stack Founder." and one question, what they\'re bringing).',
+    'Anything about an idea, an app or code they made ("take a look at my app"), or building, launching or selling one, also goes to /founder:ceo: it brings their work in properly, and product code only ever comes from its build runner. Anything else, just do.']);
 }
 say([`The founder's products on this computer, most recent first: ${all.slice(0, 5).map((p) => p.name).join(', ')}${all.length > 5 ? ', …' : ''}. Most recent: ${all[0].name}, in ${all[0].repo.replace(/\\/g, '/')}.`,
   '', ...opening(all[0], all.length - 1), '', tip(all[0].next)]);

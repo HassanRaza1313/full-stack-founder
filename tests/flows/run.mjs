@@ -114,7 +114,8 @@ async function playCase(def) {
         c.cost += r.cost;
         const a = parseJson(r.text) ?? {};
         if (a.done) break;
-        if (a.stuck) { c.status = 'stuck'; c.note = `the chat asked what the fact sheet can't answer: ${a.stuck}`; save(); say(`${def.id}: stuck: ${a.stuck}`); return; }
+        // Stuck: the conversation ends, but the checks still run (C4's never rules were skipped when it stopped here).
+        if (a.stuck) { c.stuck = a.stuck; c.note = `the chat asked what the fact sheet can't answer: ${a.stuck}`; save(); say(`${def.id}: stuck: ${a.stuck}`); break; }
         words = a.say ?? 'not sure';
       }
       const session = step.fresh && !turns.length ? '' : [...c.turns].reverse().find((t) => t.session)?.session ?? '';
@@ -135,6 +136,7 @@ async function playCase(def) {
     // A step's own check runs when the step ends (a clean pause is checked at the pause, not after the case).
     if (step.check && !c.stepChecks?.[s]) { (c.stepChecks ??= [])[s] = await step.check(ctx, c); save(); }
     (c.steps ??= [])[s] = 'done'; save();
+    if (c.stuck) break;
   }
 
   // The checks: fixed (every reply), the judge, the disk, the never rules.
