@@ -1,6 +1,6 @@
 ---
 name: pause
-description: Use when the user is stopping, pausing or done for the day, and after /founder:build or /founder:verify. Commits and pushes the work, notes where things stand, and stops every service, Docker and WSL included.
+description: Use when the user is stopping, pausing or done for the day, and after /founder:build or /founder:verify. Commits and pushes the work, notes where things stand, and stops everything of that product (its services, a build or check still running); Docker and WSL too, unless other work still uses them.
 argument-hint: "[product]"
 ---
 
@@ -24,5 +24,5 @@ Quick, with no questions unless something's wrong.
    - open questions
 
    Commit and push it in the repo that holds it (the workspace, for products whose knowledge lives there).
-4. **Stop everything:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/session.mjs" down --dir <repo>`. It stops the services, leftover dev processes, Docker and WSL, for every project.
+4. **Stop everything of this product:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/session.mjs" down --dir <repo>`. It stops its services, leftover dev processes, and a build or check still running (each carries on from where it stopped). Docker and WSL stop too, unless another product or other work still runs in Docker. Pausing to switch to another product: then start that one (`session.mjs up --dir <its repo>`) and show its next step.
 5. **Close:** `Paused · <branch> @ <sha> (pushed|local) · stopped <services> · <n> GB free · resume: /founder:resume <product> → <next step>`.

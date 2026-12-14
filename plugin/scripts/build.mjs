@@ -371,6 +371,8 @@ if (cmd === 'run') {
   const pass = ['--dir', dir, ...(args.spec ? ['--spec', args.spec] : []), ...(args['no-push'] ? ['--no-push'] : [])];
   const agents = headless({ plugin, folder: b, cwd: dir });
   if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
+  // Its own process id, so pausing the product can stop a build still running (session.mjs down).
+  mkdirSync(b, { recursive: true }); writeFileSync(join(b, 'runner.pid'), String(process.pid));
   let last = [];
   for (let i = 0; i < 80; i++) {
     const r = sh(`"${process.execPath}" "${self}" next ${pass.map(quote).join(' ')}`);

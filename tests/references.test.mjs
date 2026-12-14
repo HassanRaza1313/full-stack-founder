@@ -94,7 +94,10 @@ test('no flow points at a mode that no longer exists', () => {
 test('capture: what are you bringing first, intent not facts, "not sure" welcome, short, then check and adopt build on it', () => {
   const read = (p) => readFileSync(join(plugin, p), 'utf8');
   const c = read('skills/capture/SKILL.md');
-  for (const s of ['What are you bringing? Any mix is fine', '**The idea itself**', '**Goals:**', '**Notes or documents:**', '**Code:**', 'once **per source**', 'only in their head', 'skills/adopt/SKILL.md', 'trialDir', 'Gate', '**What we ask about: intent, never facts.**', '"Not sure" is always a good answer', 'up to 3 questions', '6 at most', 'at most 2 rounds and 8 questions', 'grilling', 'plan-vs-code.md', '"that\'s enough"', 'Is this right?']) assert.ok(c.includes(s), `capture: ${s}`);
+  for (const s of ['What are you bringing? Any mix is fine', '**The idea itself**', '**Notes or documents:**', '**Code:**', 'One question per message', 'once **per source**', 'only in their head', 'skills/adopt/SKILL.md', 'trialDir', 'Gate', '**What we ask about: intent, never facts.**', '"Not sure" is always a good answer', 'up to 3 questions', '6 at most', 'at most 2 rounds and 8 questions', 'grilling', 'plan-vs-code.md', '"that\'s enough"', 'Is this right?']) assert.ok(c.includes(s), `capture: ${s}`);
+  // Flow case C1/C3: the first message offers at most 3 kinds of thing (the founder's rule), and questions come one at a time.
+  assert.equal((c.split('## 1 ·')[1].split('## 2 ·')[0].match(/^> - \*\*/gm) ?? []).length, 3, 'at most 3 options in the first message');
+  assert.ok(!/in one message/.test(c), 'never several questions in one message');
   assert.ok(read('skills/check/SKILL.md').includes('skills/capture/SKILL.md'), 'check runs capture');
   const adopt = read('skills/adopt/SKILL.md');
   for (const s of ['skills/capture/SKILL.md', '/founder:check', 'your-call']) assert.ok(adopt.includes(s), `adopt: ${s}`);
@@ -128,4 +131,11 @@ test('the / menu shows only the seven front-door commands; everything else is re
   const dir = join(plugin, 'skills');
   const visible = readdirSync(dir).filter((s) => !/^user-invocable:\s*false\s*$/m.test(readFileSync(join(dir, s, 'SKILL.md'), 'utf8').split(/^---$/m)[1]));
   assert.deepEqual(visible.sort(), ['ask', 'build', 'ceo', 'check', 'pause', 'prove', 'resume']);
+});
+
+test('check-back (flow case C17): a really unclear request is confirmed before acting; a clear one never is', () => {
+  const ceo = readFileSync(join(plugin, 'skills', 'ceo', 'SKILL.md'), 'utf8');
+  assert.match(ceo, /\*\*Really unclear\*\*[^\n]*what you understood and what you'd do, and wait for a yes before doing anything/);
+  assert.match(ceo, /A clear request, however casual[^\n]*gets no check-back/);
+  assert.match(readFileSync(join(plugin, 'references', 'journey.md'), 'utf8'), /check back only when it's really unclear/);
 });
