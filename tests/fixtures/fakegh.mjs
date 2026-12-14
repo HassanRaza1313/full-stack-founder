@@ -75,5 +75,8 @@ if (x === 'repo' && y === 'edit') { (st.edits ??= []).push(a.slice(2).join(' '))
 if (x === 'issue' && y === 'reopen') { st.issues.find((v) => v.number === Number(a[2])).state = 'OPEN'; out(''); }
 // Installed; signed in unless the state says otherwise (a fresh founder's machine: { "loggedIn": false }).
 if (x === '--version') out('gh version 2.99.0 (fake)\n');
+// The founder signing in (`gh auth login`, `! gh auth login --web` in the chat): from then on, signed in.
+if (x === 'auth' && y === 'login') { st.loggedIn = true; out('✓ Logged in as tester\n'); }
+if (x === 'auth' && y === 'setup-git') out('');
 if (x === 'auth' && (y === 'status' || y === 'token')) { if (st.loggedIn === false) die('You are not logged into any GitHub hosts. To log in, run: gh auth login'); out(y === 'token' ? 'gho_fake_token_for_tests\n' : 'Logged in'); }
 die(`fakegh: unhandled ${a.join(' ')}`);
