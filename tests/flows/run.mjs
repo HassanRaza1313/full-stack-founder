@@ -25,6 +25,7 @@ const runName = args.run ?? new Date().toISOString().slice(0, 10);
 const runDir = join(process.env.FLOW_OUT ?? resolve(repo, '..', '_smoke', 'flows'), runName);
 const ledgerFile = join(runDir, 'run.json');
 const CLAUDE = process.env.FLOW_CLAUDE || 'claude';
+export const RELAYED = /\b(hit|reached) (its|your|the account's) [\w -]*limit\b.{0,200}\b(reset|resets)\b/is;
 const WAIT_MS = Number(process.env.FLOW_LIMIT_WAIT_MS ?? 15 * 60_000);
 const WAIT_MAX_MS = Number(process.env.FLOW_LIMIT_MAX_HOURS ?? 48) * 3600_000;
 const now = () => new Date().toISOString();
@@ -64,7 +65,10 @@ async function claude(argv, input, cwd, env = process.env) {
     const r = await callOnce(argv, input, cwd, env);
     let j = null; try { j = JSON.parse(r.out.trim().split(/\r?\n/).pop()); } catch { /* not JSON: a crash or a limit */ }
     const text = j?.result ?? r.out;
-    const limited = (r.code !== 0 || j?.is_error || !j) && LIMIT.test(text);
+    // The chat can also succeed with a reply that only relays the limit its own agents hit (C6, turn 6): wait, then
+    // say the same words again.
+    const relayed = argv.includes('--plugin-dir') && RELAYED.test(String(text ?? ''));
+    const limited = ((r.code !== 0 || j?.is_error || !j) && LIMIT.test(text)) || relayed;
     if (!limited) return { ok: r.code === 0 && j && !j.is_error, text: String(text ?? ''), session: j?.session_id ?? '', cost: j?.total_cost_usd ?? 0 };
     if (Date.now() > until) throw new Error(`Usage limit still reached after ${WAIT_MAX_MS / 3600_000} hours: run again with --resume.`);
     say(`Usage limit: waiting, checking every ${Math.round(WAIT_MS / 60_000) || '<1'} min…`);
