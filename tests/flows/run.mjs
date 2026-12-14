@@ -8,7 +8,8 @@
 //
 //   node tests/flows/run.mjs [--cases <folder>] [--only c01,c03] [--run <name>] [--resume] [--status] [--no-snapshot]
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LIMIT } from '../../plugin/scripts/headless.mjs';
@@ -91,6 +92,13 @@ async function playCase(def) {
   c.folders ??= listing(); save();
   // The stand-in's fact sheet may name the case's own folders ({work}).
   const sheetDef = { ...def, sheet: String(def.sheet ?? '').replaceAll('{work}', ctx.work) };
+  // A case starting fresh has no memory of an earlier attempt: Claude Code keeps a memory per folder, and a rerun of
+  // C4 "remembered" the founder's goal from the attempt before.
+  if (!c.turns.length) {
+    const projects = join(homedir(), '.claude', 'projects');
+    const key = `smoke-flows-${runName}-${def.id}`.replace(/[^a-z0-9]+/gi, '-');
+    for (const d of existsSync(projects) ? readdirSync(projects) : []) if (d.includes(key)) rmSync(join(projects, d, 'memory'), { recursive: true, force: true });
+  }
 
   // The conversation: each step opens with scripted words; the founder stand-in answers until the step is done.
   for (let s = 0; s < def.steps.length; s++) {
@@ -100,7 +108,7 @@ async function playCase(def) {
     for (;;) {
       const turns = mine();
       let words;
-      if (!turns.length) words = step.say;
+      if (!turns.length) words = String(step.say).replaceAll('{work}', ctx.work);
       else {
         if (turns.length >= (step.turns ?? 8)) { c.note = `step ${s + 1} hit its turn limit`; break; }
         // A step with a definite end (the verdict appeared, the build reported done) ends there, whatever the stand-in

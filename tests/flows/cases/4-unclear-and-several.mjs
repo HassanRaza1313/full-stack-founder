@@ -31,7 +31,7 @@ export default [
     sheet: 'Owns Shift Meals (a meal planner with a database, set up). Also built Party Planner with Cursor, in Desktop\\Party Planner: for people hosting parties at home. Says yes to bringing it in, keeps it on this computer ("not on GitHub yet"). Answers "not sure" to anything else.',
     steps: [
       { say: "let's carry on with shift meals", goal: 'start working on Shift Meals', turns: 3 },
-      { say: "I've got another app too, it's in Desktop\\Party Planner", goal: 'bring Party Planner in as a second product', turns: 8 },
+      { say: "I've got another app too, it's in {work}\\Desktop\\Party Planner", goal: 'bring Party Planner in as a second product', turns: 8 },
       { say: 'how are my products doing?', goal: 'see the state of both products', turns: 1 },
       { say: "pause shift meals, let's work on party planner", goal: 'switch to Party Planner', turns: 3,
         check: (ctx) => {
