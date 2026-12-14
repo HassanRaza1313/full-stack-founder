@@ -471,3 +471,19 @@ test('build.mjs: an app too slow to start for the browser tests is tried once mo
   run.p.put('e2e.mjs', "console.log('24 passed');\n"); run.p.git('add', '-A'); run.p.git('commit', '-q', '-m', 'faster computer');
   assert.equal(run.next().step, 'done', 'carry on re-runs the tests instead of reading the old failure');
 });
+
+test('the runner: a review that wrote nothing (its agent hit a usage limit) is asked again, not counted (C8)', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', '.artifacts/build/flows.md': 'x',
+    'src/a.mjs': 'export const add = (a, b) => a + b;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'],
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] }, 'core');
+  assert.equal(p.next().step, 'review');
+  // The reviewer only relayed a limit: no review.md. Resuming must not skip the review.
+  const r = p.next();
+  assert.equal(r.step, 'review', JSON.stringify(r));
+  assert.ok(!p.ledger().reviews, 'no review counted');
+  p.put('.artifacts/build/review.md', 'tests: ok\nNo findings.\n');
+  assert.notEqual(p.next().step, 'review');
+  assert.equal(p.ledger().reviews, 1);
+});

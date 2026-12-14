@@ -73,6 +73,17 @@ if (x === 'issue' && y === 'close') { const i = issueOf(); if (!i) die('issue no
 if (x === 'release' && y === 'create') { (st.releases ??= []).push(a.slice(2).join(' ')); out('https://github.com/release\n'); }
 if (x === 'repo' && y === 'edit') { (st.edits ??= []).push(a.slice(2).join(' ')); out(''); }
 if (x === 'issue' && y === 'reopen') { st.issues.find((v) => v.number === Number(a[2])).state = 'OPEN'; out(''); }
+// The build runner's ship step: one pull request per branch, and CI that passes (state { "ci": "fail" } fails it).
+const prOf = (head) => (st.prs ?? []).find((p) => p.head === head);
+if (x === 'pr' && y === 'view') { const p = prOf(a[2]); if (!p) die(`no pull requests found for branch "${a[2]}"`); out(a.includes('-q') ? `${p.url}\n` : p); }
+if (x === 'pr' && y === 'create') {
+  const head = opt('--head'); const number = (st.prs ?? []).length + 1;
+  const url = `https://github.com/${st.login ?? 'tester'}/repo/pull/${number}`;
+  (st.prs ??= []).push({ head, number, url, state: 'OPEN' }); out(`${url}\n`);
+}
+if (x === 'pr' && y === 'checks') { if (st.ci === 'fail') die('X  ci  fail'); out('✓  ci  pass\n'); }
+if (x === 'run' && y === 'list') out(a.includes('-q') ? '1\n' : [{ databaseId: 1 }]);
+if (x === 'run' && y === 'view') out(st.ci === 'fail' ? 'ci  test  Error: a failing test\n' : '');
 // Installed; signed in unless the state says otherwise (a fresh founder's machine: { "loggedIn": false }).
 if (x === '--version') out('gh version 2.99.0 (fake)\n');
 // The founder signing in (`gh auth login`, `! gh auth login --web` in the chat): from then on, signed in.

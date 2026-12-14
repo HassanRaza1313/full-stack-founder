@@ -43,3 +43,14 @@ test('a fresh start has no workspace at all, even when this computer has one', a
   assert.equal(where.stdout.trim(), '""', 'no workspace found: really fresh');
   assert.ok(existsSync(ctx.cwd));
 });
+
+test('the stand-in GitHub answers the build runner\'s ship calls: a PR, its checks and runs (C8 found them unhandled)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fakegh-'));
+  const state = join(dir, 'gh.json'); writeFileSync(state, '{}');
+  const gh = (...a) => spawnSync(process.execPath, [join(import.meta.dirname, 'fixtures', 'fakegh.mjs'), ...a], { env: { ...process.env, FAKEGH_STATE: state }, encoding: 'utf8' });
+  assert.notEqual(gh('pr', 'view', 'build/x', '--json', 'url', '-q', '.url').status, 0, 'no PR yet');
+  assert.match(gh('pr', 'create', '--head', 'build/x', '--fill').stdout, /^https:\/\/github\.com\/.+\/pull\/1/);
+  assert.match(gh('pr', 'view', 'build/x', '--json', 'url', '-q', '.url').stdout, /\/pull\/1/);
+  assert.equal(gh('run', 'list', '--commit', 'abc', '--json', 'databaseId', '-q', 'length').stdout.trim(), '1');
+  assert.equal(gh('pr', 'checks', 'build/x', '--watch', '--fail-fast').status, 0);
+});

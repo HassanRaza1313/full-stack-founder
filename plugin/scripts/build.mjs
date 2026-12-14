@@ -16,7 +16,7 @@
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
@@ -339,7 +339,14 @@ async function checkPending(L) {
       ? lines(git(`diff --name-only ${L.reviewTestsAt} HEAD -- ${guarded.map(quote).join(' ')}`)) : [];
     L.suites = await fullSuites(); at.suites = L.suites;
   }
-  if (p.step === 'review') L.reviews = (L.reviews ?? 0) + 1;
+  if (p.step === 'review') {
+    // A review counts only if its file was written since it was asked for: a reviewer stopped by a usage limit wrote
+    // nothing, and a resumed build skipped the review (C8). Not written: it's asked again.
+    const file = join(b, L.lastStep === 're-review' ? `review-${(L.fixRounds ?? 0) + 1}.md` : 'review.md');
+    at.ok = existsSync(file) && statSync(file).mtimeMs >= Date.parse(p.at) - 2000;
+    if (at.ok) L.reviews = (L.reviews ?? 0) + 1;
+    else { at.problems = [`${basename(file)} wasn't written`]; if (L.lastStep === 're-review') L.lastStep = 'fixes'; }
+  }
   if (p.step === 'ci-fix') L.ciRounds = (L.ciRounds ?? 0) + 1;
   (L.log ??= []).push(at);
   save(L);
