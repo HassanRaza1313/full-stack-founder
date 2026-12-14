@@ -193,6 +193,16 @@ test('session-state hook: a product session gets its state, an opening choice an
   // No workspace products and not a product: silent, as before.
   const bare = sandbox();
   assert.equal(hook('session-state.mjs', { cwd: gitRepo(join(bare.root, 'notes'), { 'a.md': 'x' }) }, bare.env).stdout, '');
+  // A first session (no products yet), outside any git repo: a greeting gets the plugin's welcome (flow case C1: "hi"
+  // got a generic reply, because nothing sent a greeting to the plugin). Inside someone's own repo: silent.
+  const { STUDIO_DIR: _ws, ...noWorkspace } = bare.env;
+  const fresh = { ...noWorkspace, FOUNDER_STATE_DIR: join(bare.root, 'fresh-state') };
+  const home = join(bare.root, 'home'); mkdirSync(home, { recursive: true });
+  for (const env of [fresh, bare.env]) {
+    const out = hook('session-state.mjs', { cwd: home }, env).stdout;
+    assert.match(out ? JSON.parse(out).hookSpecificOutput.additionalContext : '', /only a greeting[\s\S]*\/founder:ceo/, 'a greeting goes to the front door');
+  }
+  assert.equal(hook('session-state.mjs', { cwd: gitRepo(join(bare.root, 'their-repo'), { 'a.md': 'x' }) }, fresh).stdout, '');
 });
 
 test('after-edit hook: stops garbled text as soon as it is written, only in product repos', () => {
