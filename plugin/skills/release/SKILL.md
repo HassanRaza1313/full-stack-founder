@@ -11,7 +11,7 @@ user-invocable: false
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder (`STATE.md`, `services.json`, the newest verify) with `node "${CLAUDE_PLUGIN_ROOT}/scripts/where.mjs"`. Gate: `build --product .`, or `graduate` once deployed. Run on an up-to-date `main`.
 
 1. **Ready?**
-   - The newest `/founder:verify` is newer than the last merge and has no open P1. Otherwise run `/founder:verify`.
+   - **Which check, every release:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint.mjs" release --dir .`. Ask: **full check** or **quick check**, each with its cost and time (`cost`, by its `source`: measured or an estimate), recommending its `recommend` with its `why`. The quick check (step 2) always runs; never neither. Full: `/founder:verify --full` first. Record the choice: a `Checked: <quick|full>, <date>` line in the changelog entry, and `state.mjs set "check=<quick|full> <date>"`. No open P1 from the newest verify.
    - The version comes from the PRs since the last tag: `feat` → minor, `fix` → patch, breaking → major. The user can override.
 2. **A fresh check of the release** (pstack's shipping rule), before anything is tagged: one new `architect`, with no history, reads the product's verification skill, `audits/` from the newest verify and `git log <last tag>..HEAD --oneline`, then runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/verify.mjs" --dir . --only test,check,typecheck` and the verification skill's key flows on this commit. It confirms each earlier verdict still holds for this exact commit (nothing merged since verify broke a key flow or reopened a finding) and writes `audits/release-<version>.md`: PASS or ISSUES, one line each. ISSUES stops the release.
 3. **Local, always:**
