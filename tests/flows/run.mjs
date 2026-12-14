@@ -120,7 +120,7 @@ async function playCase(def) {
   }
 
   // The checks: fixed (every reply), the judge, the disk, the never rules.
-  c.fixed = c.turns.map((t, i) => ({ turn: i + 1, problems: checkReply(t.reply).problems }));
+  c.fixed = c.turns.map((t, i) => { const r = checkReply(t.reply); return { turn: i + 1, problems: r.problems, warnings: r.warnings ?? [] }; });
   if (!c.judge) { const r = await sonnet(judgePrompt(def, c.turns), ctx.cwd); c.cost += r.cost; c.judge = parseJson(r.text) ?? { points: [], error: r.text.slice(0, 300) }; save(); }
   c.disk = [...(def.disk ? await def.disk(ctx, c) : []), ...(c.stepChecks ?? []).flat().filter(Boolean)];
   c.never = def.never ? await def.never(ctx, c) : [];
@@ -148,6 +148,7 @@ function writeReport(def, c) {
   const lines = [`# ${def.id}: ${c.result}`, '', `Story ${def.story} · ${def.founder} founder · starts ${def.start} · ${c.turns.length} turns · $${c.cost.toFixed(2)}`, ''];
   lines.push('## Checks', '');
   for (const f of c.fixed) for (const p of f.problems) lines.push(`- ✗ turn ${f.turn} · ${p.check}: ${p.detail}`);
+  for (const f of c.fixed) for (const p of f.warnings ?? []) lines.push(`- ⚠ turn ${f.turn} · ${p.check}: ${p.detail}`);
   for (const p of c.judge.points ?? []) lines.push(`- ${p.yes ? '✓' : '✗'} judge · ${p.point}${p.quote ? ` ("${p.quote}")` : ''}`);
   for (const d of [...c.disk, ...c.never]) lines.push(`- ${d.ok ? '✓' : '✗'} ${d.check}${d.detail ? `: ${d.detail}` : ''}`);
   lines.push('', '## Conversation', '');

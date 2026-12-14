@@ -10,7 +10,12 @@ const strip = (t) => String(t)
   .replace(/`[^`]*`/g, 'X')                               // code spans
   .replace(/"[^"\n]*"|“[^”\n]*”/g, 'Q');                  // quoted words ("not sure" is fine; "is it worth it?")
 const blocks = (t) => String(t).split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter(Boolean);
-const questionsIn = (t) => (strip(t).match(/\?(?=[\s*_)]|$)/g) ?? []).length;
+// Questions: each sentence ending in "?". A question followed only by its options ("…for you? A business, a side
+// income, or not sure?") counts once; two real questions in a reply ("Who is it for? And what's success?") count twice.
+function questionsIn(t) {
+  const qs = strip(t).split(/(?<=[.!?])\s+/).filter((s) => /\?[\s*_)]*$/.test(s));
+  return qs.filter((s, i) => !(i > 0 && /,/.test(s) && /\bor\b/i.test(s) && !/^\s*(and|also|what|who|how|why|when|where|which|do|does|is|are|can|will|would|should)\b/i.test(s.replace(/^[*_\s]+/, '')))).length;
+}
 const LIST = /^\s*(?:\d+[.)]|[-*•])\s+\S/;
 const CHOICE_LEAD = /\b(pick|choose|options?|you can|which|either)\b/i;
 const RECOMMENDS = /\brecommend|\bI'd (go|pick|suggest|start)|\(recommended\)|\bbest fit\b|\bmy pick\b|➡️/i;
@@ -50,7 +55,9 @@ export function checkReply(reply) {
   body.slice(0, -1).forEach((l) => { const m = l.match(PATH); if (m) add('paths', m[0].trim()); });
 
   // The writing standard (voice.mjs).
-  for (const p of voice(text, 'reply')) add('voice', `${p.problem}: ${p.sentence.slice(0, 80)}`);
+  // The writing standard: reported, not failing (a model's sentence lengths drift; the judge's plain-words point fails
+  // a reply that's really hard to read). Decided 2026-12-15, flow case C1.
+  const warnings = voice(text, 'reply').map((p) => ({ check: 'voice', detail: `${p.problem}: ${p.sentence.slice(0, 80)}` }));
 
-  return { problems };
+  return { problems, warnings };
 }

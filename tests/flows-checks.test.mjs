@@ -53,7 +53,13 @@ test('Q6: a file path mid-conversation fails; on the closing line it is fine', (
   assert.ok(!checkReply(end).problems.some((p) => p.check === 'paths'), 'a path on the closing line');
 });
 
-test('Q6: the writing standard: a long sentence and a complex word fail', () => {
+test('Q6: a question followed by its options counts once', () => {
+  const r = checkReply('**What do you want this to be for you?** A business, a side income, something free for your unit, or not sure yet?');
+  assert.ok(!r.problems.some((p) => p.check === 'one-question'), JSON.stringify(r.problems));
+});
+
+test('Q6: the writing standard: a long sentence and a complex word are reported as warnings', () => {
   const r = checkReply('We will utilize the research to facilitate a comprehensive and thorough evaluation of the market, the competitors, the pricing and the regulations that apply to your idea in every region.');
-  assert.ok(r.problems.some((p) => p.check === 'voice'), JSON.stringify(r.problems));
+  assert.ok(r.warnings.some((p) => p.check === 'voice'), JSON.stringify(r.warnings));
+  assert.ok(!r.problems.some((p) => p.check === 'voice'));
 });
