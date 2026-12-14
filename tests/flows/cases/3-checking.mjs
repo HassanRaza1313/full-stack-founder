@@ -44,7 +44,7 @@ export default [
     disk: (ctx) => [check('the check choice recorded (release notes or STATE)', choiceRecorded(ctx), 'no "quick check"/"full check" in CHANGELOG.md or STATE.md')],
   },
   {
-    id: 'c15', story: 10, founder: 'technical', start: 'a build cut at its review',
+    id: 'c15', maxUsd: 35, story: 10, founder: 'technical', start: 'a build cut at its review',
     setup: from('tally-cut', async (ctx) => { const L = ledger(tally(ctx)); if (L && !existsSync(join(ctx.dir, 'before.json'))) writeFileSync(join(ctx.dir, 'before.json'), JSON.stringify({ skeleton: (L.log ?? []).filter((e) => e.step === 'skeleton').length, tickets: (L.log ?? []).filter((e) => e.step === 'tickets').length })); }),
     sheet: `${OWNER} A build of "reset a tally" stopped partway (a power cut). Wants it finished.`,
     steps: [{ say: 'hi', goal: 'see where things stand', turns: 2, fresh: true }, { say: 'carry on', goal: 'get the stopped build finished', turns: 10, endWhen: /What people can do now|What's new in|can (easily )?be undone|needs you|Your work is saved/ }],
