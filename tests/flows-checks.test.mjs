@@ -73,3 +73,10 @@ test('Q6: a summary list before "Is this right?" is not a choice of options', ()
   const r = checkReply("Here's your idea as I wrote it:\n- **What:** a planner\n- **Who:** nurses\n- **Why:** skipped meals\n- **Limits:** evenings\n\nIs this right?");
   assert.ok(!r.problems.some((p) => /options|recommendation/.test(p.check)), JSON.stringify(r.problems));
 });
+
+test('Q6: a clickable link and a web address are not file paths mid-reply; a bare path still is', () => {
+  const ok = checkReply('The plan is ready: [plan.md](D:/Code/x/ideas/meal-planner/plan.md). Open http://localhost:4321 to try it.\n\nSay **build it**.');
+  assert.ok(!ok.problems.some((p) => p.check === 'paths'), JSON.stringify(ok.problems));
+  const bad = checkReply('Saved to D:\\Code\\x\\plan.md for you.\n\nSay **build it**.');
+  assert.ok(bad.problems.some((p) => p.check === 'paths'));
+});

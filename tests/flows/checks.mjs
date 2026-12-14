@@ -57,7 +57,9 @@ export function checkReply(reply) {
 
   // No file paths mid-conversation: only on the closing line.
   const body = lines.filter((l) => l.trim());
-  body.slice(0, -1).forEach((l) => { const m = l.match(PATH); if (m) add('paths', m[0].trim()); });
+  // A clickable link shows the founder only its name, and a web address isn't a file: neither counts (C4, C5).
+  const visible = (l) => l.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, 'URL');
+  body.slice(0, -1).forEach((l) => { const m = visible(l).match(PATH); if (m) add('paths', m[0].trim()); });
 
   // The writing standard (voice.mjs).
   // The writing standard: reported, not failing (a model's sentence lengths drift; the judge's plain-words point fails
