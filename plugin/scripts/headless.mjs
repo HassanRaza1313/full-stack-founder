@@ -6,7 +6,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-export const LIMIT = /usage limit|rate limit|limit reached|resets? (at|in)|\b429\b|overloaded|quota/i;
+// "You've hit your 5-hour limit · resets 11:40am" (2026-12-15) didn't match the older wording below.
+export const LIMIT = /usage limit|rate limit|limit reached|hit your [\w -]*limit|resets? (at|in)\b|resets \d|\b429\b|overloaded|quota/i;
 const now = () => new Date().toISOString();
 const tail = (s, n = 8) => String(s ?? '').trim().split(/\r?\n/).slice(-n).join('\n');
 const quote = (f) => `"${f}"`;
