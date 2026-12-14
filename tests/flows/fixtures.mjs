@@ -51,6 +51,11 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   env.GH_CONFIG_DIR = join(work, 'gh-config'); mkdirSync(env.GH_CONFIG_DIR, { recursive: true });
   for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN']) delete env[k];
   env.GIT_TERMINAL_PROMPT = '0'; env.GCM_INTERACTIVE = 'never';
+  // Git can't sign in either: the system config's credential manager held the founder's GitHub sign-in, so C4 pushed
+  // to the real repo even with gh signed out. A case's git reads only its own config: a name and an email.
+  env.GIT_CONFIG_NOSYSTEM = '1';
+  env.GIT_CONFIG_GLOBAL = join(work, 'gitconfig');
+  if (!existsSync(env.GIT_CONFIG_GLOBAL)) writeFileSync(env.GIT_CONFIG_GLOBAL, '[user]\n\tname = Test Founder\n\temail = founder@example.test\n[core]\n\tlongpaths = true\n[init]\n\tdefaultBranch = main\n');
   if (m.workspace) env.STUDIO_DIR = join(work, 'ws'); else delete env.STUDIO_DIR;
   ctx.env = env;
   ctx.cwd = join(work, m.cwd ?? '.');

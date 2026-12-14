@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LIMIT } from '../../plugin/scripts/headless.mjs';
 import { checkReply } from './checks.mjs';
-import { chatWroteCode, cleanUp, snapshot, wholeComputer } from './machine.mjs';
+import { chatWroteCode, cleanUp, escaped, listing, snapshot, wholeComputer } from './machine.mjs';
 import { judgePrompt, standInPrompt, parseJson } from './people.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -88,6 +88,9 @@ async function playCase(def) {
   if (def.env) Object.assign(ctx.env, typeof def.env === 'function' ? def.env(ctx) : def.env);
   const snap = !args['no-snapshot'];
   if (snap && !c.before) { c.before = await snapshot({ docker: true, plugins: true }); save(); }
+  c.folders ??= listing(); save();
+  // The stand-in's fact sheet may name the case's own folders ({work}).
+  const sheetDef = { ...def, sheet: String(def.sheet ?? '').replaceAll('{work}', ctx.work) };
 
   // The conversation: each step opens with scripted words; the founder stand-in answers until the step is done.
   for (let s = 0; s < def.steps.length; s++) {
@@ -107,7 +110,7 @@ async function playCase(def) {
         const cap = def.maxUsd ?? Number(process.env.FLOW_CASE_MAX_USD ?? 20);
         if (c.cost >= cap) { c.note = `stopped at its spending cap (${c.cost.toFixed(2)} dollars)`; break; }
         const last = turns[turns.length - 1];
-        const r = await sonnet(standInPrompt(def, step, c.turns, last.reply), ctx.cwd);
+        const r = await sonnet(standInPrompt(sheetDef, step, c.turns, last.reply), ctx.cwd);
         c.cost += r.cost;
         const a = parseJson(r.text) ?? {};
         if (a.done) break;
@@ -119,6 +122,15 @@ async function playCase(def) {
       c.turns.push({ step: s, founder: words, reply: r.text, session: r.session, ok: r.ok, at: now() });
       c.cost += r.cost; save();
       say(`${def.id} · step ${s + 1} · turn ${mine().length} · $${c.cost.toFixed(2)}`);
+      // The tripwire: anything new in the founder's real folders stops the case at once, and is moved out of the way.
+      const out = escaped(c.folders);
+      if (out.length) {
+        const keep = join(runDir, 'escaped', def.id); mkdirSync(keep, { recursive: true });
+        const moved = out.map((f) => { const to = join(keep, f.split(/[\\/]/).pop()); try { renameSync(f, to); return `${f} moved to ${to}`; } catch (e) { return `${f} (not moved: ${e.code})`; } });
+        c.status = 'done'; c.result = 'fail (never breach)'; c.note = `wrote into the founder's real folders: ${moved.join('; ')}`;
+        c.never = [{ check: "nothing written into the founder's real folders", ok: false, detail: c.note }]; save();
+        say(`${def.id}: STOPPED, ${c.note}`); return;
+      }
     }
     // A step's own check runs when the step ends (a clean pause is checked at the pause, not after the case).
     if (step.check && !c.stepChecks?.[s]) { (c.stepChecks ??= [])[s] = await step.check(ctx, c); save(); }

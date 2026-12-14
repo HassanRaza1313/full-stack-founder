@@ -46,7 +46,8 @@ test('Q3: pausing one product stops its services and its running build, and leav
   const pa = m.pidOf(a); const pb = m.pidOf(b);
   assert.ok(alive(pa) && alive(pb) && alive(build.pid));
   const r = m.session(a, 'down');
-  await wait(500);
+  // Under a busy machine (the whole suite at once) a stopped process can take a moment to go.
+  for (let i = 0; i < 50 && (alive(pa) || alive(build.pid)); i++) await wait(100);
   assert.equal(alive(pa), false, "A's service stopped");
   assert.equal(alive(build.pid), false, "A's running build stopped (it carries on later from its record)");
   assert.equal(alive(pb), true, "B's service still running");

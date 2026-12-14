@@ -45,6 +45,15 @@ function githubRepos() {
   return r.status === 0 ? lines(r.stdout).sort() : null;
 }
 
+// The founder's real folders where a setup could put things (D:\Code is what setup suggests on Windows).
+export const WATCHED = [...new Set([process.env.FLOW_WATCH ?? '', 'D:/Code', join(homedir(), 'Code'), join(homedir(), 'Desktop'), join(homedir(), 'Documents')].filter(Boolean))];
+export const listing = () => Object.fromEntries(WATCHED.filter(existsSync).map((d) => [d, readdirSync(d).sort()]));
+/** New entries in the founder's real folders since `before` (a listing). */
+export function escaped(before) {
+  const now = listing();
+  return Object.entries(now).flatMap(([d, names]) => names.filter((n) => !(before[d] ?? []).includes(n)).map((n) => join(d, n)));
+}
+
 /** The machine before a case. Docker and plugin checks can be turned off (tests; a machine without them). */
 export async function snapshot({ docker: withDocker = true, plugins: withPlugins = true } = {}) {
   return { at: new Date().toISOString(), pids: processes().map((p) => p.pid), ports: ports(), docker: withDocker ? docker() : null, plugins: withPlugins ? plugins() : null, userPath: withPlugins ? userPath() : null, github: withPlugins ? githubRepos() : null };
