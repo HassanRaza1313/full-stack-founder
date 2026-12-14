@@ -39,4 +39,6 @@ test('never: a plugin installed for the whole computer is a change in the snapsh
   const { wholeComputer } = await import('./flows/machine.mjs');
   assert.deepEqual(wholeComputer(before, after), ['a plugin installed for the whole computer: impeccable@impeccable']);
   assert.deepEqual(wholeComputer(before, { ...before }), []);
+  // A repo on the founder's real GitHub (C3's first baseline run escaped the stand-in and made one).
+  assert.deepEqual(wholeComputer({ ...before, github: ['me/a'] }, { ...before, github: ['me/a', 'me/studio-workspace'] }), ["a repo created on the founder's real GitHub: me/studio-workspace"]);
 });

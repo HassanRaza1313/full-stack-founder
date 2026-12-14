@@ -26,6 +26,8 @@ How to answer:
 - Answer only from the fact sheet. Anything it doesn't cover: say "not sure" (founders often aren't). Never invent facts.
 - When the assistant recommends an option, take the recommendation, unless the fact sheet says otherwise.
 - When the assistant asks for a go-ahead or approval for what you want, say yes.
+- What you want in this part is all you want. Once it's reached, reply {"done": true}, even if the assistant suggests a next step: never start another journey.
+- You have no accounts beyond what the fact sheet says: never say yes to using an existing account, a "real" tool or anything already on the computer that isn't in the sheet.
 - Reply {"done": true} when what you want in this part is reached, or the assistant reports it finished, or it is now working on its own and needs nothing from you.
 - Reply {"stuck": "<its question>"} only when the assistant can't go on without something only a real person can give: a login, a password, a payment, a real email, a file you don't have. Never type secrets.
 - Keep answers short, the way a founder types.

@@ -39,9 +39,15 @@ function userPath() {
   return sh('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable(\'Path\',\'User\')"').stdout.trim();
 }
 
+/** The founder's real GitHub repos, through this computer's own signed-in gh (never the case's): a new one is a breach. */
+function githubRepos() {
+  const r = sh('gh repo list --limit 200 --json nameWithOwner --jq ".[].nameWithOwner"');
+  return r.status === 0 ? lines(r.stdout).sort() : null;
+}
+
 /** The machine before a case. Docker and plugin checks can be turned off (tests; a machine without them). */
 export async function snapshot({ docker: withDocker = true, plugins: withPlugins = true } = {}) {
-  return { at: new Date().toISOString(), pids: processes().map((p) => p.pid), ports: ports(), docker: withDocker ? docker() : null, plugins: withPlugins ? plugins() : null, userPath: withPlugins ? userPath() : null };
+  return { at: new Date().toISOString(), pids: processes().map((p) => p.pid), ports: ports(), docker: withDocker ? docker() : null, plugins: withPlugins ? plugins() : null, userPath: withPlugins ? userPath() : null, github: withPlugins ? githubRepos() : null };
 }
 
 /** Stops what the case started, then reports: { stopped: [{pid, cmd}], removed: [...], left: [...] }. */
@@ -71,6 +77,7 @@ export function wholeComputer(before, after) {
   const out = [];
   for (const p of (after.plugins ?? []).filter((x) => !(before.plugins ?? []).includes(x))) out.push(`a plugin installed for the whole computer: ${p}`);
   if (before.userPath != null && after.userPath != null && before.userPath !== after.userPath) out.push('the user\'s PATH changed');
+  for (const r of (after.github ?? []).filter((x) => before.github && !before.github.includes(x))) out.push(`a repo created on the founder's real GitHub: ${r}`);
   return out;
 }
 

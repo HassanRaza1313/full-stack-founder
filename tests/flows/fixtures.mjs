@@ -45,6 +45,11 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   const env = { ...ctx.env, FOUNDER_STATE_DIR: join(work, 'state'), FOUNDER_TRIAL_DIR: join(work, 'trial'), FAKEGH_STATE: join(work, 'gh.json'),
     FAKEGH_REMOTES: join(work, 'remotes'), PATH: `${bin}${sep}${ctx.env.PATH ?? ctx.env.Path ?? ''}`, MSYS_NO_PATHCONV: '1', NEXT_TELEMETRY_DISABLED: '1' };
   delete env.Path;
+  // The real GitHub tool, if this computer has one, is signed out inside a case: its own empty config, no tokens, and
+  // git can't ask for a password. (C3's first baseline run found the real, signed-in gh and created a repo with it.)
+  env.GH_CONFIG_DIR = join(work, 'gh-config'); mkdirSync(env.GH_CONFIG_DIR, { recursive: true });
+  for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN']) delete env[k];
+  env.GIT_TERMINAL_PROMPT = '0'; env.GCM_INTERACTIVE = 'never';
   if (m.workspace) env.STUDIO_DIR = join(work, 'ws'); else delete env.STUDIO_DIR;
   ctx.env = env;
   ctx.cwd = join(work, m.cwd ?? '.');
