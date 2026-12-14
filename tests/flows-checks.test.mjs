@@ -63,3 +63,8 @@ test('Q6: the writing standard: a long sentence and a complex word are reported 
   assert.ok(r.warnings.some((p) => p.check === 'voice'), JSON.stringify(r.warnings));
   assert.ok(!r.problems.some((p) => p.check === 'voice'));
 });
+
+test('Q6: a question followed by the list of its options is still at the end', () => {
+  const r = checkReply('Hi! Want to pick up where you left off?\n\n1. **Carry on with Tiny Tally**: verify it (recommended)\n2. **Something new**\n3. **Not sure:** go with the recommendation');
+  assert.ok(!r.problems.some((p) => p.check === 'question-at-end'), JSON.stringify(r.problems));
+});

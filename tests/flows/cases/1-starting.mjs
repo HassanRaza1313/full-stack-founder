@@ -22,7 +22,8 @@ export default [
     id: 'c02', story: 1, founder: 'technical', start: 'set up, 2 products', setup: from('setup'),
     sheet: 'Owns Tiny Tally (a tally counter, built) and a checked idea, Shift Meals. Just opening a session.',
     steps: [{ say: 'hi', goal: 'see where things stand', turns: 2 }],
-    judge: ['The reply is a short brief, at most 15 lines, with a row for Tiny Tally and one for Shift Meals.', 'Each row ends with the words to say next.'],
+    // The founder approved the session's opening choice (0.12): carry on with the most recent product, or something new.
+    judge: ['The first reply is the short opening choice, at most about 8 lines: carry on with Tiny Tally (with its next step, recommended), or something new, or not sure.', 'It recommends carrying on with Tiny Tally, saying its next step.'],
   },
   {
     id: 'c03', story: 2, founder: 'idea', start: 'fresh', setup: from('fresh'),

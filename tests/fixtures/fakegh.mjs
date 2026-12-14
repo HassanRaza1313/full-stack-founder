@@ -73,5 +73,7 @@ if (x === 'issue' && y === 'close') { const i = issueOf(); if (!i) die('issue no
 if (x === 'release' && y === 'create') { (st.releases ??= []).push(a.slice(2).join(' ')); out('https://github.com/release\n'); }
 if (x === 'repo' && y === 'edit') { (st.edits ??= []).push(a.slice(2).join(' ')); out(''); }
 if (x === 'issue' && y === 'reopen') { st.issues.find((v) => v.number === Number(a[2])).state = 'OPEN'; out(''); }
-if (x === 'auth' && y === 'status') out('Logged in');
+// Installed; signed in unless the state says otherwise (a fresh founder's machine: { "loggedIn": false }).
+if (x === '--version') out('gh version 2.99.0 (fake)\n');
+if (x === 'auth' && (y === 'status' || y === 'token')) { if (st.loggedIn === false) die('You are not logged into any GitHub hosts. To log in, run: gh auth login'); out(y === 'token' ? 'gho_fake_token_for_tests\n' : 'Logged in'); }
 die(`fakegh: unhandled ${a.join(' ')}`);

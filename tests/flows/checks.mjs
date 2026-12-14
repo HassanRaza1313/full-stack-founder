@@ -32,7 +32,10 @@ export function checkReply(reply) {
   const qs = questionsIn(text);
   if (qs > 1) add('one-question', `${qs} questions`);
   const parts = blocks(text);
-  if (qs >= 1 && parts.length && questionsIn(parts[parts.length - 1]) === 0) add('question-at-end', 'the question is not in the last paragraph');
+  // The question is in the last paragraph, or just before a list of its options.
+  const isList = (b) => b.split(/\r?\n/).every((l) => LIST.test(l) || !l.trim());
+  const lastText = parts.length && isList(parts[parts.length - 1]) && parts.length > 1 ? parts[parts.length - 2] : parts[parts.length - 1];
+  if (qs >= 1 && parts.length && questionsIn(lastText ?? '') === 0) add('question-at-end', 'the question is not in the last paragraph');
 
   // At most 3 options, a recommendation first: a list counts as options when it's offered as a choice.
   const lines = text.split(/\r?\n/);

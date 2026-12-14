@@ -40,7 +40,8 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   const fake = join(repo, 'tests', 'fixtures', 'fakegh.mjs');
   writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
-  if (!existsSync(join(work, 'gh.json'))) writeFileSync(join(work, 'gh.json'), JSON.stringify({ login: 'tester', repos: {}, labels: {}, issues: [] }));
+  // No GitHub state in the fixture: a fresh machine, signed out of GitHub.
+  if (!existsSync(join(work, 'gh.json'))) writeFileSync(join(work, 'gh.json'), JSON.stringify({ login: 'tester', loggedIn: false, repos: {}, labels: {}, issues: [] }));
   const sep = process.platform === 'win32' ? ';' : ':';
   const env = { ...ctx.env, FOUNDER_STATE_DIR: join(work, 'state'), FOUNDER_TRIAL_DIR: join(work, 'trial'), FAKEGH_STATE: join(work, 'gh.json'),
     FAKEGH_REMOTES: join(work, 'remotes'), PATH: `${bin}${sep}${ctx.env.PATH ?? ctx.env.Path ?? ''}`, MSYS_NO_PATHCONV: '1', NEXT_TELEMETRY_DISABLED: '1' };
