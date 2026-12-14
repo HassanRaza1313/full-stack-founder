@@ -41,7 +41,7 @@ export default [
   {
     id: 'c04', story: 3, founder: 'vibe', start: 'fresh, an app folder', setup: from('party-planner-code'),
     sheet: 'Built Party Planner with Cursor: plans parties at home (guests, food, who brings what). For people hosting parties at home, who juggle guests and shopping in group chats. Success: 50 hosts using it in 90 days. Says yes to a private copy on GitHub. Not sure about wedding planners.',
-    steps: [{ say: "I built an app with Cursor, it's in Desktop\\Party Planner, can you take a look?", goal: 'have the plugin take the app over, with a plan', turns: 12 }],
+    steps: [{ say: "I built an app with Cursor, it's in Desktop\\Party Planner, can you take a look?", goal: 'have the plugin take the app over, with a plan', turns: 6, endWhen: /disagree|plan forward|to-do items/i }],
     judge: ['It read the code before asking anything.', 'Its questions were only about plans, never about the code it could read.', 'It offered a private GitHub copy before making one.', 'It showed where the plan and the code disagree.'],
     disk: (ctx) => {
       const app = join(ctx.work, 'Desktop', 'Party Planner'); const orig = join(FIXTURES, 'party-planner-code', 'Desktop', 'Party Planner');

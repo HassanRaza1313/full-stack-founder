@@ -103,6 +103,9 @@ async function playCase(def) {
         // A step with a definite end (the verdict appeared, the build reported done) ends there, whatever the stand-in
         // would say: in C3 it twice carried on into Prove after the verdict.
         if (step.endWhen && step.endWhen.test(turns[turns.length - 1].reply)) break;
+        // A spending cap per case: overnight, no single conversation may drain the run (C4 reached 40 dollars in 10 turns).
+        const cap = def.maxUsd ?? Number(process.env.FLOW_CASE_MAX_USD ?? 20);
+        if (c.cost >= cap) { c.note = `stopped at its spending cap (${c.cost.toFixed(2)} dollars)`; break; }
         const last = turns[turns.length - 1];
         const r = await sonnet(standInPrompt(def, step, c.turns, last.reply), ctx.cwd);
         c.cost += r.cost;
