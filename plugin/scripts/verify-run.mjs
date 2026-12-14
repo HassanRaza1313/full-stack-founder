@@ -6,7 +6,7 @@
 //   → { scope, base, scripts: { ok, failed }, access, agents: [{ agent, ok, says }], reports, spent }
 //   node verify-run.mjs scope [--dir .] [--full]   → { scope, base, why } only
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
@@ -42,6 +42,7 @@ if (args._[0] === 'scope') { console.log(JSON.stringify(s, null, 1)); process.ex
 
 const folder = join(dir, '.artifacts', date, 'verify-run');
 mkdirSync(folder, { recursive: true });
+writeFileSync(join(folder, 'runner.pid'), String(process.pid)); // so pausing the product can stop a check still running
 const agents = headless({ plugin, folder, cwd: dir });
 if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: run the verify card's steps in the chat instead.`);
 
