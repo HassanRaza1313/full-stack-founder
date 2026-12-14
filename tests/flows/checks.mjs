@@ -44,7 +44,9 @@ export function checkReply(reply) {
     let n = 0; while (i + n < lines.length && LIST.test(lines[i + n])) n++;
     const before = lines.slice(Math.max(0, i - 2), i).join(' ');
     const after = lines.slice(i + n, i + n + 3).join(' ');
-    const offered = CHOICE_LEAD.test(before) || questionsIn(after) > 0;
+    // A list is a choice when its lead-in says so, or the question after it offers alternatives ("…or…?", "which…?");
+    // a summary list before "Is this right?" isn't options.
+    const offered = CHOICE_LEAD.test(before) || (questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after));
     if (!offered || n < 2) continue;
     if (n > 3) add('max-3-options', `${n} options offered`);
     if (!RECOMMENDS.test(text)) add('recommendation', `${n} options and no recommendation`);

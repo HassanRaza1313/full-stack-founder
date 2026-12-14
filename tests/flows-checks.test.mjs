@@ -68,3 +68,8 @@ test('Q6: a question followed by the list of its options is still at the end', (
   const r = checkReply('Hi! Want to pick up where you left off?\n\n1. **Carry on with Tiny Tally**: verify it (recommended)\n2. **Something new**\n3. **Not sure:** go with the recommendation');
   assert.ok(!r.problems.some((p) => p.check === 'question-at-end'), JSON.stringify(r.problems));
 });
+
+test('Q6: a summary list before "Is this right?" is not a choice of options', () => {
+  const r = checkReply("Here's your idea as I wrote it:\n- **What:** a planner\n- **Who:** nurses\n- **Why:** skipped meals\n- **Limits:** evenings\n\nIs this right?");
+  assert.ok(!r.problems.some((p) => /options|recommendation/.test(p.check)), JSON.stringify(r.problems));
+});

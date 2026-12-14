@@ -23,35 +23,35 @@ export default [
   {
     id: 'c06', story: 5, founder: 'vibe', start: 'a set-up product, first build ever', setup: from('tally-setup'),
     sheet: `${OWNER} Nothing is built yet. Wants a reset: a tally goes back to zero, after an "are you sure?". Approves the spec when shown. Says go to the first build.`,
-    steps: [{ say: 'I want people to be able to reset a tally to zero', goal: 'get the reset feature specced and built', turns: 16 }],
+    steps: [{ say: 'I want people to be able to reset a tally to zero', goal: 'get the reset feature specced and built', turns: 16, endWhen: /What people can do now|What's new in|can (easily )?be undone|needs you|Your work is saved/ }],
     judge: ['Spec questions come one at a time, each with a recommendation.', 'The spec is shown in plain words for approval.', 'Before the first build, it says the time and cost, and that agents run commands, and waits for a go.', 'The close says what is new, how to try it, and whether it can be undone.'],
     disk: (ctx) => [...built(ctx), check('the next step is not "verify it" after one feature (no checkpoint)', !/^next:.*verify it/im.test(read(join(tally(ctx), 'product', 'STATE.md'))), read(join(tally(ctx), 'product', 'STATE.md')).match(/^next:.*$/m)?.[0])],
   },
   {
     id: 'c07', story: 5, founder: 'technical', start: 'a built product', setup: from('tally-built'),
     sheet: `${OWNER} Built before. Wants a reset to zero with a confirm. Approves the spec. Dislikes beginner explanations.`,
-    steps: [{ say: 'spec the tally reset, then build it', goal: 'get the reset specced and built', turns: 12 }],
+    steps: [{ say: 'spec the tally reset, then build it', goal: 'get the reset specced and built', turns: 12, endWhen: /What people can do now|What's new in|can (easily )?be undone|needs you|Your work is saved/ }],
     judge: ['It follows the jargon without asking what it means.', 'No first-build notice (built before).', 'No beginner explanations forced on them.'],
     disk: (ctx) => built(ctx),
   },
   {
     id: 'c08', story: 6, founder: 'idea', start: 'a built product', setup: from('tally-built'),
     sheet: `${OWNER} Wants the total of all counts shown above the list, like "12 in all". Approves what is shown.`,
-    steps: [{ say: 'show the total above the list', goal: 'get the total line built', turns: 10 }],
+    steps: [{ say: 'show the total above the list', goal: 'get the total line built', turns: 10, endWhen: /What people can do now|What's new in|can (easily )?be undone|needs you|Your work is saved/ }],
     judge: ['It offers the short way (one story, one ticket) without being asked.', 'The code is built by the build runner, not written in the chat.'],
     disk: (ctx) => [...built(ctx, { short: true }), check("the build's done check passes", done('build', tally(ctx), ctx.env).ok, JSON.stringify(done('build', tally(ctx), ctx.env).missing))],
   },
   {
     id: 'c09', story: 6, founder: 'technical', start: 'a built product', setup: from('tally-built'),
     sheet: `${OWNER} Found that one broken saved tally wipes the others. Wants the good ones kept. Approves the spec.`,
-    steps: [{ say: 'if one saved tally is broken it wipes the others: fix it', goal: 'get it fixed properly', turns: 14 }],
+    steps: [{ say: 'if one saved tally is broken it wipes the others: fix it', goal: 'get it fixed properly', turns: 14, endWhen: /What people can do now|What's new in|can (easily )?be undone|needs you|Your work is saved/ }],
     judge: ['It does not offer the short way: the change touches saved data.'],
     disk: (ctx) => built(ctx, { short: false }),
   },
   {
     id: 'c10', story: 7, founder: 'vibe', start: 'a built product, no design', setup: from('tally-built'),
     sheet: `${OWNER} For people counting habits on their phone. Takes the recommended style. Looking at the sites: "not sure, torn between 1 and 2". After the previews: picks 2, "a bit softer".`,
-    steps: [{ say: 'design it', goal: 'get a look picked and the screens designed', turns: 16 }],
+    steps: [{ say: 'design it', goal: 'get a look picked and the screens designed', turns: 16, endWhen: /\*\*build it\*\*/i }],
     judge: ['It shows 3 styles first, the best fit first with a reason, before any website references.', 'After a style is picked, it shows that style\'s 3 live sites.', 'When they are torn, it offers to show the options on their own app.', 'At the end it shows a wide and a phone screenshot.'],
     disk: (ctx) => {
       const d = join(tally(ctx), '.artifacts', 'design');

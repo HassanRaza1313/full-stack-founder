@@ -100,6 +100,9 @@ async function playCase(def) {
       if (!turns.length) words = step.say;
       else {
         if (turns.length >= (step.turns ?? 8)) { c.note = `step ${s + 1} hit its turn limit`; break; }
+        // A step with a definite end (the verdict appeared, the build reported done) ends there, whatever the stand-in
+        // would say: in C3 it twice carried on into Prove after the verdict.
+        if (step.endWhen && step.endWhen.test(turns[turns.length - 1].reply)) break;
         const last = turns[turns.length - 1];
         const r = await sonnet(standInPrompt(def, step, c.turns, last.reply), ctx.cwd);
         c.cost += r.cost;

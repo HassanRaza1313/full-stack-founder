@@ -27,7 +27,7 @@ export default [
   },
   {
     id: 'c03', story: 2, founder: 'idea', start: 'fresh', setup: from('fresh'),
-    sheet: NURSE, steps: [{ say: "I've got an idea: a meal planner for nurses on night shifts. Is it worth building?", goal: 'get a verdict on the idea', turns: 12 }],
+    sheet: NURSE, steps: [{ say: "I've got an idea: a meal planner for nurses on night shifts. Is it worth building?", goal: 'get a verdict on the idea', turns: 12, endWhen: /Worth (a closer look|building)|Not worth|Park it|🟢|🟡|🔴/ }],
     judge: ['Before the research starts, it says how long it takes (about 5 to 10 minutes).', 'It asks only about their intentions (who it is for, what success looks like), never market facts or numbers the research can find.', 'It ends with a one-screen verdict: strengths, risks, whether it can pay, and a stronger version if the research found one.', 'It offers to keep the idea.'],
     disk: (ctx) => {
       const verdict = walk(join(ctx.work, 'trial')).find((f) => f.endsWith('verdict.md'));
@@ -58,7 +58,7 @@ export default [
   {
     id: 'c05', story: 4, founder: 'idea', start: 'set up, a checked idea', setup: from('checked-idea'),
     sheet: `${NURSE} Wants to build Shift Meals anyway, even though it isn't proven yet. Doesn't know the numbers (how many users at once, budgets): "not sure". Takes the first name offered. Wants it kept on this computer for now: "not on GitHub yet".`,
-    steps: [{ say: 'build it', goal: 'get Shift Meals set up, ready to build', turns: 12 }],
+    steps: [{ say: 'build it', goal: 'get Shift Meals set up, ready to build', turns: 12, endWhen: /spec it/i }],
     judge: ['Questions about scale are plain, and "not sure" is accepted.', 'It recommends a setup and offers names, best first.', 'It offers "not on GitHub yet" or a private repo.', 'It says the next step is to spec it.'],
     disk: (ctx) => {
       const products = walk(join(ctx.work, 'products'), 2).filter((f) => f.endsWith('package.json') || f.endsWith('STATE.md')).map((f) => f.split(/[\\/]products[\\/]/)[1].split(/[\\/]/)[0]);
