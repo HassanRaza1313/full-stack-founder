@@ -80,3 +80,10 @@ test('Q6: a clickable link and a web address are not file paths mid-reply; a bar
   const bad = checkReply('Saved to D:\\Code\\x\\plan.md for you.\n\nSay **build it**.');
   assert.ok(bad.problems.some((p) => p.check === 'paths'));
 });
+
+test('Q6: a list of choices already made, before an approval question, is not options', () => {
+  const r = checkReply('**Choices I made that you can change:**\n- Tallies: several.\n- Sign-in: none.\n- Saving: browser only.\n- Names: required.\n- Going live: hidden.\n\nDo you approve the spec as written? (Recommended: yes.)');
+  assert.ok(!r.problems.some((p) => p.check === 'max-3-options'), JSON.stringify(r.problems));
+  const menu = checkReply('You can pick one:\n- A\n- B\n- C\n- D\n\nWhich one? (Recommended: A.)');
+  assert.ok(menu.problems.some((p) => p.check === 'max-3-options'));
+});

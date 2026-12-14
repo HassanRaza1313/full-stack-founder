@@ -34,7 +34,9 @@ export function done(stage, dir, env) {
 }
 /** Specs written during the case: the newest spec.md under product/features. */
 export function newestSpec(dir) {
-  const specs = walk(join(dir, 'product', 'features')).filter((f) => f.endsWith('spec.md')).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  // Where Pocock's to-spec puts it: product/features/<x>/spec.md, or docs/specs/<n>-<name>.md (C6).
+  const specs = [...walk(join(dir, 'product', 'features')).filter((f) => f.endsWith('spec.md')),
+    ...walk(join(dir, 'docs', 'specs')).filter((f) => f.endsWith('.md'))].sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
   return specs[0] ?? '';
 }
 export const frontMatter = (text) => (String(text).match(/^---\r?\n([\s\S]*?)\r?\n---/) ?? [])[1] ?? '';

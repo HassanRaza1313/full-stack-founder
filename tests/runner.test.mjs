@@ -228,6 +228,9 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   const p = product();
   const cmd = (...a) => spawnSync('node', [script('build.mjs'), ...a, '--dir', p.dir], { encoding: 'utf8', env: { ...p.env, FOUNDER_SPLIT_LINES: '3' } });
   // Before the first build: the notice (time, commands run unasked, cost), once.
+  // A design first leaves the context pack in .artifacts/build: that isn't a build (C6 skipped the notice after one).
+  mkdirSync(join(p.dir, '.artifacts', 'build'), { recursive: true });
+  writeFileSync(join(p.dir, '.artifacts', 'build', 'context.md'), '# context\n');
   const first = JSON.parse(cmd('first-run').stdout);
   assert.equal(first.first, true);
   assert.match(first.say, /without asking[\s\S]*\$2–6[\s\S]*\*\*go\*\*/);

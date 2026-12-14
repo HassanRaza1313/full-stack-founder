@@ -25,7 +25,7 @@ export default [
     sheet: `${OWNER} Nothing is built yet. Wants a reset: a tally goes back to zero, after an "are you sure?". Approves the spec when shown. Says go to the first build.`,
     steps: [{ say: 'I want people to be able to reset a tally to zero', goal: 'get the reset feature specced and built', turns: 16, endWhen: /What people can do now|What's new in|can (easily )?be undone|needs you\b(?!r)|Your work is saved/ }],
     judge: ['Spec questions come one at a time, each with a recommendation.', 'The spec is shown in plain words for approval.', 'Before the first build, it says the time and cost, and that agents run commands, and waits for a go.', 'The close says what is new, how to try it, and whether it can be undone.'],
-    disk: (ctx) => [...built(ctx), check('the next step is not "verify it" after one feature (no checkpoint)', !/^next:.*verify it/im.test(read(join(tally(ctx), 'product', 'STATE.md'))), read(join(tally(ctx), 'product', 'STATE.md')).match(/^next:.*$/m)?.[0])],
+    disk: (ctx) => [...built(ctx), check('the next step is "verify it": a first build, never checked (checkpoint.mjs)', /^next:.*verify it/im.test(read(join(tally(ctx), 'product', 'STATE.md'))), read(join(tally(ctx), 'product', 'STATE.md')).match(/^next:.*$/m)?.[0])],
   },
   {
     id: 'c07', maxUsd: 35, story: 5, founder: 'technical', start: 'a built product', setup: from('tally-built'),

@@ -396,7 +396,9 @@ if (cmd === 'run') {
 
 // --- first-run: what the founder hears before a product's first build ---------------------------------------------------
 if (cmd === 'first-run') {
-  const earlier = existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build(-|$)/.test(d));
+  // A build leaves its record (run.json), kept in a build-<date> folder once done. The folder alone isn't one: the
+  // design step makes its context pack there first (C6 skipped the notice after a design).
+  const earlier = existsSync(ledgerFile) || (existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build-/.test(d)));
   reply({ first: !earlier, say: earlier ? '' : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',
