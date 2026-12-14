@@ -73,7 +73,8 @@ async function playCase(def) {
   c.status = 'running'; c.started ??= now(); save();
   const ctx = { id: def.id, dir: join(runDir, def.id), cwd: join(runDir, def.id, 'work'), env: { ...process.env } };
   mkdirSync(ctx.cwd, { recursive: true });
-  if (def.setup && !c.setupDone) { await def.setup(ctx); c.setupDone = true; save(); }
+  // The fixture is copied once; on a resume, the same call only restores the case's cwd and env.
+  if (def.setup) { await def.setup(ctx, { resumed: Boolean(c.setupDone) }); if (!c.setupDone) { c.setupDone = true; save(); } }
   if (def.env) Object.assign(ctx.env, typeof def.env === 'function' ? def.env(ctx) : def.env);
   const snap = !args['no-snapshot'];
   if (snap && !c.before) { c.before = await snapshot({ docker: true, plugins: true }); save(); }
@@ -103,13 +104,15 @@ async function playCase(def) {
       c.cost += r.cost; save();
       say(`${def.id} · step ${s + 1} · turn ${mine().length} · $${c.cost.toFixed(2)}`);
     }
+    // A step's own check runs when the step ends (a clean pause is checked at the pause, not after the case).
+    if (step.check && !c.stepChecks?.[s]) { (c.stepChecks ??= [])[s] = await step.check(ctx, c); save(); }
     (c.steps ??= [])[s] = 'done'; save();
   }
 
   // The checks: fixed (every reply), the judge, the disk, the never rules.
   c.fixed = c.turns.map((t, i) => ({ turn: i + 1, problems: checkReply(t.reply).problems }));
   if (!c.judge) { const r = await sonnet(judgePrompt(def, c.turns), ctx.cwd); c.cost += r.cost; c.judge = parseJson(r.text) ?? { points: [], error: r.text.slice(0, 300) }; save(); }
-  c.disk = def.disk ? await def.disk(ctx, c) : [];
+  c.disk = [...(def.disk ? await def.disk(ctx, c) : []), ...(c.stepChecks ?? []).flat().filter(Boolean)];
   c.never = def.never ? await def.never(ctx, c) : [];
   // The never rules every case keeps, and the clean end.
   const sessions = [...new Set(c.turns.map((t) => t.session).filter(Boolean))];
@@ -149,8 +152,8 @@ const casesDir = resolve(args.cases ?? join(here, 'cases'));
 const only = args.only ? new Set(String(args.only).split(',')) : null;
 const defs = [];
 for (const f of readdirSync(casesDir).filter((f) => f.endsWith('.mjs')).sort()) {
-  const def = (await import(pathToFileURL(join(casesDir, f)).href)).default;
-  if (!only || only.has(def.id)) defs.push(def);
+  // A cases file holds one case or a list of them.
+  for (const def of [].concat((await import(pathToFileURL(join(casesDir, f)).href)).default)) if (!only || only.has(def.id)) defs.push(def);
 }
 if (!args.resume && Object.keys(L.cases).length && !args.only) say(`A record for "${runName}" exists: carrying on from it (finished cases are skipped).`);
 L.machine ??= args['no-snapshot'] ? null : await snapshot({ docker: true, plugins: false }); save();
