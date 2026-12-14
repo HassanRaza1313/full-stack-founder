@@ -398,7 +398,10 @@ if (cmd === 'run') {
 if (cmd === 'first-run') {
   // A build leaves its record (run.json), kept in a build-<date> folder once done. The folder alone isn't one: the
   // design step makes its context pack there first (C6 skipped the notice after a design).
-  const earlier = existsSync(ledgerFile) || (existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build-/.test(d)));
+  // A fresh copy has no .artifacts (it isn't in git), but its committed STATE says it was built (C7).
+  const state = existsSync(join(mainDir, 'product', 'STATE.md')) ? read(join(mainDir, 'product', 'STATE.md')) : '';
+  const earlier = existsSync(ledgerFile) || (existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build-/.test(d)))
+    || /^stage:\s*building\b/im.test(state) || /^engineering:.*\bbuilt\b/im.test(state);
   reply({ first: !earlier, say: earlier ? '' : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',

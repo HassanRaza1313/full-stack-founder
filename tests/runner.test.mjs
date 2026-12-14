@@ -234,6 +234,11 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   const first = JSON.parse(cmd('first-run').stdout);
   assert.equal(first.first, true);
   assert.match(first.say, /without asking[\s\S]*\$2–6[\s\S]*\*\*go\*\*/);
+  // Built before, on a fresh copy (.artifacts isn't in git): the committed STATE says so; no notice (C7).
+  mkdirSync(join(p.dir, 'product'), { recursive: true });
+  writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: building\nengineering: tally built, 40 tests\n');
+  assert.equal(JSON.parse(cmd('first-run').stdout).first, false, 'STATE says it was built');
+  writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: specced\n');
   const next = (...a) => JSON.parse(cmd('next', '--no-push', ...a).stdout);
   next('--spec', 'spec.md');
   assert.equal(JSON.parse(cmd('first-run').stdout).first, false, 'a build has started here');
