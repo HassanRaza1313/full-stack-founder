@@ -34,6 +34,15 @@ mkdirSync(runDir, { recursive: true });
 const L = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, 'utf8')) : { run: runName, started: now(), cases: {} };
 function save() { const tmp = `${ledgerFile}.tmp`; writeFileSync(tmp, JSON.stringify(L, null, 1)); renameSync(tmp, ledgerFile); }
 
+// One runner per run: a second copy (the Startup file and the autopilot both resuming after a reboot) exits at once.
+const pidFile = join(runDir, 'runner.pid');
+if (!args.status) {
+  const other = Number(existsSync(pidFile) ? readFileSync(pidFile, 'utf8') : 0);
+  let alive = false; if (other && other !== process.pid) try { process.kill(other, 0); alive = true; } catch { /* gone */ }
+  if (alive) { say(`Run "${runName}" is already running (process ${other}): nothing to do.`); process.exit(0); }
+  writeFileSync(pidFile, String(process.pid));
+}
+
 if (args.status) {
   for (const [id, c] of Object.entries(L.cases)) console.log(`${id} · ${c.status}${c.result ? ` · ${c.result}` : ''} · ${c.turns?.length ?? 0} turns · $${(c.cost ?? 0).toFixed(2)}${c.note ? ` · ${c.note}` : ''}`);
   process.exit(0);
