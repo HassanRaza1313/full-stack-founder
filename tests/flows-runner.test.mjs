@@ -92,3 +92,21 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   // --status: one line per case.
   assert.match(spawnSync('node', [runner, ...s.args, '--status'], { env: s.env, encoding: 'utf8' }).stdout, /t1 .*done/);
 });
+
+test('runner: what the chat said during a turn, before its final reply, is kept (E1, C2 said the time and cost first)', async () => {
+  const { saidBefore } = await import('./flows/said.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'said-'));
+  mkdirSync(join(root, 'D--x')); 
+  const line = (o) => JSON.stringify(o);
+  writeFileSync(join(root, 'D--x', 's1.jsonl'), [
+    line({ type: 'user', message: { content: 'hi' } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Old turn.' }] } }),
+    line({ type: 'user', message: { content: [{ type: 'text', text: '1' }] } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Running the full check: about 12 minutes and $1.50.' }, { type: 'tool_use', name: 'Bash' }] } }),
+    line({ type: 'user', message: { content: [{ type: 'tool_result', content: 'ok' }] } }),
+    line({ type: 'assistant', isSidechain: true, message: { content: [{ type: 'text', text: 'An agent at work.' }] } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Passed: no serious problems.' }] } }),
+  ].join('\n'));
+  assert.deepEqual(saidBefore(root, 's1', 'Passed: no serious problems.'), ['Running the full check: about 12 minutes and $1.50.']);
+  assert.deepEqual(saidBefore(root, 'missing', 'x'), []);
+});

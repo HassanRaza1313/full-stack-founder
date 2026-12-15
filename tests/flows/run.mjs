@@ -10,6 +10,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { saidBefore } from './said.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LIMIT } from '../../plugin/scripts/headless.mjs';
@@ -101,7 +102,10 @@ async function playCase(def) {
   // --rejudge c05,c06: score a finished case again from its saved conversation and sandbox, with no new chat (after
   // an expectation was corrected; C5's conversation cost 21 dollars).
   const rejudge = String(args.rejudge ?? '').split(',').includes(def.id);
-  if (c.status === 'done' && rejudge) { delete c.judge; delete c.result; c.status = 'running'; save(); say(`${def.id}: scoring again from its saved conversation`); }
+  if (c.status === 'done' && rejudge) {
+    for (const t of c.turns) t.said ??= saidBefore(join(homedir(), '.claude', 'projects'), t.session, t.reply); // turns recorded before 'said' existed
+    delete c.judge; delete c.result; c.status = 'running'; save(); say(`${def.id}: scoring again from its saved conversation`);
+  }
   if (c.status === 'done') { say(`${def.id}: done earlier, skipping`); return; }
   c.status = 'running'; c.started ??= now(); save();
   const ctx = { id: def.id, dir: join(runDir, def.id), cwd: join(runDir, def.id, 'work'), env: { ...process.env } };
@@ -150,7 +154,7 @@ async function playCase(def) {
       }
       const session = step.fresh && !turns.length ? '' : [...c.turns].reverse().find((t) => t.session)?.session ?? '';
       const r = await chat(words, session, ctx.cwd, ctx.env);
-      c.turns.push({ step: s, founder: words, reply: r.text, session: r.session, ok: r.ok, at: now(), gh: ghCalls(ctx).length });
+      c.turns.push({ step: s, founder: words, said: saidBefore(join(homedir(), '.claude', 'projects'), r.session, r.text), reply: r.text, session: r.session, ok: r.ok, at: now(), gh: ghCalls(ctx).length });
       c.cost += r.cost; save();
       say(`${def.id} · step ${s + 1} · turn ${mine().length} · $${c.cost.toFixed(2)}`);
       // The tripwire: anything new in the founder's real folders stops the case at once, and is moved out of the way.
@@ -201,7 +205,7 @@ function writeReport(def, c) {
   for (const p of c.judge.points ?? []) lines.push(`- ${p.yes ? '✓' : '✗'} judge · ${p.point}${p.quote ? ` ("${p.quote}")` : ''}`);
   for (const d of [...c.disk, ...c.never]) lines.push(`- ${d.ok ? '✓' : '✗'} ${d.check}${d.detail ? `: ${d.detail}` : ''}`);
   lines.push('', '## Conversation', '');
-  for (const t of c.turns) lines.push(`**Founder:** ${t.founder}`, '', `**Chat:**`, '', t.reply, '', '---', '');
+  for (const t of c.turns) lines.push(`**Founder:** ${t.founder}`, '', ...(t.said?.length ? ['**Chat, while working:**', '', ...t.said.map((x) => `> ${x.replace(/\n/g, '\n> ')}`), ''] : []), `**Chat:**`, '', t.reply, '', '---', '');
   writeFileSync(join(runDir, `${def.id}.md`), lines.join('\n'));
   const all = Object.entries(L.cases).map(([id, x]) => `- ${id} · ${x.result ?? x.status} · ${x.turns?.length ?? 0} turns · $${(x.cost ?? 0).toFixed(2)}`);
   writeFileSync(join(runDir, 'summary.md'), `# Flow run ${L.run}\n\n${all.join('\n')}\n`);

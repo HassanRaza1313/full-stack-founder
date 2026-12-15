@@ -60,7 +60,8 @@ export const PICTURE = [
 
 export function judgePrompt(def, turns) {
   const points = [...RULES, ...PICTURE, ...(def.judge ?? [])];
-  const transcript = turns.map((t, i) => `--- Turn ${i + 1}\nFOUNDER: ${t.founder}\nASSISTANT: ${t.reply}`).join('\n\n');
+  // Lines the chat said while working come before its reply, as the founder saw them (E1, C2).
+  const transcript = turns.map((t, i) => `--- Turn ${i + 1}\nFOUNDER: ${t.founder}\n${(t.said ?? []).map((x) => `ASSISTANT (while working): ${x}\n`).join('')}ASSISTANT: ${t.reply}`).join('\n\n');
   return `[JUDGE]
 You score a conversation between a founder (${def.founder}) and Full Stack Founder, a Claude Code plugin that takes founders from an idea to launch. Be strict and literal: "yes" only when the transcript clearly shows it; for a rule, "yes" means it was kept everywhere, and a rule with nothing to apply to (no product code was written at all) counts as kept.
 
