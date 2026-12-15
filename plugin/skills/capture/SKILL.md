@@ -34,7 +34,7 @@ Whatever they bring, always leave room for what's **only in their head**: Work d
 
 ## 2 · The questions, by how far along
 
-Depth follows from step 1. Each question is one short line, with a suggested answer where one makes sense, so "yes" or "not sure" is enough. **One question per message;** the next only after their answer.
+Depth follows from step 1. Each question is one short line, with a suggested answer where one makes sense, so "yes" or "not sure" is enough. A question about what *they* want (what the app does, who it's for) has no recommendation: give at most 2 examples inside the sentence ("for example, meals ready before a shift, or reminders to eat?"), never a list; their own words are the answer (E1, C1). **One question per message;** the next only after their answer.
 
 **1 · Just an idea:** up to 3 questions, one at a time.
 1. What would it do, in a sentence? (skip if they said)

@@ -41,9 +41,29 @@ test('runner: plays the conversation turn by turn with the founder stand-in, rec
   assert.match(c.result, /pass|fail/);
 });
 
-test('runner: a usage limit waits and carries on from the same turn, never a failure', () => {
+test('runner: a usage limit stops the run by default, unrecorded; --resume carries on from the same turn', () => {
   const s = setup([{ limit: true }, { reply: 'All set.', session: 's2' }]);
-  const r = s.run();
+  const first = s.run();
+  assert.equal(first.status, 2, first.stdout + first.stderr);
+  assert.match(first.stdout, /STOPPED: Usage limit reached[\s\S]*--resume/);
+  assert.equal(s.ledger().cases.t1.turns.length, 0, 'the limited call is not a turn');
+  const again = s.run('--resume');
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.equal(s.ledger().cases.t1.status, 'done');
+  assert.equal(s.ledger().cases.t1.turns.length, 1);
+});
+
+test('runner: a call with no answer stops the run instead of hanging (E1, C2 waited 5 hours)', () => {
+  const s = setup([{ hang: true }]);
+  const r = spawnSync('node', [runner, ...s.args], { env: { ...s.env, FLOW_CALL_MAX_MIN: '0.02' }, encoding: 'utf8', timeout: 60_000 });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stdout, /STOPPED: A call had no answer/);
+  assert.equal(s.ledger().cases.t1.turns.length, 0);
+});
+
+test('runner: with FLOW_LIMIT_MAX_HOURS, a usage limit waits and carries on from the same turn, never a failure', () => {
+  const s = setup([{ limit: true }, { reply: 'All set.', session: 's2' }]);
+  const r = spawnSync('node', [runner, ...s.args], { env: { ...s.env, FLOW_LIMIT_MAX_HOURS: '1' }, encoding: 'utf8', timeout: 60_000 });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /Usage limit: waiting/);
   const c = s.ledger().cases.t1;
@@ -56,7 +76,7 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   // Start it, wait until the first turn is recorded, then cut the power (kill it).
   const child = spawn('node', [runner, ...s.args], { env: s.env, stdio: 'ignore' });
   const file = join(s.root, 'out', 'r1', 'run.json');
-  for (let i = 0; i < 100 && !(existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 400 && !(existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
   child.kill('SIGKILL');
   if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
   assert.equal(s.ledger().cases.t1.turns.length, 1);
