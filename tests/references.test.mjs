@@ -48,6 +48,8 @@ test('skill frontmatter: name matches the folder, description present and short 
 test('plain language: the shared rules and the onboarding flow keep it simple', () => {
   const journey = readFileSync(join(plugin, 'references', 'journey.md'), 'utf8');
   for (const rule of ['**Speak plainly.**', '**Defaults over questions.**', '**One question at a time,**', '**Plain words**', 'Next step as words they can say back']) assert.ok(journey.includes(rule), rule);
+  // C8-C14: paths in backticks mid-reply (`docs/threat-model.md`, screenshots). Name the thing, or link it by name.
+  assert.match(journey, /name the thing instead \("the security notes", not `docs\/threat-model\.md`\)/);
   const adopt = readFileSync(join(plugin, 'skills', 'adopt', 'SKILL.md'), 'utf8');
   for (const part of ['Your idea, as it stands', 'Scale the review to the idea', 'Set up on this computer', 'tests pass']) assert.ok(adopt.includes(part), part);
   assert.ok(readFileSync(join(plugin, 'skills', 'capture', 'SKILL.md'), 'utf8').includes('inputs, not decisions'));
