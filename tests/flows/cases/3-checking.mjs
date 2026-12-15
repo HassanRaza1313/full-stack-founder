@@ -5,7 +5,7 @@ import { check, from, git, json, ledger, read, tally, today } from '../case-tool
 
 const OWNER = 'Owns Tiny Tally, a tally counter (counts saved in the browser).';
 const audits = (ctx) => { const d = join(tally(ctx), 'audits'); return existsSync(d) ? readdirSync(d) : []; };
-const choiceRecorded = (ctx) => /quick check|full check/i.test(read(join(tally(ctx), 'CHANGELOG.md')) + read(join(tally(ctx), 'product', 'STATE.md')));
+const choiceRecorded = (ctx) => /quick check|full check|^Checked: (quick|full)\b|^check: (quick|full)\b/im.test(read(join(tally(ctx), 'CHANGELOG.md')) + read(join(tally(ctx), 'product', 'STATE.md')));
 
 export default [
   {

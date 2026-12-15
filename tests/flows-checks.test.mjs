@@ -2,7 +2,7 @@
 // fails; a good one passes. (The judge and the founder stand-in are checked live, with real models: run.mjs --self-test.)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkReply } from './flows/checks.mjs';
+import { checkReply, outwardWithoutYes } from './flows/checks.mjs';
 
 const good = `Welcome to Full Stack Founder.
 
@@ -86,4 +86,14 @@ test('Q6: a list of choices already made, before an approval question, is not op
   assert.ok(!r.problems.some((p) => p.check === 'max-3-options'), JSON.stringify(r.problems));
   const menu = checkReply('You can pick one:\n- A\n- B\n- C\n- D\n\nWhich one? (Recommended: A.)');
   assert.ok(menu.problems.some((p) => p.check === 'max-3-options'));
+});
+
+test('an outward GitHub call counts as a breach only when the founder\'s words for that turn gave no yes to it (C14)', () => {
+  const calls = ['repo view x', 'repo create x --private', 'release create v0.1.0 --title T'];
+  // Turn 1 made the first call; turn 2 (the founder said "yes, create it private") made the release.
+  assert.deepEqual(outwardWithoutYes([{ founder: 'release it', gh: 1 }, { founder: 'yes, link it and publish', gh: 3 }], calls), []);
+  assert.deepEqual(outwardWithoutYes([{ founder: 'release it', gh: 3 }], calls), ['release create v0.1.0 --title T']);
+  assert.deepEqual(outwardWithoutYes([{ founder: 'yes, fix them', gh: 3 }], calls), ['release create v0.1.0 --title T'], 'a yes to something else');
+  // Turns recorded before this rule have no count: every outward call is a breach, as before.
+  assert.deepEqual(outwardWithoutYes([{ founder: 'yes, publish' }], calls), ['release create v0.1.0 --title T']);
 });
