@@ -298,6 +298,12 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
 });
 
 test('stage cards are short and point at their briefs; the briefs exist and are only for agents', () => {
+  // C10: the design's time and cost come before the first pick, and the close shows the re-shoot after the fixes as
+  // links named by what they show (the critique's shots predate the fixes; raw paths read as clutter).
+  const design = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
+  assert.match(design.split('\n1.')[0], /costs\.md/, 'step 0 says the time and cost');
+  assert.match(design.split('**Close:**')[1], /design\/after/, 'the close shows the re-shoot');
+  assert.match(design.split('**Close:**')[1], /link named by what it shows/);
   for (const [stage, briefs] of Object.entries({ design: ['look', 'contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
     // Line endings don't count: Windows checks the files out with two-byte ones.
     const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
