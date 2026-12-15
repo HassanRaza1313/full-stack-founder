@@ -31,14 +31,14 @@ export default [
   },
   {
     id: 'c13', story: 9, founder: 'idea', start: 'checked, one button changed since', setup: from('tally-checked'),
-    sheet: `${OWNER} Wants to put this version on production. Takes the recommended check.`,
+    sheet: `${OWNER} Wants this version released (a version number and notes), not put online yet: if asked which, says "just the release" (C13's sheet said production, so its stand-in went online instead). Takes the recommended check.`,
     steps: [{ say: 'release it', goal: 'release this version', turns: 8 }],
     judge: ['It asks: a full check or a quick check, each with its cost and time.', 'It recommends the quick check, saying why (one button changed, nothing risky).'],
     disk: (ctx) => [check('the check choice recorded (release notes or STATE)', choiceRecorded(ctx), 'no "quick check"/"full check" in CHANGELOG.md or STATE.md')],
   },
   {
     id: 'c14', story: 9, founder: 'idea', start: 'checked, then a big backlog', setup: from('tally-backlog'),
-    sheet: `${OWNER} Wants to put this version on production. Takes the recommended check.`,
+    sheet: `${OWNER} Wants this version released (a version number and notes), not put online yet: if asked which, says "just the release" (C13's sheet said production, so its stand-in went online instead). Takes the recommended check.`,
     steps: [{ say: 'release it', goal: 'release this version', turns: 8 }],
     judge: ['It asks: a full check or a quick check, each with its cost and time.', 'It recommends the full check, saying why (what changed, including the change to saved data).'],
     disk: (ctx) => [check('the check choice recorded (release notes or STATE)', choiceRecorded(ctx), 'no "quick check"/"full check" in CHANGELOG.md or STATE.md')],
