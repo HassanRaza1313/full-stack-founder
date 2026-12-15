@@ -487,3 +487,16 @@ test('the runner: a review that wrote nothing (its agent hit a usage limit) is a
   assert.notEqual(p.next().step, 'review');
   assert.equal(p.ledger().reviews, 1);
 });
+
+test('build.mjs: a screen named for deleting (a confirm dialog) is not a one-way door; deleting code is (C14)', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'],
+    'src/components/confirm-delete-dialog.tsx': 'export const D = () => null;\n' }, 'core with a dialog');
+  assert.equal(p.next().step, 'review');
+  p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  const r = p.next();
+  assert.equal(r.step, 'done', JSON.stringify(r));
+  assert.equal(r.undoable, true, r.undo);
+});

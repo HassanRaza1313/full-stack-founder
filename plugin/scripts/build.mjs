@@ -167,7 +167,10 @@ const risky = (since) => lines(git(`diff --name-only ${since} HEAD`)).filter((f)
 /** One-way doors (Pocock): a change that alters saved data, talks to a payment provider or deletes things can't simply be
  *  reverted after it ships. Everything else is a two-way door: merged, and undone with one click if it's wrong. */
 const ONE_WAY = /(^|\/)migrations?\/|\.sql$|payment|billing|stripe|webhook|delete|purge/i;
-const oneWay = (files) => files.filter((f) => ONE_WAY.test(f) && !f.startsWith('.artifacts/') && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
+// A screen or style named for deleting (confirm-delete-dialog.tsx) only shows the question: the deleting is in code (C14).
+const SCREEN = /\.(tsx|jsx|vue|svelte|css|scss)$/;
+const oneWay = (files) => files.filter((f) => ONE_WAY.test(f) && !f.startsWith('.artifacts/') && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f)
+  && !(SCREEN.test(f) && !/payment|billing|stripe|webhook|migration/i.test(f)));
 /** A finding's own failing test (`test: <file>` on its line), written by the reviewer so the fix is routine. */
 const findingTest = (w) => w.match(/\btest:\s*([^\s)]+)/)?.[1] ?? '';
 /** Who fixes a finding: a finding the reviewer proved with a failing test goes to Sonnet, unless it's on a risky path
