@@ -368,4 +368,6 @@ test('done.mjs build: a short-path change needs no threat model, and a build who
   writeFileSync(join(repo, 'product', 'features', 'fix', 'spec.md'), spec(''));
   assert.match(missing(), /threat model/, 'a spec written the full way still needs its threat model');
   assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /`path: short`/, 'the short path marks its spec');
+  // C9: a bug fix in how saved data is read was written the short way, with no threat model.
+  assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /a fix to how saved data is read or written counts/i, 'a saved-data fix is never the short way');
 });
