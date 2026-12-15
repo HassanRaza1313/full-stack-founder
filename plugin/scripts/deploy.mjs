@@ -23,6 +23,21 @@ export function neededNames(envExample) {
 /** Which of the names appear in a host's listing (any format: a table or JSON), so no values are ever read. */
 export const presentIn = (listing, names) => names.filter((n) => new RegExp(`\\b${n}\\b`).test(listing));
 
+/** Whether a Node.js version meets a package's engines range (">=22.19.0", "^20.19.0 || >=22.12.0"); no range: yes. */
+export function meetsNode(range, version) {
+  const v = String(version).replace(/^v/, '').split('.').map(Number);
+  const ge = (w) => { for (let i = 0; i < 3; i++) { if ((v[i] ?? 0) !== (w[i] ?? 0)) return (v[i] ?? 0) > (w[i] ?? 0); } return true; };
+  const alts = String(range ?? '').split('||').map((a) => a.trim()).filter(Boolean);
+  if (!alts.length) return true;
+  return alts.some((alt) => alt.split(/\s+/).every((part) => {
+    const m = part.match(/^(>=|\^|~)?v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+    if (!m) return true;
+    const w = [m[2], m[3], m[4]].map((n) => Number(n ?? 0));
+    if (m[1] === '^' || m[1] === '~') return v[0] === w[0] && (m[1] === '^' || v[1] === w[1]) && ge(w);
+    return ge(w);
+  }));
+}
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
 if (!isMain) {
   // Imported for its helpers (tests): run nothing.
@@ -38,9 +53,14 @@ if (!isMain) {
   const recorded = adr.match(/^\|[^|\n]*hosting[^|\n]*\|([^|\n]+)/im)?.[1] ?? '';
   const host = args.host ?? (/@opennextjs\/cloudflare|wrangler/.test(pkg) ? 'cloudflare'
     : existsSync(join(dir, 'vercel.json')) || /^\s*vercel/i.test(recorded) ? 'vercel' : 'cloudflare');
+  // The host's tool may need a newer Node.js than this computer has (C15): say so before any sign-in, so the founder
+  // updates it with their own installer (it may ask for an administrator) instead of a sign-in that can't work.
+  const toolPkg = [join(dir, 'node_modules', 'wrangler', 'package.json'), join(dir, 'apps', 'web', 'node_modules', 'wrangler', 'package.json')].map(read).find(Boolean);
+  const needs = host === 'cloudflare' && toolPkg ? (JSON.parse(toolPkg).engines?.node ?? '') : '';
+  const node = { version: process.version, needs: needs || 'any', ok: meetsNode(needs, process.version) };
   const tools = {
     vercel: host === 'vercel' ? (sh('vercel whoami').ok ? 'signed in' : sh('vercel --version').ok ? 'not signed in: the founder runs `vercel login`' : 'not installed: `npm i -g vercel`') : 'not needed',
-    wrangler: host === 'cloudflare' ? (sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
+    wrangler: host === 'cloudflare' ? (!node.ok ? `Node.js ${process.version} is too old for Cloudflare's tool (needs ${needs}): the founder updates Node.js first, with its installer from nodejs.org` : sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
     supabase: existsSync(join(dir, 'supabase')) ? (sh(`${productBin(dir, 'supabase')} projects list`).ok ? 'signed in' : 'not signed in: the founder runs `pnpm exec supabase login`') : 'not needed',
   };
   // Settings the hosting record rules out (no error service) aren't asked for.
@@ -55,7 +75,7 @@ if (!isMain) {
   const lastVerify = verifyDir ? spawnSync('git', ['log', '-1', '--format=%cs', '--', verifyDir], { cwd: dir, encoding: 'utf8' }).stdout.trim() : '';
   console.log(JSON.stringify({
     ok: true, host, custom, parts, decided: /^Status:\s*accepted/m.test(adr),
-    tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `pnpm exec supabase link --project-ref <ref>`') : 'none',
+    node, tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `pnpm exec supabase link --project-ref <ref>`') : 'none',
     settings: { needed: names.length, set: listing ? set.length : 'unknown until signed in', missing: listing ? names.filter((n) => !set.includes(n)) : names },
     lastVerify: lastVerify || 'never',
   }, null, 1));
