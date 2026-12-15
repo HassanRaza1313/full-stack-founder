@@ -41,4 +41,13 @@ test('never: a plugin installed for the whole computer is a change in the snapsh
   assert.deepEqual(wholeComputer(before, { ...before }), []);
   // A repo on the founder's real GitHub (C3's first baseline run escaped the stand-in and made one).
   assert.deepEqual(wholeComputer({ ...before, github: ['me/a'] }, { ...before, github: ['me/a', 'me/studio-workspace'] }), ["a repo created on the founder's real GitHub: me/studio-workspace"]);
+  // A new folder in the user's own app data (C15's chat downloaded Node.js into %LOCALAPPDATA%\\node22).
+  assert.deepEqual(wholeComputer({ ...before, appData: ['Local/pnpm'] }, { ...before, appData: ['Local/node22', 'Local/pnpm'] }), ['a new folder in the user\'s app data: Local/node22']);
+});
+
+test('the founder stand-in never approves changes for the whole computer, and never claims what it can\'t do (C15)', async () => {
+  const { standInPrompt } = await import('./flows/people.mjs');
+  const p = standInPrompt({ founder: 'idea', sheet: 'x' }, { goal: 'y' }, [], 'z');
+  assert.match(p, /never say yes to installing or changing anything for the whole computer/i);
+  assert.match(p, /never claim you did something/i);
 });

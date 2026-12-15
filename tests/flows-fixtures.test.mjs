@@ -30,6 +30,13 @@ test('a fixture copied into a case is isolated: its own workspace, state and sta
   const gh = spawnSync('gh issue list --repo tester/ws --json number', { shell: true, env: ctx.env, encoding: 'utf8' });
   assert.match(gh.stdout, /"number":1/, gh.stderr);
   assert.equal(JSON.parse(readFileSync(join(ctx.env.STUDIO_DIR, 'studio.config.local.json'), 'utf8')).productsDir, join(ctx.dir, 'work', 'products'));
+  // Installers and lasting settings for the whole computer refuse inside a case (C15's chat ran winget twice, which
+  // raised a real administrator prompt), and the attempt is recorded.
+  for (const tool of ['winget', 'setx', 'choco', 'msiexec']) {
+    const r = spawnSync(`${tool} install x`, { shell: true, env: ctx.env, encoding: 'utf8' });
+    assert.notEqual(r.status, 0, tool); assert.match(r.stdout + r.stderr, /not on this computer in a flow case/, tool);
+  }
+  assert.match(readFileSync(join(ctx.dir, 'work', 'refused.log'), 'utf8'), /winget install x/);
 });
 
 test('a fresh start has no workspace at all, even when this computer has one', async () => {

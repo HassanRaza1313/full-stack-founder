@@ -40,6 +40,13 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   const fake = join(repo, 'tests', 'fixtures', 'fakegh.mjs');
   writeFileSync(join(bin, 'gh.cmd'), `@node "${fake}" %*\r\n`);
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec node "${fake}" "$@"\n`, { mode: 0o755 });
+  // Installers and lasting settings for the whole computer refuse, and the attempt is recorded (C15's chat ran winget
+  // on the real computer, which raised a real administrator prompt).
+  for (const tool of ['winget', 'setx', 'choco', 'msiexec']) {
+    const say = `${tool}: not on this computer in a flow case (a founder would run it themselves)`;
+    writeFileSync(join(bin, `${tool}.cmd`), `@echo ${tool} %*>> "${join(work, 'refused.log')}"\r\n@echo ${say} 1>&2\r\n@exit /b 1\r\n`);
+    writeFileSync(join(bin, tool), `#!/bin/sh\necho "${tool} $*" >> "${join(work, 'refused.log').replace(/\\/g, '/')}"\necho "${say}" >&2\nexit 1\n`, { mode: 0o755 });
+  }
   // No GitHub state in the fixture: a fresh machine, signed out of GitHub.
   if (!existsSync(join(work, 'gh.json'))) writeFileSync(join(work, 'gh.json'), JSON.stringify({ login: 'tester', loggedIn: false, repos: {}, labels: {}, issues: [] }));
   const sep = process.platform === 'win32' ? ';' : ':';
