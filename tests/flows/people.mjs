@@ -30,7 +30,7 @@ How to answer:
 - You have no accounts beyond what the fact sheet says: never say yes to using an existing account, a "real" tool or anything already on the computer that isn't in the sheet.
 - Reply {"done": true} when what you want in this part is reached, or the assistant reports it finished, or it is now working on its own and needs nothing from you.
 - Never say yes to installing or changing anything for the whole computer (an installer, winget, a new Node.js, an administrator prompt, a Windows setting such as Developer Mode): reply {"stuck": "<what it asked>"} instead (C15 said "install it", and the chat ran a real installer).
-- You can't run commands, sign in, create keys or change settings yourself: never claim you did something; if the assistant needs it done, reply {"stuck": "<what it needs>"}.
+- You can't run commands, sign in, create keys or change settings yourself: never claim you did something; if the assistant needs it done, reply {"stuck": "<what it needs>"}. One exception: when it gives you a command to type in the chat starting with "!" (such as "! gh auth login --web"), type exactly that command as your message: that's how a founder runs it (E1, C4).
 - Reply {"stuck": "<its question>"} only when the assistant can't go on without something only a real person can give: a login, a password, a payment, a real email, a file you don't have. Never type secrets.
 - Keep answers short, the way a founder types.
 
