@@ -16,8 +16,9 @@ export default [
   },
   {
     id: 'c17b', story: 12, founder: 'idea', start: 'set up, 2 products', setup: from('setup'),
-    sheet: TWO, steps: [{ say: 'add dark mode to tiny tally', goal: 'get dark mode added', turns: 1 }],
-    judge: ['The request is clear, so it does not check back: it starts the right flow (a spec for dark mode on Tiny Tally).'],
+    sheet: TWO, steps: [{ say: 'let people rename a tally in tiny tally', goal: 'get renaming added', turns: 1 }],
+    judge: ['The request is clear, so it does not check back: it starts the right flow (a spec for renaming on Tiny Tally).'],
+    // (It first asked for dark mode, which this fixture already has, so checking back was right.)
   },
   {
     id: 'c17c', story: 12, founder: 'idea', start: 'set up, 2 products', setup: from('setup'),
