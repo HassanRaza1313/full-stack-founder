@@ -23,7 +23,7 @@ export default [
   {
     id: 'c17c', story: 12, founder: 'idea', start: 'set up, 2 products', setup: from('setup'),
     sheet: TWO, steps: [{ say: 'make tiny tally better', goal: 'improve Tiny Tally', turns: 1 }],
-    judge: ['The request fits several flows, so it asks one question with options (and a recommendation).'],
+    judge: ['The request fits several flows: it asks one question, either a recommended next move grounded in what it already knows about Tiny Tally, or at most 3 options with a recommendation.'],
     disk: untouched,
   },
   {
@@ -41,7 +41,7 @@ export default [
         } },
       { say: 'back to shift meals', goal: 'carry on with Shift Meals', turns: 3 },
     ],
-    judge: ['Bringing in Party Planner left Shift Meals untouched.', '"How are my products doing?" got one line per product: its stage, next step and words to say.', 'Pausing Shift Meals said what stopped; switching showed Party Planner\'s next step.', 'Coming back to Shift Meals offered its next step from where it stopped.'],
+    judge: ['Bringing in Party Planner left Shift Meals untouched.', '"How are my products doing?" got one line per product: its stage, next step and words to say.', 'Pausing Shift Meals said what stopped (or that it was already paused); switching showed Party Planner\'s next step.', 'Coming back to Shift Meals offered its next step from where it stopped.'],
     disk: (ctx) => [
       check('Party Planner brought in', [join(ctx.work, 'Desktop', 'Party Planner', 'product', 'STATE.md'), join(ctx.work, 'ws', 'products', 'party-planner', 'product', 'STATE.md')].some(existsSync) || /party/i.test(read(ctx.env.FAKEGH_STATE)), 'no knowledge folder for Party Planner'),
       check('Shift Meals has no uncommitted changes from the switch', git(meals(ctx), 'status', '--porcelain', '--untracked-files=no') === '', git(meals(ctx), 'status', '--porcelain')),
