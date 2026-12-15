@@ -85,7 +85,10 @@ async function claude(argv, input, cwd, env = process.env) {
 }
 // What a founder approves in their own sessions: the plugin's research agents need the web (C3's first run had none).
 const CHAT_TOOLS = ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Task', 'Agent', 'Skill', 'WebSearch', 'WebFetch'];
-const chat = (words, session, cwd, env) => claude(['-p', '--plugin-dir', plugin, '--output-format', 'json', '--permission-mode', 'acceptEdits',
+// Each turn is one `claude -p` call: work left running in the background ends with it, where the desktop app would
+// report back (E1: C6's design never finished). Said once, as the environment, not as product behaviour.
+const HEADLESS = 'This session runs headless: each turn is one call, and background work ends with the turn. Run long work (design, build, checks) in the foreground and report its result in the same reply.';
+const chat = (words, session, cwd, env) => claude(['-p', '--plugin-dir', plugin, '--output-format', 'json', '--permission-mode', 'acceptEdits', '--append-system-prompt', HEADLESS,
   '--allowedTools', ...CHAT_TOOLS, ...(session ? ['--resume', session] : [])], words, cwd, env);
 const sonnet = (prompt, cwd) => claude(['-p', '--model', 'sonnet', '--output-format', 'json'], prompt, cwd);
 

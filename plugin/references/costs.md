@@ -44,6 +44,6 @@ Measured in sandbox smoke runs of the flows (the repo's `tests/smoke.mjs`), coun
 `About 700k tokens and 1–3 hours (300k measured, the rest estimated). Stopping after step 1 costs about 80k.`
 If `runs.md` holds past runs of this playbook with token counts, use their median instead, and say so.
 
-**Over 1M tokens:** ask once before starting: run it all, or stop at the first **Stop:**.
+**Over 1M tokens:** ask once before starting: run it all, or stop at the first **Stop:**. "Run it all" still stops for a product's first build: the build card's notice (time, cost, agents running commands) and its **go** (E1, C6).
 
 **After each step,** add the tokens its subagents reported to the step's line in `runs.md` (`· 94k tokens`), so estimates turn into measurements.
