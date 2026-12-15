@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail, loadConfig, parseArgs, run, workspaceDir } from './lib.mjs';
+import { fail, loadConfig, notesFolder, parseArgs, run, workspaceDir } from './lib.mjs';
 
 const args = parseArgs();
 import { check } from './voice.mjs';
@@ -87,13 +87,15 @@ if (args.record) {
   if (!['check', 'prove'].includes(stage) || !['green', 'yellow', 'red'].includes(args.light)) fail('Usage: --record <slug> --stage check|prove --light green|yellow|red [--score 7/10] [--next "..."] [--tokens 600k]');
   const ws = workspaceDir();
   const repo = loadConfig(ws).studioRepo;
-  const folder = join(ws, 'ideas', slug);
-  const verdict = join(folder, 'verdict.md');
-  if (!existsSync(verdict)) fail(`No verdict at ideas/${slug}/verdict.md yet.`);
   const gh = (a) => run('gh', a, { capture: true }).out;
   const issues = JSON.parse(gh(['issue', 'list', '-R', repo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,labels,body']) || '[]');
   const issue = issues.find((i) => new RegExp(`^slug:\\s*${slug}\\s*$`, 'm').test(i.body ?? ''));
   if (!issue) fail(`No catalog idea with slug "${slug}".`);
+  // An idea set up as a product before its check keeps its notes in the product's knowledge folder (C18).
+  const notes = notesFolder(ws, loadConfig(ws), slug, issue.body);
+  const folder = notes.folder;
+  const verdict = join(folder, 'verdict.md');
+  if (!existsSync(verdict)) fail(`No verdict at ${notes.rel}/verdict.md yet.`);
 
   // Metadata: set each key in the studio block, adding it if missing.
   const today = new Date().toISOString().slice(0, 10);
@@ -115,13 +117,14 @@ if (args.record) {
   appendFileSync(runs, `${existsSync(runs) && !readFileSync(runs, 'utf8').endsWith('\n') ? '\n' : ''}${today} · ${stage} · done · ${args.light}${args.score ? ` ${args.score}` : ''}${args.tokens ? ` · ${args.tokens} tokens` : ''}\n`);
   run('node', [join(here, 'index.mjs'), folder], { capture: true, allowFail: true });
   writeFileSync(join(folder, 'README.md'), startHere(folder, slug));
-  run('git', ['-C', ws, 'add', '--', join('ideas', slug)], { capture: true });
+  const gitDir = notes.git;
+  run('git', ['-C', gitDir, 'add', '--', notes.rel], { capture: true });
   // Commit only this idea's folder (other work may be in progress), with a fallback identity for a computer that has none.
-  const cfg = (k) => run('git', ['-C', ws, 'config', k], { capture: true, allowFail: true }).out;
+  const cfg = (k) => run('git', ['-C', gitDir, 'config', k], { capture: true, allowFail: true }).out;
   const login = cfg('user.name') ? '' : run('gh', ['api', 'user', '--jq', '.login'], { capture: true, allowFail: true }).out || 'founder';
   const who = [...(cfg('user.name') ? [] : ['-c', `user.name=${login}`]), ...(cfg('user.email') ? [] : ['-c', `user.email=${login}@users.noreply.github.com`])];
-  const committed = run('git', ['-C', ws, ...who, 'commit', '-q', '-m', `${stage}(${slug}): ${args.light}${args.score ? ` ${args.score}` : ''}`, '--', join('ideas', slug)], { capture: true, allowFail: true });
-  const pushed = committed.code === 0 ? run('git', ['-C', ws, 'push', '-q'], { capture: true, allowFail: true }) : { code: 1 };
+  const committed = run('git', ['-C', gitDir, ...who, 'commit', '-q', '-m', `${stage}(${slug}): ${args.light}${args.score ? ` ${args.score}` : ''}`, '--', notes.rel], { capture: true, allowFail: true });
+  const pushed = committed.code === 0 && notes.link ? run('git', ['-C', gitDir, 'push', '-q'], { capture: true, allowFail: true }) : { code: 1 };
   console.log(JSON.stringify({ issue: issue.number, status, card: true, committed: committed.code === 0, pushed: pushed.code === 0, ...(committed.code ? { commitError: committed.err || committed.out } : {}) }));
 }
 

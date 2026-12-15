@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { json, plugin, sandbox, script } from './helpers.mjs';
+import { gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
 
 const write = (root, files) => { for (const [f, b] of Object.entries(files)) { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), b); } };
 
@@ -251,6 +251,28 @@ test('stage --record: one call labels, updates metadata and card, logs, commits 
   assert.match(start, /^# X\n/);
   assert.match(start, /- \*\*\[Where it stands\]\(verdict\.md\)\*\*: the verdict, in one screen/);
   assert.doesNotMatch(start, /case-for/, 'only files that exist are listed');
+});
+
+test('stage --record and card: a product set up before its check keeps the verdict in its own folder (C18)', () => {
+  // Set up with no repo yet, knowledge in its own folder: the check writes <products>/<name>/product/verdict.md.
+  const meta = 'x\n\n<!-- studio\nslug: meals\nlocal: meals\nknowledge: repo\n-->';
+  const s = sandbox({ issues: [{ repo: 'tester/ws', number: 4, title: 'Meals', body: meta, labels: [{ name: 'type:idea' }, { name: 'status:building' }], state: 'OPEN' }] });
+  const repo = gitRepo(join(s.products, 'meals'), { 'product/verdict.md': goodVerdict, 'src/app.js': 'x' });
+  writeFileSync(join(repo, 'src', 'app.js'), 'work in progress');
+  const r = s.run('stage.mjs', ['--record', 'meals', '--stage', 'check', '--light', 'yellow', '--next', 'say: prove meals']);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const i = s.gh().issues[0];
+  assert.match(i.body, /^light: yellow$/m);
+  assert.match(i.body, /\*\*Verdict:\*\* 🟡 Worth proving as a pack plan\./, 'the card finds the verdict');
+  assert.doesNotMatch(i.body, /\[read it\]/, 'no GitHub link for a product only on this computer');
+  assert.match(readFileSync(join(repo, 'product', 'runs.md'), 'utf8'), /· check · done · yellow/);
+  const committed = execFileSync('git', ['-C', repo, 'show', '--name-only', '--format=%s', 'HEAD'], { encoding: 'utf8' });
+  assert.match(committed, /^check\(meals\): yellow/);
+  assert.match(committed, /product\/runs\.md/);
+  assert.doesNotMatch(committed, /src\/app\.js/, 'only the notes are committed');
+  // On GitHub, with knowledge in the repo: the card links to the repo's own file.
+  const st = s.gh(); st.issues[0].body = 'x\n\n<!-- studio\nslug: meals\nrepo: tester/meals\n-->'; writeFileSync(s.env.FAKEGH_STATE, JSON.stringify(st));
+  assert.match(s.run('card.mjs', ['meals', '--dry-run']).stdout, /\[read it\]\(https:\/\/github\.com\/tester\/meals\/blob\/main\/product\/verdict\.md\)/);
 });
 
 test('workspace init in an isolated run leaves this computer\'s settings alone', () => {

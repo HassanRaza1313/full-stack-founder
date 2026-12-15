@@ -41,6 +41,22 @@ export function productDir(repoDir) {
   return alt && existsSync(alt) ? alt : inRepo;
 }
 
+// Where an idea's notes (verdict, runs, brief) live, from its catalog metadata: <workspace>/ideas/<slug>/ until it
+// becomes a product, then the product's knowledge folder (the same rule brief.mjs reads): in the workspace for
+// `knowledge: workspace` or a folder-only product, else <products>/<name>/product/. Returns the folder, the git repo
+// that holds it, the folder's path inside that repo, and the GitHub repo to link to (null when only on this computer).
+export function notesFolder(ws, config, slug, body = '') {
+  const m = (k) => body.match(new RegExp(`^${k}:\\s*(.+?)\\s*$`, 'm'))?.[1] ?? '';
+  const idea = { folder: join(ws, 'ideas', slug), git: ws, rel: `ideas/${slug}`, link: config.studioRepo || null };
+  const name = m('repo') ? m('repo').split('/').pop() : m('local');
+  if (existsSync(idea.folder) || !name) return idea;
+  const inWorkspace = m('knowledge') === 'workspace' || (!m('repo') && m('knowledge') !== 'repo');
+  const found = inWorkspace
+    ? { folder: join(ws, 'products', name, 'product'), git: ws, rel: `products/${name}/product`, link: config.studioRepo || null }
+    : { folder: join(config.productsDir ?? '', name, 'product'), git: join(config.productsDir ?? '', name), rel: 'product', link: m('repo') || null };
+  return existsSync(found.folder) ? found : idea;
+}
+
 // studio.config.json (shared) overlaid by studio.config.local.json (this machine's paths).
 export function loadConfig(dir = workspaceDir({ required: false })) {
   if (!dir) return {};
