@@ -15,12 +15,12 @@ Before anything judges an idea, get the founder's own picture of it, at whatever
 
 One message, the first thing they see (leave out what they've already said or shown):
 
-> What are you bringing? Any mix is fine, most people have more than one:
+> You can bring any mix of these, and most people have more than one:
 > - **The idea itself**, in your head, and what you want from it
 > - **Notes or documents:** a plan, research, Word files (drop them here, or give me the folder)
 > - **Code:** a folder on this computer or a GitHub link
 >
-> Or just tell me about it.
+> What are you bringing? Or just tell me about it.
 
 **First, the inventory** (no agent, no tokens): `node "${CLAUDE_PLUGIN_ROOT}/scripts/inventory.mjs" --dir <each folder they gave> [--idea <slug>]` lists the code, tests, README, documents, deploy config, live address, research and verdict, and marks each stage done, partial or missing. Use it to skip questions it answers, and give the scout only what it leaves open.
 

@@ -47,8 +47,9 @@ export function checkReply(reply) {
     // A list is a choice when its lead-in says so, or the question after it offers alternatives ("…or…?", "which…?");
     // a summary list before "Is this right?" isn't options.
     // Decisions already made ("Choices I made that you can change:") are a summary too (C6).
-    const decided = /\b(I|we) (made|chose|picked|decided|set)\b/i.test(before);
-    const offered = (CHOICE_LEAD.test(before) && !decided) || (questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after));
+    // So is a list they can take any mix of ("You can bring any mix of these"): nothing to choose between (E1, C1).
+    const decided = /\b(I|we) (made|chose|picked|decided|set)\b|\bany mix\b|\bmore than one\b/i.test(before);
+    const offered = !decided && (CHOICE_LEAD.test(before) || (questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after)));
     if (!offered || n < 2) continue;
     if (n > 3) add('max-3-options', `${n} options offered`);
     if (!RECOMMENDS.test(text)) add('recommendation', `${n} options and no recommendation`);

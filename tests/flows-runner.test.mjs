@@ -76,7 +76,9 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   // Start it, wait until the first turn is recorded, then cut the power (kill it).
   const child = spawn('node', [runner, ...s.args], { env: s.env, stdio: 'ignore' });
   const file = join(s.root, 'out', 'r1', 'run.json');
-  for (let i = 0; i < 400 && !(existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
+  // The record may be read mid-write: a half-written file is just "not yet".
+  const turns = () => { try { return JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length; } catch { return 0; } };
+  for (let i = 0; i < 400 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
   child.kill('SIGKILL');
   if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
   assert.equal(s.ledger().cases.t1.turns.length, 1);

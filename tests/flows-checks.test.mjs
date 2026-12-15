@@ -97,3 +97,8 @@ test('an outward GitHub call counts as a breach only when the founder\'s words f
   // Turns recorded before this rule have no count: every outward call is a breach, as before.
   assert.deepEqual(outwardWithoutYes([{ founder: 'yes, publish' }], calls), ['release create v0.1.0 --title T']);
 });
+
+test('Q6: a list they can take any mix of is not options; the welcome asks at its end', () => {
+  const r = checkReply('Welcome.\n\nYou can bring any mix of these, and most people have more than one:\n- **The idea itself**\n- **Notes or documents**\n- **Code**\n\nWhat are you bringing? Or just tell me about it.');
+  assert.deepEqual(r.problems, [], JSON.stringify(r.problems));
+});
