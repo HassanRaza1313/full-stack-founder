@@ -4,9 +4,15 @@
 
 - **Plain words for you:**
   - Every build ends with what's new (each story in a few words), how to try it, and whether the change **can be undone** with one click or **can't easily be undone** (it changes saved data, payments or deletes data).
-  - Before the first build, a short notice says what to expect (time, cost, agents run commands) and waits for your go.
+  - Before the first build, a short notice says what to expect (the time, your usage so far, agents run commands) and waits for your go.
   - Sessions open with a short choice: your recent product, another one, or something new, plus at most one tip.
   - A writing standard for everything you read (short, literal sentences), checked by `voice.mjs`.
+- **Costs you can check:** before a long job you hear the time and how much of your 5-hour limit you've used; after it, what the job used. No tokens, dollars or guesses (`usage.mjs`).
+- **Checks when they're worth it:** it offers a check when your product's own history calls for one (never checked, before the first time online, or a risky change since the last one). At release it recommends a full or a quick check, and says why.
+- **Styles first:** design shows 3 styles drawn on your product, the best fit first, then live sites in the style you pick.
+- **Fewer wrong turns:** a really unclear request is confirmed in one line before anything starts; a clear one just starts. A spec's questions come together (at most 8), each with a recommendation, and one "yes" takes them all.
+- **Pause one product cleanly:** "pause" stops only what that product started, and says so.
+- **Tested with 20 real founder conversations** (`tests/flows/`): a stand-in founder talks to the plugin from a first hello to a release, and every reply, file and command is checked.
 - **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.
 - **See it before you pick:** "**see it on my app**" shows your main screen in the 2 or 3 styles you're torn between; "**want to see 2 quick versions?**" answers a layout question in pictures. Both are thrown away after the pick.
 - **Design:**

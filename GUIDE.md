@@ -4,7 +4,7 @@ From install to paying customers, step by step. No experience needed.
 
 **How it works:** you type in plain words and it does the work. It stops and asks you whenever a decision is yours. Type the short commands shown here, or just say what you want to `/founder:ceo`.
 
-**Contents:** [1. Install](#1-install) · [2. Start](#2-start-say-what-youre-bringing) · [3. Check](#3-check-an-idea-about-10-minutes) · [4. Prove](#4-prove-it-will-people-pay) · [5. Build](#5-build-it) · [6. Put it online](#6-put-it-online) · [7. Launch and sell](#7-launch-brand-and-customers) · [8. Your own code](#8-bring-in-what-you-already-have) · [9. Every day](#9-every-day) · [10. Set up](#10-set-up) · [11. Save tokens](#11-save-tokens) · [Words](#words-youll-see) · [If something breaks](#if-something-breaks)
+**Contents:** [1. Install](#1-install) · [2. Start](#2-start-say-what-youre-bringing) · [3. Check](#3-check-an-idea-about-10-minutes) · [4. Prove](#4-prove-it-will-people-pay) · [5. Build](#5-build-it) · [6. Put it online](#6-put-it-online) · [7. Launch and sell](#7-launch-brand-and-customers) · [8. Your own code](#8-bring-in-what-you-already-have) · [9. Every day](#9-every-day) · [10. Set up](#10-set-up) · [11. Stay within your plan](#11-stay-within-your-plan) · [Words](#words-youll-see) · [If something breaks](#if-something-breaks)
 
 ---
 
@@ -214,9 +214,10 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 
 ---
 
-## 11. Save tokens
+## 11. Stay within your plan
 
-- **See the cost first.** Every step shows its estimate and where you can stop.
+- **See where you stand first.** Before a long job, it says how long it takes and how much of your 5-hour limit you've used. When it's done, it says what the job used. A new job's share can't be known in advance.
+- **Stopped by the limit?** Your work is saved. A build waits for the reset and carries on.
 - **Switch off connectors you don't need** (mail, calendar, docs) for founder sessions. Every helper agent loads them before it starts.
 - **Research runs lean by default.** A cheaper model gathers the evidence once, and the judging model reads only the notes.
 - **Stop after Check** when you only need a quick answer: it's enough to drop a weak idea.
@@ -236,7 +237,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 | **Board** | Three advisers who vote on big decisions |
 | **Proof** | The tests and screenshots that show a change works |
 | **P1** | A serious problem. It ships only at zero |
-| **Tokens** | How Claude measures work. Each step shows its estimate first |
+| **5-hour limit** | How much Claude work your plan allows in each 5 hours. Long jobs say how much you've used |
 
 ## If something breaks
 

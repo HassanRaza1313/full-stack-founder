@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
-import { productDir } from './lib.mjs';
+import { productDir, run } from './lib.mjs';
 
 let input = {};
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { process.exit(0); }
@@ -25,7 +25,7 @@ const top = git('rev-parse', '--show-toplevel').stdout?.trim();
 if (!top) process.exit(0);
 // A product repo: its knowledge folder has services.json (in the repo, or in the workspace for adopted products).
 if (!existsSync(join(productDir(top), 'services.json'))) process.exit(0);
-if (spawnSync('gitleaks', ['version'], { encoding: 'utf8', shell: process.platform === 'win32' }).status !== 0) process.exit(0);
+if (run('gitleaks', ['version'], { capture: true, allowFail: true }).code !== 0) process.exit(0);
 
 const report = join(top, '.artifacts', `gitleaks-${kind}.json`);
 mkdirSync(join(top, '.artifacts'), { recursive: true });
@@ -38,13 +38,19 @@ else {
   args = ['detect', '--source', top, ...(upstream ? ['--log-opts', '@{u}..HEAD'] : []), ...common];
 }
 // A staged commit made in the same command (`git add . && git commit`) isn't staged yet; the push check still covers it.
-const r = spawnSync('gitleaks', args, { encoding: 'utf8', shell: process.platform === 'win32' });
-if (r.status === 3) {
+// run() quotes the paths: unquoted, a product in a folder with a space was never scanned (flow case C4).
+const r = run('gitleaks', args, { capture: true, allowFail: true });
+if (r.code === 3) {
   let found = [];
   try { found = JSON.parse(readFileSync(report, 'utf8')).map((f) => `${f.File}:${f.StartLine} (${f.RuleID})`); } catch {}
   console.error(`Stopped: gitleaks found what look like secrets in this ${kind}: ${found.slice(0, 5).join(', ') || 'see the report'}. `
     + `Move them to .env (ignored by git) and use the variable instead, then try again. Report: ${report}. `
     + 'If one is a false alarm (a test key, an example), add it to .gitleaksignore and say so to the user.');
+  process.exit(2);
+}
+// A scan that fails to run lets a commit through (it stays on this computer), never a push.
+if (r.code !== 0 && kind === 'push') {
+  console.error(`Stopped: the secret scan couldn't run, so nothing was pushed. ${r.err.split(/\r?\n/).pop()}`);
   process.exit(2);
 }
 process.exit(0);

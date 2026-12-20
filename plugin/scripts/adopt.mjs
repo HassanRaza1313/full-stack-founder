@@ -56,14 +56,20 @@ if (localOnly && knowledge === 'repo' && !args['create-repo']) fail('A folder wi
 if (!config.productsDir) fail('No products folder is set. Say "set everything up" first.');
 const home = join(config.productsDir, folderName);
 const skipDirs = new Set(['node_modules', '.venv', 'venv', '$RECYCLE.BIN', 'System Volume Information', 'AppData', 'Library', '.cache', 'site-packages', 'dist', 'build', '.git']);
+// A repo's GitHub address from its .git/config: starting git for each repo on a drive took over 8 minutes (C4).
+const originOf = (d) => {
+  try { return readFileSync(join(d, '.git', 'config'), 'utf8').match(/\[remote "origin"\][^[]*?\burl\s*=\s*(\S+)/)?.[1] ?? null; }
+  catch { return git(d, 'remote', 'get-url', 'origin'); } // .git is a file (a worktree)
+};
 function findCopies() {
+  // A folder that isn't on GitHub has nothing to match other copies by.
+  if (!repo) return [given];
   const roots = [...new Set([dirname(config.productsDir), config.productsDir, homedir(), given && dirname(given)].filter(Boolean).map((r) => resolve(r)))];
   const found = new Set();
   const visit = (d, depth) => {
     let entries; try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
     if (entries.some((e) => e.name === '.git')) {
-      const origin = git(d, 'remote', 'get-url', 'origin');
-      if (repo ? ghRepoOf(origin)?.toLowerCase() === repo.toLowerCase() : resolve(d) === given) found.add(resolve(d));
+      if (ghRepoOf(originOf(d))?.toLowerCase() === repo.toLowerCase()) found.add(resolve(d));
       return;
     }
     if (depth >= 3) return;
@@ -139,6 +145,7 @@ if (args.consolidate) {
 }
 
 // 5. A GitHub repo for a folder that has none: private, with secrets kept out.
+let secretScan;
 if (localOnly && args['create-repo']) {
   const owner = run('gh', ['api', 'user', '--jq', '.login'], { capture: true }).out;
   if (!git(codeDir, 'rev-parse', '--git-dir')) run('git', ['-C', codeDir, 'init', '-b', 'main']);
@@ -146,8 +153,13 @@ if (localOnly && args['create-repo']) {
   const ignore = existsSync(gi) ? readFileSync(gi, 'utf8') : '';
   const need = ['.env', '.env.*', '!.env.example', 'node_modules/', '.venv/', '__pycache__/', '.artifacts/'].filter((l) => !ignore.split(/\r?\n/).includes(l));
   if (need.length) writeFileSync(gi, `${ignore}${ignore && !ignore.endsWith('\n') ? '\n' : ''}${need.join('\n')}\n`);
-  const leaks = spawnSync('gitleaks', ['detect', '--no-git', '--source', codeDir, '--no-banner', '--exit-code', '3'], { encoding: 'utf8', shell: process.platform === 'win32' });
-  if (leaks.status === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then run adopt again.');
+  // The path is quoted by run(): unquoted, a folder with a space ("Party Planner") was never scanned (flow case C4).
+  if (run('gitleaks', ['version'], { capture: true, allowFail: true }).code === 0) {
+    const leaks = run('gitleaks', ['detect', '--no-git', '--source', codeDir, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
+    if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then run adopt again.');
+    if (leaks.code !== 0) fail(`The secret scan couldn't run, so nothing was pushed. ${leaks.err.split(/\r?\n/).pop()}`);
+    secretScan = 'clean';
+  } else secretScan = "not run: gitleaks isn't installed. Tell the user their code went to their private repo unscanned, and offer to install it";
   run('git', ['-C', codeDir, 'add', '-A']);
   if (git(codeDir, 'status', '--porcelain')) run('git', ['-C', codeDir, '-c', 'user.email=' + (git(codeDir, 'config', 'user.email') || `${owner}@users.noreply.github.com`), '-c', 'user.name=' + (git(codeDir, 'config', 'user.name') || owner), 'commit', '-m', 'Initial commit']);
   run('gh', ['repo', 'create', `${owner}/${slug}`, '--private', '--source', codeDir, '--remote', 'origin', '--push']);
@@ -248,4 +260,4 @@ if (existing) {
 }
 rmSync(bodyFile, { force: true });
 
-console.log(JSON.stringify({ ...plan, repo, codeDir, retired, mediaCreated: mediaOk, catalogIssue: number, next: 'Ask the user for their ideas (intake.mjs), then fill the brief, build plan, idea review and setup (env.mjs), per /founder:adopt.' }, null, 1));
+console.log(JSON.stringify({ ...plan, repo, codeDir, secretScan, retired, mediaCreated: mediaOk, catalogIssue: number, next: 'Ask the user for their ideas (intake.mjs), then fill the brief, build plan, idea review and setup (env.mjs), per /founder:adopt.' }, null, 1));

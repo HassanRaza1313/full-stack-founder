@@ -303,6 +303,22 @@ test('secret check: does nothing for other commands or outside product repos, an
   assert.equal(hook(s.root, `git -C "${app}" status`).status, 0, 'status is not a commit');
 });
 
+test('secret check: a product in a folder with a space is scanned too; a push whose scan fails to run is stopped (C4)', async () => {
+  const { fakeGitleaks, gitRepo } = await import('./helpers.mjs');
+  const s = sandbox(); fakeGitleaks(s);
+  const hook = (cwd, command) => spawnSync('node', [script('secret-check.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd, tool_input: { command } }) });
+  const app = gitRepo(join(s.root, 'Product Catalog', 'app'), { 'product/services.json': '{}' });
+  writeFileSync(join(app, 'pay.js'), 'const key = "sk_live_TESTKEY";\n');
+  execFileSync('git', ['-C', app, 'add', 'pay.js']);
+  const r = hook(app, 'git commit -m "pay"');
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /secrets/);
+  fakeGitleaks(s, { broken: true });
+  const p = hook(app, 'git push');
+  assert.equal(p.status, 2, 'never push unscanned');
+  assert.match(p.stderr, /couldn't run/);
+});
+
 test('inventory: lists code, tests, documents and deploy files, and marks the stages', () => {
   const s = sandbox();
   const app = join(s.root, 'app');
