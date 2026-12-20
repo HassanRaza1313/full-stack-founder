@@ -130,6 +130,17 @@ test('"Here are my suggestions" is a recommendation (E1, C5)', () => {
   assert.ok(!r.problems.some((p) => p.check === 'recommendation'), JSON.stringify(r.problems));
 });
 
+test('the steps that follow a pick aren\'t options themselves (E1, C14)', () => {
+  const reply = `**What happens after your pick**
+1. **The check:** a fresh reviewer checks this exact version.
+2. **Release notes:** I write them in plain words.
+3. **Saving to GitHub:** I'll show you what would be sent.
+4. **Going live:** skipped, because the app isn't online yet.
+
+I recommend the full check, because saved data changed. **Full check (about 12 minutes) or quick check (about 3 minutes)?**`;
+  assert.deepEqual(checkReply(reply).problems.filter((p) => p.check === 'max-3-options'), []);
+});
+
 test('a summary under its own heading isn\'t a list of options, whatever the next question asks (E1, C4)', () => {
   const list = '- **Decided:** parties at home.\n- **Missing:** a budget.\n- **Planned:** a tracker.\n- **Built:** a page.\n\n';
   const options = (t) => checkReply(t).problems.filter((p) => /options|recommendation/.test(p.check));

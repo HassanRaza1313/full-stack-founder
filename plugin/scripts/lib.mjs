@@ -178,6 +178,8 @@ export function addProductPlugins(dir) {
 /** The product's lint (Biome) leaves Claude Code's own folder alone: Claude Code rewrites .claude/settings.json in its
  * own format whenever plugins change, so linting it fails `pnpm check` for nothing. */
 export const CLAUDE_IGNORE = '!**/.claude';
+/** Reports aren't code: a saved speed report made `pnpm check` fail after a full check (C14). */
+export const AUDITS_IGNORE = '!**/audits';
 export function lintSkipsClaude(dir) {
   const file = join(dir, 'biome.json');
   let b; try { b = JSON.parse(readFileSync(file, 'utf8')); } catch { return; }

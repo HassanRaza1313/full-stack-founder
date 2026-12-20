@@ -52,7 +52,8 @@ export function checkReply(reply) {
     // a summary list before "Is this right?" isn't options.
     // Decisions already made ("Choices I made that you can change:") are a summary too (C6).
     // So is a list they can take any mix of ("You can bring any mix of these"): nothing to choose between (E1, C1).
-    const decided = /\b(I|we) (made|chose|picked|decided|set)\b|\bany mix\b|\bmore than one\b/i.test(before);
+    // And so are the steps that follow the pick ("**What happens after your pick**", E1, C14).
+    const decided = /\bwhat happens\b|\b(I|we) (made|chose|picked|decided|set)\b|\bany mix\b|\bmore than one\b/i.test(before);
     // Under its own bold heading ("**What you already have:**"), a list is a summary, whatever the next question asks (E1, C4).
     const headed = /^\s*\*\*[^*]+\*\*:?\s*$/.test(lines[i - 1]?.trim() ? lines[i - 1] : lines[i - 2] ?? '');
     const offered = !decided && (CHOICE_LEAD.test(before) || (!headed && questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after)));

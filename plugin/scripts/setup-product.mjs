@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addProductPlugins, CLAUDE_IGNORE, fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
+import { addProductPlugins, AUDITS_IGNORE, CLAUDE_IGNORE, fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
 import { PARTS, resolveUses, trim } from './trim-template.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -174,7 +174,7 @@ if (!args['skip-install']) {
   biome.vcs = { enabled: true, clientKind: 'git', useIgnoreFile: true };
   biome.css = { parser: { tailwindDirectives: true } };
   // Claude Code's own folder isn't the product's code: it rewrites .claude/settings.json in its own format.
-  biome.files = { ...biome.files, includes: ['**', CLAUDE_IGNORE] };
+  biome.files = { ...biome.files, includes: ['**', CLAUDE_IGNORE, AUDITS_IGNORE] };
   // Quality in rules, not in reviews: what a review would otherwise keep finding fails the lint on write.
   // Our rules, each a GritQL file in .biome/ (raw colours, outside services, settings, effects, type casts).
   biome.plugins = readdirSync(join(target, '.biome')).filter((f) => f.endsWith('.grit')).sort().map((f) => `./.biome/${f}`);

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Finishes a Check or Prove in one call, so the chat doesn't spend a turn per chore.
+//   --mark <slug> --status building|shipped|… [--next "<words>"]   Sets an idea's stage and next step, and nothing
+//                          else in it (C13: edited by hand, its description was wiped).
 //   --lint <verdict.md>    Checks the verdict against references/verdict.md: length, the four parts, no shorthand,
 //                          and the writing standard (voice.mjs).
 //   --record <slug> --stage check|prove --light green|yellow|red [--score 7/10] [--next "<words>"] [--tokens 600k]
@@ -81,6 +83,29 @@ if (args.start) {
   console.log(JSON.stringify({ issue: issue.number, status: 'researching' }));
 }
 
+// Sets keys in an idea's studio block, adding each one that's missing; everything else in the text stays.
+const withMeta = (text, set) => Object.entries(set).filter(([, v]) => v).reduce((body, [k, v]) => {
+  const line = `${k}: ${v}`;
+  const has = new RegExp(`^${k}:.*$`, 'm');
+  return has.test(body) ? body.replace(has, () => line) : body.replace(/<!-- studio\r?\n/, (m) => `${m}${line}\n`);
+}, text);
+
+if (args.mark) {
+  if (!/^[a-z]+$/.test(args.status ?? '')) fail('Usage: --mark <slug> --status building|shipped [--next "..."]');
+  const repo = loadConfig(workspaceDir()).studioRepo;
+  const gh = (a) => run('gh', a, { capture: true }).out;
+  const issue = JSON.parse(gh(['issue', 'list', '-R', repo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,labels,body']) || '[]')
+    .find((i) => new RegExp(`^slug:\\s*${args.mark}\\s*$`, 'm').test(i.body ?? ''));
+  if (!issue) fail(`No catalog idea with slug "${args.mark}".`);
+  const file = join(tmpdir(), `mark-${args.mark}-${process.pid}.md`);
+  writeFileSync(file, withMeta(issue.body, { next: args.next, updated: new Date().toISOString().slice(0, 10) }));
+  const label = `status:${args.status}`;
+  const old = issue.labels.map((l) => l.name).filter((n) => n.startsWith('status:') && n !== label);
+  gh(['issue', 'edit', String(issue.number), '-R', repo, '--body-file', file, '--add-label', label, ...old.flatMap((n) => ['--remove-label', n])]);
+  run('node', [join(here, 'card.mjs'), args.mark], { capture: true, allowFail: true });
+  console.log(JSON.stringify({ issue: issue.number, status: args.status }));
+}
+
 if (args.record) {
   const slug = args.record;
   const stage = args.stage;
@@ -99,13 +124,7 @@ if (args.record) {
 
   // Metadata: set each key in the studio block, adding it if missing.
   const today = new Date().toISOString().slice(0, 10);
-  const set = { light: args.light, score: args.score, next: args.next, updated: today };
-  let body = issue.body;
-  for (const [k, v] of Object.entries(set)) {
-    if (!v) continue;
-    const line = `${k}: ${v}`;
-    body = new RegExp(`^${k}:.*$`, 'm').test(body) ? body.replace(new RegExp(`^${k}:.*$`, 'm'), () => line) : body.replace(/<!-- studio\n/, (m) => `${m}${line}\n`);
-  }
+  const body = withMeta(issue.body, { light: args.light, score: args.score, next: args.next, updated: today });
   const tmp = join(tmpdir(), `stage-${slug}-${process.pid}.md`);
   writeFileSync(tmp, body);
   const status = stage === 'check' ? 'exploring' : 'researching';
@@ -128,4 +147,4 @@ if (args.record) {
   console.log(JSON.stringify({ issue: issue.number, status, card: true, committed: committed.code === 0, pushed: pushed.code === 0, ...(committed.code ? { commitError: committed.err || committed.out } : {}) }));
 }
 
-if (!args.lint && !args.record && !args.start) console.log('Usage: node stage.mjs --lint <verdict.md> | --record <slug> --stage check|prove --light <l> [--score] [--next] [--tokens]');
+if (!args.lint && !args.record && !args.start && !args.mark) console.log('Usage: node stage.mjs --lint <verdict.md> | --record <slug> --stage check|prove --light <l> [--score] [--next] [--tokens]');

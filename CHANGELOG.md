@@ -35,6 +35,12 @@
 - **Fixes:**
   - **the secret scan covers folders with a space in their name:** the scan failed on them without a word, so code could be saved to GitHub unscanned. Now a scan that can't run stops the upload;
   - bringing in your own code no longer searches the whole drive for minutes;
+  - each build gets a branch named after its feature (every build used `build/specs`);
+  - a build's closing words say where it is, what to say next and what your yes does, and a build not on GitHub no longer says it is;
+  - the next step in your product's notes is updated with every stage;
+  - new products keep the whole sentence about organisations in their Terms page;
+  - marking an idea as shipped changes only its stage and next step, never its description;
+  - saved test reports no longer fail a new product's own checks;
   - setup stopped at its lint step (the ratchet broke the product's own strict lint);
   - a product not on GitHub yet no longer shows a link to a repo that doesn't exist;
   - a verify rerun reports only its own cost;

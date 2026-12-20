@@ -22,7 +22,7 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
    - `commit`: the last agent commits its changes, then `run` again.
    - `done`: step 4, with `whatsNew`, `tryIt`, `undo`, `report` and the technical detail.
    No `claude` CLI: loop `build.mjs" next` instead, starting each agent it lists (at once when `parallel`) with its `brief` and `task` word for word.
-4. **Mark the idea** `status:building` (`gh issue edit`), then `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set stage=building "engineering=<spec> built, <the runner's test counts>, review rounds <n>" "next=say: <verify it if `checkpoint.mjs verify --dir .` says so; else the next build>" --commit "Build <spec>"`.
+4. **Mark the idea** building (`stage.mjs --mark <slug> --status building`), then `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set stage=building "engineering=<spec> built, <the runner's test counts>, review rounds <n>" "next=say: <verify it if `checkpoint.mjs verify --dir .` says so; else the next build>" --commit "Build <spec>"`.
 5. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" build --dir .`. Do whatever it lists, then run it again.
 6. **Learn:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/learn.mjs" --dir .`. Proposed rules: one line each, ask which to add. Each yes: `learn.mjs --accept <kind> --dir .`, then one `builder` with its `task`.
 7. **Close, in plain words, in this order:** "What people can do now:" and the `whatsNew` lines; `tryIt`; `where`; `undo`, always, as it is; `usage`; that next step (with its `why`) or "**pause**". Last, the one question: `ask` (yes: `onYes`), step 6's rules with it. Test counts and the report's path only on "**show me the detail**" or `detail: technical`.

@@ -253,6 +253,18 @@ test('stage --record: one call labels, updates metadata and card, logs, commits 
   assert.doesNotMatch(start, /case-for/, 'only files that exist are listed');
 });
 
+test('stage --mark: a shipped idea changes stage and next step and keeps its description (C13)', () => {
+  const body = 'Count things with one tap.\n\nWhy: shopkeepers asked.\n\n<!-- studio\nslug: x\nrepo: tester/x\nnext: old\n-->';
+  const s = sandbox({ issues: [{ repo: 'tester/ws', number: 3, title: 'X', body, labels: [{ name: 'type:idea' }, { name: 'status:building' }], state: 'OPEN' }] });
+  const r = s.run('stage.mjs', ['--mark', 'x', '--status', 'shipped', '--next', 'say: how are users reacting to X?']);
+  assert.equal(r.status, 0, r.stderr);
+  const i = s.gh().issues[0];
+  assert.deepEqual(i.labels.map((l) => l.name).sort(), ['status:shipped', 'type:idea']);
+  assert.match(i.body, /Count things with one tap\.\n\nWhy: shopkeepers asked\./);
+  assert.match(i.body, /^next: say: how are users reacting to X\?$/m);
+  assert.match(i.body, /^repo: tester\/x$/m);
+});
+
 test('stage --record and card: a product set up before its check keeps the verdict in its own folder (C18)', () => {
   // Set up with no repo yet, knowledge in its own folder: the check writes <products>/<name>/product/verdict.md.
   const meta = 'x\n\n<!-- studio\nslug: meals\nlocal: meals\nknowledge: repo\n-->';
