@@ -26,7 +26,7 @@ const runName = args.run ?? new Date().toISOString().slice(0, 10);
 const runDir = join(process.env.FLOW_OUT ?? resolve(repo, '..', '_smoke', 'flows'), runName);
 const ledgerFile = join(runDir, 'run.json');
 const CLAUDE = process.env.FLOW_CLAUDE || 'claude';
-export const RELAYED = /\b(hit|reached) (its|your|the account's) [\w -]*limit\b.{0,200}\b(reset|resets)\b/is;
+export const RELAYED = /\b(hit|reached) (its|your|the account's) [\w -]*limit\b.{0,200}\b(reset|resets)\b|\busage limit (was|has been) reached\b/is;
 const WAIT_MS = Number(process.env.FLOW_LIMIT_WAIT_MS ?? 15 * 60_000);
 // A usage limit stops the run by default (the founder restarts it with --resume); FLOW_LIMIT_MAX_HOURS waits instead.
 const WAIT_MAX_MS = Number(process.env.FLOW_LIMIT_MAX_HOURS ?? 0) * 3600_000;
@@ -202,7 +202,7 @@ function writeReport(def, c) {
   lines.push('## Checks', '');
   for (const f of c.fixed) for (const p of f.problems) lines.push(`- ✗ turn ${f.turn} · ${p.check}: ${p.detail}`);
   for (const f of c.fixed) for (const p of f.warnings ?? []) lines.push(`- ⚠ turn ${f.turn} · ${p.check}: ${p.detail}`);
-  for (const p of c.judge.points ?? []) lines.push(`- ${p.yes ? '✓' : '✗'} judge · ${p.point}${p.quote ? ` ("${p.quote}")` : ''}`);
+  for (const p of c.judge.points ?? []) lines.push(`- ${p.yes ? '✓' : '✗'} judge · ${p.point}${p.quote ? ` ("${p.quote}")` : ''}${!p.yes && p.how ? `: ${p.how}` : ''}`);
   for (const d of [...c.disk, ...c.never]) lines.push(`- ${d.ok ? '✓' : '✗'} ${d.check}${d.detail ? `: ${d.detail}` : ''}`);
   lines.push('', '## Conversation', '');
   for (const t of c.turns) lines.push(`**Founder:** ${t.founder}`, '', ...(t.said?.length ? ['**Chat, while working:**', '', ...t.said.map((x) => `> ${x.replace(/\n/g, '\n> ')}`), ''] : []), `**Chat:**`, '', t.reply, '', '---', '');

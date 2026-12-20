@@ -54,8 +54,8 @@ const runs = existsSync(join(dir, '.artifacts')) ? readdirSync(join(dir, '.artif
 const perRun = runs.map((f) => read(f).split(/\r?\n/).filter(Boolean).reduce((s, l) => { try { const e = JSON.parse(l); return { usd: s.usd + (e.cost ?? 0), min: s.min + (e.seconds ?? 0) / 60 }; } catch { return s; } }, { usd: 0, min: 0 })).filter((r) => r.usd > 0);
 const avg = (k) => perRun.reduce((n, r) => n + r[k], 0) / perRun.length;
 const cost = {
-  full: perRun.length ? { usd: Math.round(avg('usd') * 100) / 100, minutes: Math.max(5, Math.round(avg('min') + 5)), source: `measured on this product (${perRun.length} check${perRun.length > 1 ? 's' : ''})` } : { usd: 1.5, minutes: 12, source: 'estimate (a small app: 8–13 minutes)' },
-  quick: { usd: 0.3, minutes: 3, source: 'estimate (the scripted checks and the key flows, one agent)' },
+  full: perRun.length ? { minutes: Math.max(5, Math.round(avg('min') + 5)), source: `measured on this product (${perRun.length} check${perRun.length > 1 ? 's' : ''})` } : { minutes: 12, source: 'estimate (a small app: 8–13 minutes)' },
+  quick: { minutes: 3, source: 'estimate (the scripted checks and the key flows, one agent)' },
 };
 
 let recommend; let why;

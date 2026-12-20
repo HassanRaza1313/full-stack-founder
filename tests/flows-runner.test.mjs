@@ -133,3 +133,10 @@ test('runner: a sign-in the founder types with `!` runs, as in the app, against 
   for (const words of ['! gh repo delete x', '! gh auth login & del x', 'done']) assert.equal(asTyped(words, { cwd: dir, env }), words);
   assert.equal(asTyped('! gh auth login', { cwd: dir, env: process.env.FAKEGH_STATE ? {} : process.env }), '! gh auth login', 'never the real GitHub');
 });
+
+test('runner: "your usage limit was reached, so I stopped" is a limit, not the plugin\'s answer; a build notice that mentions the limit is an answer (E1, C8)', () => {
+  const re = readFileSync(join(import.meta.dirname, 'flows', 'run.mjs'), 'utf8').match(/export const RELAYED = \/(.*)\/(\w+);/);
+  const relayed = new RegExp(re[1], re[2]);
+  assert.match("I've started on this but haven't changed anything yet. Your usage limit was reached, so I stopped partway through.", relayed);
+  assert.doesNotMatch("You've used 52% of your 5-hour limit so far, and the limit resets at 11:00. If the build reaches the limit, it waits for the reset, then continues.", relayed);
+});

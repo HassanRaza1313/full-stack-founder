@@ -447,7 +447,7 @@ if (!L || L.phase === 'done') {
   const branch = current && ![main, 'main', 'master'].includes(current) ? current : `build/${name}`;
   if (branch !== current) sh(`git switch -c ${quote(branch)}`);
   if (git('branch --show-current') !== branch) fail(`Couldn't make the build branch ${branch} (does it exist already?). Switch to it, or to a new branch, and run next again.`);
-  L = { phase: 'building', branch, base: git('rev-parse HEAD'), spec: args.spec ?? '', push: !args['no-push'], started: now() };
+  L = { phase: 'building', branch, main: [main, 'main', 'master'].includes(current) ? current : main, base: git('rev-parse HEAD'), spec: args.spec ?? '', push: !args['no-push'], started: now() };
   save(L);
 }
 if (args['no-push']) L.push = false;
@@ -634,14 +634,19 @@ const doors = oneWay(lines(git(`diff --name-only ${L.base} HEAD`)));
 const why = plainDoors(doors);
 const undo = doors.length
   ? `This change **can't easily be undone**: it ${why.join(' and ') || 'changes saved data or payments'}. Try it carefully before you say yes.`
-  : 'This change **can be undone** with one click after you merge it, if anything looks wrong.';
+  : L.pr ? 'This change **can be undone** with one click after you merge it, if anything looks wrong.'
+    : 'This change **can be undone** after you add it: say so if anything looks wrong, and I\'ll take it out.';
+// Where the work is and what their yes does. Left out, the chat guessed ("straight onto main, you can't undo it"; C8).
+const where = `It's in its own copy on ${L.pr ? 'GitHub' : 'this computer'}, waiting for your yes. Your app's main version hasn't changed.`;
+const ask = L.pr ? 'Shall I merge it into your app\'s main version?' : 'Shall I add it to your app\'s main version?';
+const onYes = L.pr ? `gh pr merge ${L.pr} --merge` : `git switch ${L.main ?? 'main'} && git merge --no-ff --no-edit ${L.branch}`;
 // For the founder: what people can now do (the spec's stories), and how to see it before saying yes. The technical
 // detail stays in the report, under "For the curious".
 const whatsNew = storyLines(L.spec);
 const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
-  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', usage: usage.end('build', mainDir).say, say: 'Built and reviewed. Every check passed.' });
+  whatsNew, tryIt, where, undoable: !doors.length, undo, ask, onYes, report: '.artifacts/build/report.md', usage: usage.end('build', mainDir).say, say: 'Built and reviewed. Every check passed.' });
 
 /** The build on one page: what ran, how long it took, what the reviews found, the tests and the pull request. */
 function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {

@@ -35,7 +35,8 @@ test('Q1: one small change since the last full check: no check recommended, and 
   const r = p.ask('verify');
   assert.equal(r.recommend, 'none');
   assert.match(r.since.summary, /1 small change/);
-  assert.ok(r.cost.full.usd > 0 && /estimate|measured/.test(r.cost.full.source), JSON.stringify(r.cost));
+  assert.ok(r.cost.full.minutes > 0 && /estimate|measured/.test(r.cost.full.source), JSON.stringify(r.cost));
+  assert.doesNotMatch(JSON.stringify(r.cost), /usd|\$/, 'never dollars: the chat repeats them (E1, C8)');
 });
 
 test('Q1: a change to saved data since the last check: a check of the changes is recommended', () => {
@@ -59,7 +60,7 @@ test('Q2: release after one button change: the quick check, with why; both costs
   const r = p.ask('release');
   assert.equal(r.recommend, 'quick');
   assert.match(r.why, /small|nothing risky/);
-  assert.ok(r.cost.full.usd > r.cost.quick.usd);
+  assert.ok(r.cost.full.minutes > r.cost.quick.minutes);
 });
 
 test('Q2: release after a big backlog, a risky change, or a skipped check: the full check', () => {

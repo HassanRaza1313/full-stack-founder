@@ -48,7 +48,7 @@ export function headless({ plugin, folder, cwd }) {
       seconds: Math.round((j.duration_ms ?? Date.now() - t0) / 1000), turns: j.num_turns ?? 0, says: tail(j.result ?? r.out, 8) };
     mkdirSync(folder, { recursive: true }); appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
     // Progress for whoever watches the run (the reply itself stays one JSON object on stdout).
-    console.error(`${now().slice(11, 16)} ${step} · ${item.agent} (${d.model}) · ${entry.ok ? 'finished' : 'stopped'} · $${entry.cost.toFixed(2)} · ${Math.round(entry.seconds / 6) / 10} min · ${entry.says.split(/\r?\n/)[0]?.slice(0, 100) ?? ''}`);
+    console.error(`${now().slice(11, 16)} ${step} · ${item.agent} (${d.model}) · ${entry.ok ? 'finished' : 'stopped'} · ${Math.round(entry.seconds / 6) / 10} min · ${entry.says.split(/\r?\n/)[0]?.slice(0, 100) ?? ''}`);
     return entry;
   };
 
@@ -88,13 +88,13 @@ export function headless({ plugin, folder, cwd }) {
     }
   };
 
-  /** What each model cost so far, from the log; with `since` (an ISO time), only the agents that finished after it. */
+  /** How long each model worked so far, from the log (dollars stay in the log: founders never hear them); with `since` (an ISO time), only the agents that finished after it. */
   const spent = (since = '') => {
     const s = {};
     let text = ''; try { text = readFileSync(logFile, 'utf8'); } catch { /* nothing yet */ }
     for (const e of text.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.model && (!since || e.at >= since))) {
-      const m = s[e.model] ??= { agents: 0, usd: 0, minutes: 0 };
-      m.agents += 1; m.usd = Math.round((m.usd + e.cost) * 100) / 100; m.minutes = Math.round((m.minutes + e.seconds / 60) * 10) / 10;
+      const m = s[e.model] ??= { agents: 0, minutes: 0 };
+      m.agents += 1; m.minutes = Math.round((m.minutes + e.seconds / 60) * 10) / 10;
     }
     return s;
   };

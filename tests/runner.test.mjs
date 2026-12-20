@@ -184,7 +184,7 @@ test('build.mjs run: starts each agent headless on its own model, logs what it c
   const r = spawnSync('node', [script('build.mjs'), 'run', '--dir', p.dir, '--no-push', '--spec', 'spec.md'], { encoding: 'utf8', env: { ...p.env, FOUNDER_CLAUDE: `node "${fake}"` } });
   let o; try { o = JSON.parse(r.stdout); } catch { assert.fail(r.stdout + r.stderr); }
   assert.equal(o.step, 'needs-you', r.stdout);
-  assert.deepEqual(o.spent, { opus: { agents: 2, usd: 1, minutes: 2 } });
+  assert.deepEqual(o.spent, { opus: { agents: 2, minutes: 2 } }, 'time, never dollars: the chat repeats them (E1, C8)');
   const runs = readFileSync(log, 'utf8').trim().split('\n');
   assert.equal(runs.length, 2);
   assert.match(runs[0], /^-p --model opus --effort high --append-system-prompt-file .*architect\.prompt\.md/);
@@ -293,6 +293,11 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   const report = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8');
   assert.match(report, /^# What's new in runner-\w+\n\n- Add\. Adds\.\n- Double\. Doubles\.\n\n\*\*Try it before you say yes: ask me to start it[^\n]*\*\*\n\nThis change \*\*can be undone\*\*[^\n]*\n\n## For the curious\n[\s\S]*Tickets:\*\* 2 \(ticket a: green, ticket b: green\)/, 'the count first, then each ticket by name (an id of 2 alone read as two tickets)');
   assert.deepEqual(r.whatsNew, ['Add. Adds.', 'Double. Doubles.']);
+  // With no GitHub copy the chat guessed where the work was ("straight onto main, you can't undo it"; E1, C8).
+  assert.match(r.where, /own copy on this computer.*main version hasn't changed/);
+  assert.match(r.ask, /main version\?$/);
+  assert.match(r.onYes, /git merge/);
+  assert.doesNotMatch(r.undo, /one click/, 'there is no button without GitHub');
 });
 
 test('build.mjs: a change to saved data is a one-way door in the done reply', () => {

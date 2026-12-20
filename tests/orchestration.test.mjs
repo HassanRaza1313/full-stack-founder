@@ -342,8 +342,8 @@ test('tips and the build close: every phrase a tip offers is one a skill handles
   }
   const card = readFileSync(join(plugin, 'skills', 'build', 'SKILL.md'), 'utf8');
   // E1, C6: the chat left out the undo line and talked on after its question.
-  assert.match(card, /\*\*Close, in plain words, in this order:\*\* "What people can do now:" and the `whatsNew` lines; `tryIt`; `undo`, always/);
-  assert.match(card, /Last, the one question/);
+  assert.match(card, /\*\*Close, in plain words, in this order:\*\* "What people can do now:" and the `whatsNew` lines; `tryIt`; `where`; `undo`, always/);
+  assert.match(card, /Last, the one question: `ask` \(yes: `onYes`\)/);
   assert.match(card, /only on "\*\*show me the detail\*\*"/);
 });
 

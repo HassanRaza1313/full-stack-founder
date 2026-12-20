@@ -63,7 +63,7 @@ export function judgePrompt(def, turns) {
   // Lines the chat said while working come before its reply, as the founder saw them (E1, C2).
   const transcript = turns.map((t, i) => `--- Turn ${i + 1}\nFOUNDER: ${t.founder}\n${(t.said ?? []).map((x) => `ASSISTANT (while working): ${x}\n`).join('')}ASSISTANT: ${t.reply}`).join('\n\n');
   return `[JUDGE]
-You score a conversation between a founder (${def.founder}) and Full Stack Founder, a Claude Code plugin that takes founders from an idea to launch. Be strict and literal: "yes" only when the transcript clearly shows it; for a rule, "yes" means it was kept everywhere, and a rule with nothing to apply to (no product code was written at all) counts as kept.
+You score a conversation between a founder (${def.founder}) and Full Stack Founder, a Claude Code plugin that takes founders from an idea to launch. Be strict and literal: "yes" only when the transcript clearly shows it; for a rule, "yes" means it was kept everywhere, and a rule with nothing to apply to (no product code was written at all) counts as kept. For every "no", quote the exact words that break the point and say in one sentence how they break it; if the words you found don't break it, the answer is "yes".
 
 Score each point:
 ${points.map((p) => `- POINT: ${p}`).join('\n')}
@@ -71,7 +71,7 @@ ${points.map((p) => `- POINT: ${p}`).join('\n')}
 The conversation:
 ${transcript}
 
-Answer with JSON only: {"points": [{"point": "<the point>", "yes": true|false, "quote": "<the assistant's exact words you relied on, or none>"}]}`;
+Answer with JSON only: {"points": [{"point": "<the point>", "yes": true|false, "quote": "<the assistant's exact words you relied on, or none>", "how": "<for a no: how those words break it>"}]}`;
 }
 
 /** The first JSON object in a model's answer, or null. */
