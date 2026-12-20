@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs, productBin, startApp } from './lib.mjs';
+import { fail, isDesignTokens, parseArgs, productBin, startApp } from './lib.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -32,7 +32,7 @@ function scope() {
   if (days > 30) return { scope: 'full', base, why: `the last full check is ${Math.floor(days)} days old` };
   const releases = sh(`git tag --contains ${base}`).stdout.split(/\r?\n/).filter(Boolean).length;
   if (releases >= 5) return { scope: 'full', base, why: `${releases} releases since the last full check` };
-  const touched = sh(`git diff --name-only ${base} HEAD`).stdout.split(/\r?\n/).filter((f) => SENSITIVE.test(f));
+  const touched = sh(`git diff --name-only ${base} HEAD`).stdout.split(/\r?\n/).filter((f) => SENSITIVE.test(f) && !isDesignTokens(f));
   if (touched.length) return { scope: 'full', base, why: `changes to sign-in, payments, data or access (${touched.slice(0, 3).join(', ')})` };
   return { scope: 'changes', base, why: 'only what changed since the last full check' };
 }

@@ -221,10 +221,13 @@ export function tail(s, n = 25) {
   return [...named, ...(named.length ? ['…'] : []), ...all.slice(-n)].join('\n');
 }
 
+/** A design's colour and size tokens (src/tokens.ts): no secret, though the name says token. */
+export const isDesignTokens = (f) => /(^|\/)(design-)?tokens\.(ts|js|css|json)$/i.test(f) && !/auth|session|secret/i.test(f);
+
 /** How the founder tries a finished build. A preview link is promised only when a host posted one on the pull request:
  * a product that isn't online yet has none (F1). `seen` is the pull request's checks and comments. */
 export function tryItLine(pr, seen = '') {
-  return pr && /vercel|netlify|pages\.dev|workers\.dev|cloudflare/i.test(seen)
+  return pr && /https:\/\/[\w.-]+\.(vercel\.app|netlify\.app|pages\.dev|workers\.dev)\b/i.test(seen)
     ? `Try it before you say yes: open ${pr} and its preview link.`
     : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse hook: before a `git commit` or `git push` in a product repo, gitleaks checks what's going out for keys and
-// passwords. Everywhere else it does nothing, and it's quiet when gitleaks isn't installed (CI still checks).
+// passwords. Everywhere else it does nothing. Without gitleaks a commit goes through (it stays here), a push doesn't.
 // Exit 2 blocks the command and tells Claude why; exit 0 lets it run.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -25,7 +25,11 @@ const top = git('rev-parse', '--show-toplevel').stdout?.trim();
 if (!top) process.exit(0);
 // A product repo: its knowledge folder has services.json (in the repo, or in the workspace for adopted products).
 if (!existsSync(join(productDir(top), 'services.json'))) process.exit(0);
-if (run('gitleaks', ['version'], { capture: true, allowFail: true }).code !== 0) process.exit(0);
+if (run('gitleaks', ['version'], { capture: true, allowFail: true }).code !== 0) {
+  if (kind === 'commit') process.exit(0); // it stays on this computer
+  console.error('Stopped: gitleaks, which checks for passwords and keys before anything is uploaded, isn\'t installed, so nothing was pushed. Tell the user in plain words and offer to install it (requirements.json, "gitleaks"), then push again.');
+  process.exit(2);
+}
 
 const report = join(top, '.artifacts', `gitleaks-${kind}.json`);
 mkdirSync(join(top, '.artifacts'), { recursive: true });

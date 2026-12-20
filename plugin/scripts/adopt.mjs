@@ -159,7 +159,7 @@ if (localOnly && args['create-repo']) {
     if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then run adopt again.');
     if (leaks.code !== 0) fail(`The secret scan couldn't run, so nothing was pushed. ${leaks.err.split(/\r?\n/).pop()}`);
     secretScan = 'clean';
-  } else secretScan = "not run: gitleaks isn't installed. Tell the user their code went to their private repo unscanned, and offer to install it";
+  } else fail('The check for passwords and keys (gitleaks) isn\'t installed, so nothing was pushed. Offer to install it (requirements.json, "gitleaks"), then run adopt again; or leave out --create-repo to keep the code on this computer.');
   run('git', ['-C', codeDir, 'add', '-A']);
   if (git(codeDir, 'status', '--porcelain')) run('git', ['-C', codeDir, '-c', 'user.email=' + (git(codeDir, 'config', 'user.email') || `${owner}@users.noreply.github.com`), '-c', 'user.name=' + (git(codeDir, 'config', 'user.name') || owner), 'commit', '-m', 'Initial commit']);
   run('gh', ['repo', 'create', `${owner}/${slug}`, '--private', '--source', codeDir, '--remote', 'origin', '--push']);

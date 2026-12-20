@@ -387,7 +387,8 @@
       },
       "fix": {
         "win": "winget install --id Gitleaks.Gitleaks -e --source winget --accept-source-agreements --accept-package-agreements",
-        "mac": "brew install gitleaks"
+        "mac": "brew install gitleaks",
+        "linux": "sudo apt-get install -y gitleaks"
       },
       "url": "https://github.com/gitleaks/gitleaks"
     },

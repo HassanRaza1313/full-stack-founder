@@ -385,7 +385,8 @@ test('a build promises a preview link only when the pull request has one (F1: th
   const { tryItLine } = await import('../plugin/scripts/lib.mjs');
   const pr = 'https://github.com/o/r/pull/9';
   assert.match(tryItLine(pr, '{"statusCheckRollup":[{"name":"check"},{"name":"gitleaks"}],"comments":[]}'), /ask me to start it/);
-  assert.match(tryItLine(pr, '{"statusCheckRollup":[{"context":"Vercel"}]}'), /pull\/9 and its preview link/);
+  assert.match(tryItLine(pr, '{"statusCheckRollup":[{"context":"Vercel","state":"FAILURE"}],"comments":[{"body":"Moved to Cloudflare later"}]}'), /ask me to start it/, 'a host\'s name alone is no link');
+  assert.match(tryItLine(pr, '{"comments":[{"body":"Preview: https://shop-git-x.vercel.app"}]}'), /pull\/9 and its preview link/);
   assert.match(tryItLine(undefined), /ask me to start it/);
 });
 

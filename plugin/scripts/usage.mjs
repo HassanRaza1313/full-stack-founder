@@ -41,6 +41,10 @@ export function start(job, dir) {
   return { ...u, say: `${sayNow(u)}${past.length ? ` Your last ${past.length > 1 ? `${past.length} ${job}s` : job} used about ${range(past)} of it.` : ''}` };
 }
 
+/** Whether two readings are of the same 5-hour window; with no reset time in either, a percentage that didn't drop. */
+export const sameWindow = (from, u) => u.percent >= from.percent
+  && ((!from.resets && !u.resets) || Math.abs(Date.parse(u.resets) - Date.parse(from.resets)) < 600_000);
+
 export function end(job, dir) {
   const s = { open: {}, done: [], ...readState(FILE) };
   const key = `${job} ${resolve(dir)}`; const from = s.open[key];
@@ -49,7 +53,7 @@ export function end(job, dir) {
   delete s.open[key];
   const took = `This took ${minutes} minute${minutes === 1 ? '' : 's'}`;
   // Two windows can't be subtracted (a reset moves the end time by hours; the server may round it by seconds).
-  const same = u.known && from.percent !== null && Math.abs(Date.parse(u.resets) - Date.parse(from.resets)) < 600_000 && u.percent >= from.percent;
+  const same = u.known && from.percent !== null && sameWindow(from, u);
   const used = same ? u.percent - from.percent : null;
   if (same) s.done = [...s.done, { job, used, minutes, at: new Date().toISOString() }].slice(-50);
   writeState(FILE, s);

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFile
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
+import { fakeGitleaks, gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
 import { BLANK, cached } from '../plugin/scripts/moodboard.mjs';
 
 const read = (p) => readFileSync(join(plugin, p), 'utf8');
@@ -38,7 +38,7 @@ test('a stopped build: older cards are sent to the runner; the done check reads 
 
 test('setup-product --no-repo, then --publish: on this computer first, a private repo when asked', () => {
   const issue = { repo: 'tester/ws', number: 1, title: 'Live Scores', body: '<!-- studio\nslug: live-scores\n-->\n', labels: [{ name: 'type:idea' }], state: 'OPEN', updatedAt: new Date().toISOString() };
-  const s = sandbox({ issues: [issue] });
+  const s = sandbox({ issues: [issue] }); fakeGitleaks(s);
   const idea = join(s.ws, 'ideas', 'live-scores');
   mkdirSync(join(idea, '04-product'), { recursive: true });
   writeFileSync(join(idea, '04-product', 'architecture.md'), '---\nstack: custom\n---\n# How Live Scores is built\nGo and Postgres.\n');

@@ -43,11 +43,12 @@ export function gitRepo(dir, files = {}, remote) {
 }
 
 /** A stand-in gitleaks on the sandbox's PATH (CI has none): finds sk_live_TESTKEY in a folder or in what's staged, and
- *  fails like the real one when its --source isn't there. `broken`: it can't scan at all. */
-export function fakeGitleaks(s, { broken = false } = {}) {
+ *  fails like the real one when its --source isn't there. `broken`: it can't scan at all. `missing`: not installed. */
+export function fakeGitleaks(s, { broken = false, missing = false } = {}) {
   const js = join(s.root, 'bin', 'gitleaks.mjs');
   writeFileSync(js, [
     "import { execFileSync } from 'node:child_process'; import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';",
+    `if (${missing}) { console.error('gitleaks: command not found'); process.exit(127); }`,
     "const a = process.argv.slice(2); const opt = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);",
     "if (a[0] === 'version') { console.log('8.0.0'); process.exit(0); }",
     `const src = opt('--source'); if (${broken} || !existsSync(src)) { console.error('FTL could not scan'); process.exit(1); }`,

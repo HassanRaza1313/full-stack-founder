@@ -106,6 +106,9 @@ jobs:
         run: |
           curl -fsSL https://claude.ai/install.sh | bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: The secret scanner installs as setup says
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y gitleaks >/dev/null && gitleaks version
       - name: Without Git, adding the plugin names Git (as the guide's table says)
         if: runner.os == 'Linux'
         run: |

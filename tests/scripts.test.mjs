@@ -174,9 +174,9 @@ test('update --hook: a development copy stays quiet and never fails the session'
 
 test('the session-start hook points at a script that exists', () => {
   const hooks = JSON.parse(readFileSync(join(plugin, 'hooks', 'hooks.json'), 'utf8'));
-  const cmd = hooks.hooks.SessionStart[0].hooks[0].command;
-  const file = cmd.match(/scripts\/([\w-]+\.mjs)/)[1];
-  assert.ok(existsSync(script(file)), file);
+  const files = hooks.hooks.SessionStart.flatMap((h) => h.hooks.map((x) => x.command.match(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)/)[1]));
+  assert.ok(files.length >= 3);
+  for (const f of files) assert.ok(existsSync(join(plugin, f)), f);
 });
 
 const verdictFile = (stage, light, extra = '') => `---\ntopic: verdict\nstage: ${stage}\nlight: ${light}          # green | yellow | red\n${extra}call: Worth proving as a profile builder.\ndate: 2026-11-26\n---\n\n# X\n`;
