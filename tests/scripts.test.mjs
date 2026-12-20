@@ -1,7 +1,8 @@
 // The other scripts: environment setup, intake, the brief, knowledge folders, pinned skills, the demo recorder, the index.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
@@ -441,6 +442,18 @@ test('template supply chain: actions pinned to commits, a Dependabot cooldown, p
   for (const f of ['ci.yml', 'gitleaks.yml', 'backup.yml']) {
     for (const [, ref] of t(`.github/workflows/${f}`).matchAll(/uses:\s*\S+@(\S+)/g)) assert.match(ref, /^[0-9a-f]{40}$/, `${f}: ${ref} is a tag, not a commit`);
   }
+  // gitleaks-action fails on a first push (it asks for the commit before the first one): seen on GitHub, 2026-12-20 (F1).
+  const scan = t('.github/workflows/gitleaks.yml');
+  assert.doesNotMatch(scan, /uses:\s*gitleaks/);
+  assert.match(scan, /gitleaks@sha256:[0-9a-f]{64}/, 'the scanner is pinned too');
+  // The step's own choice of commits, run for real: everything on a first push, only the new ones after it (an alias runs in git's own sh).
+  const dir = mkdtempSync(join(tmpdir(), 'scan-')); const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' }).trim();
+  git('init', '-q'); git('commit', '-q', '--allow-empty', '-m', 'one'); git('commit', '-q', '--allow-empty', '-m', 'two');
+  const pick = scan.match(/^\s*(if git cat-file.*)$/m)[1];
+  const range = (BASE) => execFileSync('git', ['-c', `alias.pick=!${pick}; echo "$range"; :`, 'pick'], { cwd: dir, encoding: 'utf8', env: { ...process.env, BASE } }).trim();
+  assert.equal(range('0'.repeat(40)), 'HEAD');
+  assert.equal(range(''), 'HEAD');
+  const base = git('rev-parse', 'HEAD~1'); assert.equal(range(base), `${base}..HEAD`);
   assert.equal((t('.github/dependabot.yml').match(/cooldown:\s*\n\s+default-days: 7/g) ?? []).length, 2);
   const ws = t('pnpm-workspace.yaml');
   // The trust check covers recent releases only: on every release it stopped a fresh setup (R1) at a two-year-old package.

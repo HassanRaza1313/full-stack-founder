@@ -4,7 +4,8 @@
 //   node catch-up.mjs [--dir .] [--no-commit]   → { fixed: ["…"], commit }
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib.mjs';
 
 const args = parseArgs();
@@ -20,11 +21,13 @@ const edit = (rel, why, change) => {
 };
 const eol = (s) => (s.includes('\r\n') ? '\r\n' : '\n');
 
-// 0.11.0: gitleaks-action needs to list a pull request's commits, or the secret scan fails on every pull request.
-edit('.github/workflows/gitleaks.yml', 'secret scan: allowed to read pull requests (it failed on every one)', (s) =>
-  /gitleaks-action/.test(s) && !/pull-requests:\s*read/.test(s)
-    ? s.replace(/(permissions:\s*\r?\n(\s+)contents:\s*read)/, `$1${eol(s)}$2pull-requests: read`)
-    : s);
+// 0.12: gitleaks-action failed on a product's first push (it asks for the commit before the first one), and before
+// 0.11.0 on every pull request. The workflow as new products have it, unless the product added steps of its own.
+edit('.github/workflows/gitleaks.yml', 'secret scan on GitHub: works on the first upload and on every pull request', (s) => {
+  const uses = [...s.matchAll(/uses:\s*([^@\s]+)@/g)].map((m) => m[1]);
+  if (!uses.includes('gitleaks/gitleaks-action') || uses.some((u) => !['gitleaks/gitleaks-action', 'actions/checkout'].includes(u)) || /^\s*-?\s*run:/m.test(s)) return s;
+  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'product', '.github', 'workflows', 'gitleaks.yml'), 'utf8').replace(/\r?\n/g, eol(s));
+});
 
 // 0.11.0: browser test output stays out of git.
 edit('.gitignore', 'git ignores browser test output', (s) => {

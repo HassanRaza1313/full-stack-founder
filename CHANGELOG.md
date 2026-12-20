@@ -34,6 +34,8 @@
 - **Safer supply chain in new products:** GitHub Actions are pinned to exact commits; Dependabot waits 7 days after a release; pnpm refuses package versions under 7 days old, releases whose publishing got less trusted, and dependencies fetched from outside the registry.
 - **Fixes:**
   - **the secret scan covers folders with a space in their name:** the scan failed on them without a word, so code could be saved to GitHub unscanned. Now a scan that can't run stops the upload;
+  - **the secret scan on GitHub no longer fails on a product's first upload** (the ready-made scan step asks for a commit that doesn't exist yet). Older products get the fix with the catch-up;
+  - new products start with current GitHub build tools, so they don't open with a pile of update requests;
   - bringing in your own code no longer searches the whole drive for minutes;
   - each build gets a branch named after its feature (every build used `build/specs`);
   - a build's closing words say where it is, what to say next and what your yes does, and a build not on GitHub no longer says it is;
