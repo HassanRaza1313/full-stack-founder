@@ -96,7 +96,10 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   for (let i = 0; i < 400 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
   // The whole tree first: once its parent is gone, the stand-in that never answers would stay behind.
   if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
+  // Gone for good before the resume: on Linux a killed program nobody has waited for still counts as running.
+  const gone = new Promise((r) => { if (child.exitCode !== null || child.signalCode !== null) r(); else child.once('exit', r); });
   child.kill('SIGKILL');
+  await gone;
   assert.equal(s.ledger().cases.t1.turns.length, 1);
   const r = s.run('--resume');
   assert.equal(r.status, 0, r.stdout + r.stderr);

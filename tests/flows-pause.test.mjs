@@ -64,5 +64,7 @@ test('Q4: Docker and WSL stop only when nothing else is running in Docker', asyn
   const idle = machine([]);
   const a2 = idle.product('shift-meals');
   idle.session(a2, 'down');
-  assert.match(idle.calls(), /desktop stop/, 'nothing else in Docker: it stops');
+  // On Linux Docker is a system service, not an app: pause leaves it alone.
+  if (process.platform === 'linux') assert.doesNotMatch(idle.calls(), /desktop stop/);
+  else assert.match(idle.calls(), /desktop stop/, 'nothing else in Docker: it stops');
 });

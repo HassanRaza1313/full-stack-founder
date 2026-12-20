@@ -60,10 +60,10 @@ if (args.status) {
 // --- Calling Claude: the prompt on stdin; a usage limit waits and retries the same call ---------------------------
 function callOnce(argv, input, cwd, env) {
   return new Promise((done) => {
-    const child = spawn(`${CLAUDE} ${argv.map((a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ')}`, { cwd, env, shell: true, windowsHide: true });
+    const child = spawn(`${CLAUDE} ${argv.map((a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ')}`, { cwd, env, shell: true, windowsHide: true, detached: process.platform !== 'win32' });
     let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
     const timer = setTimeout(() => {
-      if (process.platform === 'win32') spawnSync(`taskkill /PID ${child.pid} /T /F`, { shell: true, stdio: 'ignore' }); else child.kill('SIGKILL');
+      if (process.platform === 'win32') spawnSync(`taskkill /PID ${child.pid} /T /F`, { shell: true, stdio: 'ignore' }); else { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } } // the shell and what it started
       out = `\u0000HUNG ${out}`;
     }, CALL_MAX_MS);
     child.on('close', (code) => { clearTimeout(timer); done({ code, out }); });
