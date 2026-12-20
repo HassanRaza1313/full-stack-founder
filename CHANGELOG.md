@@ -41,6 +41,8 @@
   - new products keep the whole sentence about organisations in their Terms page;
   - marking an idea as shipped changes only its stage and next step, never its description;
   - saved test reports no longer fail a new product's own checks;
+  - a build that stopped partway says its time before it carries on;
+  - going online, it signs this computer in to the host for you: you only click Allow;
   - setup stopped at its lint step (the ratchet broke the product's own strict lint);
   - a product not on GitHub yet no longer shows a link to a repo that doesn't exist;
   - a verify rerun reports only its own cost;

@@ -22,6 +22,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
 const plugin = join(repo, 'plugin');
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.startsWith('--') ? [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]] : null)).filter(Boolean));
+// A mistyped option (or --help) once started a whole new run beside the real one.
+const unknown = Object.keys(args).filter((k) => !['cases', 'only', 'run', 'resume', 'status', 'no-snapshot', 'rejudge'].includes(k));
+if (unknown.length) { console.error(`Unknown option: --${unknown[0]}. Use: [--cases <folder>] [--only c01,c03] [--run <name>] [--resume] [--rejudge c02] [--status] [--no-snapshot]`); process.exit(1); }
 const runName = args.run ?? new Date().toISOString().slice(0, 10);
 const runDir = join(process.env.FLOW_OUT ?? resolve(repo, '..', '_smoke', 'flows'), runName);
 const ledgerFile = join(runDir, 'run.json');
