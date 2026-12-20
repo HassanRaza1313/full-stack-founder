@@ -312,6 +312,7 @@ test('build.mjs: a change to saved data is a one-way door in the done reply', ()
   assert.equal(r.step, 'done', JSON.stringify(r));
   const took = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8').match(/\*\*Took:\*\*[^\n]*/)[0];
   assert.match(took, /end to end, with a pause/, took);
+  assert.doesNotMatch(took, /\$/, 'never dollars: the chat repeats them (E1, C6)');
   assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /\*\*Review found:\*\*/, 'found, not open: they were fixed');
   assert.equal(r.undoable, false);
   assert.match(r.undo, /can't easily be undone\*\*: it changes how saved data is stored\. Try it carefully/);

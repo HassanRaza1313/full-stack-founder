@@ -643,10 +643,9 @@ writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
   whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', usage: usage.end('build', mainDir).say, say: 'Built and reviewed. Every check passed.' });
 
-/** The build on one page: what ran, what it cost, what the reviews found, the tests and the pull request. */
+/** The build on one page: what ran, how long it took, what the reviews found, the tests and the pull request. */
 function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
   const agents = lines(read(join(b, 'agents.jsonl'))).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).filter((e) => e.model);
-  const usd = Math.round(agents.reduce((n, e) => n + (e.cost ?? 0), 0) * 100) / 100;
   const minutes = Math.round((Date.parse(L.finished) - Date.parse(L.started)) / 60_000);
   // A build that waited (a power cut, a usage limit, a night) took far longer end to end than the agents worked.
   const worked = Math.round(agents.reduce((n, e) => n + (e.seconds ?? 0), 0) / 60);
@@ -663,7 +662,7 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
     `**${tryIt}**`, '', undo, '',
     '## For the curious', '',
     `- **Pull request:** ${L.pr || '— (not pushed)'} · CI ${ci}`,
-    `- **Took:** ${took}${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
+    `- **Took:** ${took}${agents.length ? ` · ${agents.length} agents` : ''}`,
     `- **Tickets:** ${tickets.length ? `${tickets.length} (${tickets.map(([id, t]) => `ticket ${id}: ${t.status}${t.tries > 1 ? `, ${t.tries} tries` : ''}`).join(', ')})` : 'none (the core built the whole spec)'}`,
     `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
     `- **Review found:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,
