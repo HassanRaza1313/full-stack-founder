@@ -130,6 +130,18 @@ test('"Here are my suggestions" is a recommendation (E1, C5)', () => {
   assert.ok(!r.problems.some((p) => p.check === 'recommendation'), JSON.stringify(r.problems));
 });
 
+test('a build\'s close isn\'t a list of options (E1, C15)', () => {
+  const reply = `Each card has a reset button. If you choose "Keep it", nothing changes.
+
+- **Try it:** ask me to start the app.
+- **Where it is:** in its own copy on this computer.
+- **Undo:** you can still take this out.
+- **Usage:** 6 minutes and about 3% of your limit.
+
+**Shall I add it to your app's main version?**`;
+  assert.deepEqual(checkReply(reply).problems, []);
+});
+
 test('the steps that follow a pick aren\'t options themselves (E1, C14)', () => {
   const reply = `**What happens after your pick**
 1. **The check:** a fresh reviewer checks this exact version.

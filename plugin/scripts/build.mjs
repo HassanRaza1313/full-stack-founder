@@ -414,7 +414,10 @@ if (cmd === 'first-run') {
   const earlier = existsSync(ledgerFile) || (existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build-/.test(d)))
     || /^stage:\s*building\b/im.test(state) || /^engineering:.*\bbuilt\b/im.test(state);
   const used = usage.start('build', mainDir).say;
-  reply({ first: !earlier, say: earlier ? `About 30 minutes. ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
+  const phase = (() => { try { return JSON.parse(read(ledgerFile)).phase; } catch { return ''; } })();
+  // Stopped partway (a power cut): it goes on from there, so the whole build's time would be wrong (C15).
+  const time = phase && phase !== 'done' ? 'Carrying on where it stopped. A whole build takes about 30 minutes, so this takes less.' : 'About 30 minutes.';
+  reply({ first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',
     '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',

@@ -243,7 +243,9 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: specced\n');
   const next = (...a) => JSON.parse(cmd('next', '--no-push', ...a).stdout);
   next('--spec', 'spec.md');
-  assert.equal(JSON.parse(cmd('first-run').stdout).first, false, 'a build has started here');
+  const cut = JSON.parse(cmd('first-run').stdout);
+  assert.equal(cut.first, false, 'a build has started here');
+  assert.match(cut.say, /^Carrying on where it stopped\. .*takes less\./, 'a stopped build says so, with its time (C15)');
   // The architect's own check is the runner's: NOT YET on a skeleton whose test already passes, PASS once it's red.
   p.commit({ ...skeletonFiles, 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'skeleton');
   const early = cmd('check-skeleton');

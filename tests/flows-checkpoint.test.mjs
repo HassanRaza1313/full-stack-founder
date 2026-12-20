@@ -10,6 +10,9 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { script } from './helpers.mjs';
 
+const usage = join(mkdtempSync(join(tmpdir(), 'usage-')), 'claude.mjs');
+writeFileSync(usage, `console.log(JSON.stringify({ type: 'result', usage_report: { rate_limits: { limits: [{ kind: 'session', percent: 41 }] } } }))`);
+
 function product(state = 'stage: building\nnext: say: verify it\n') {
   const dir = mkdtempSync(join(tmpdir(), 'checkpoint-'));
   const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
@@ -17,7 +20,7 @@ function product(state = 'stage: building\nnext: say: verify it\n') {
   const commit = (files, msg) => { for (const [f, b] of Object.entries(files)) put(f, b); git('add', '-A'); git('commit', '-q', '-m', msg); };
   git('init', '-q', '-b', 'main');
   commit({ 'product/STATE.md': state, 'product/services.json': '{}', 'apps/web/app/page.tsx': 'export default () => null;\n' }, 'first version');
-  const ask = (...a) => { const r = spawnSync('node', [script('checkpoint.mjs'), ...a, '--dir', dir], { encoding: 'utf8' }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
+  const ask = (...a) => { const r = spawnSync('node', [script('checkpoint.mjs'), ...a, '--dir', dir], { encoding: 'utf8', env: { ...process.env, FOUNDER_CLAUDE: `node "${usage}"` } }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
   const checked = (date = '2026-12-13') => commit({ [`audits/security-${date}.md`]: 'scope: full\n\n# Security\n', [`audits/qa-${date}.md`]: '# QA\n' }, `Verify ${date}`);
   return { dir, put, commit, ask, checked };
 }
@@ -58,6 +61,7 @@ test('Q2: release after one button change: the quick check, with why; both costs
   const p = product(); p.checked();
   p.commit({ 'apps/web/components/add.tsx': 'export const label = "Add tally";\n' }, 'Add button says Add tally');
   const r = p.ask('release');
+  assert.match(r.usage, /^You've used 41% of your 5-hour limit so far/, 'the choice comes with their usage (C13)');
   assert.equal(r.recommend, 'quick');
   assert.match(r.why, /small|nothing risky/);
   assert.ok(r.cost.full.minutes > r.cost.quick.minutes);

@@ -27,6 +27,8 @@ export function readUsage() {
   return { known: false };
 }
 const sayNow = (u) => `You've used ${u.percent}% of your 5-hour limit so far${u.resets ? `, and it resets at ${clock(u.resets)}` : ''}.${u.week >= 80 ? ` You've also used ${u.week}% of your weekly limit.` : ''}`;
+/** One line on what's used now, for a question that offers a job; '' when it can't be read. */
+export const soFar = () => { const u = readUsage(); return u.known ? sayNow(u) : ''; };
 const range = (ns) => { const [a, b] = [Math.min(...ns), Math.max(...ns)]; return a === b ? `${a}%` : `${a}–${b}%`; };
 
 export function start(job, dir) {

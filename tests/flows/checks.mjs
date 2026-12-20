@@ -57,6 +57,8 @@ export function checkReply(reply) {
     // Under its own bold heading ("**What you already have:**"), a list is a summary, whatever the next question asks (E1, C4).
     const headed = /^\s*\*\*[^*]+\*\*:?\s*$/.test(lines[i - 1]?.trim() ? lines[i - 1] : lines[i - 2] ?? '');
     const offered = !decided && (CHOICE_LEAD.test(before) || (!headed && questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after)));
+    // A build's close (Try it, Where it is, Undo, Usage) is a summary, whatever the line above it says (E1, C15).
+    if (lines.slice(i, i + n).some((l) => /\*\*Undo:?\*\*/.test(l))) continue;
     if (!offered || n < 2) continue;
     if (n > 3) add('max-3-options', `${n} options offered`);
     if (!RECOMMENDS.test(text)) add('recommendation', `${n} options and no recommendation`);

@@ -14,7 +14,7 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
 1. **Target:** an `approved` spec, by default the newest one. Check only its header's `status:`.
    - **Not in a product repo yet** (an idea, or a folder with no knowledge folder): run playbook `idea-to-launch` from step 4 in this chat, working in the product's folder once it exists, and stop at its **Stop:** points.
    - **No approved spec:** write one first (`skills/spec/SKILL.md`), then come back.
-   - **Stopped partway:** just carry on with step 3: the runner knows where it stopped.
+   - **Stopped partway:** show `first-run`'s `say` (step 2); step 3 resumes it.
    - **No `DESIGN.md` yet** and the spec has screens: say so in one line and offer "**design it**" first; building without it is the founder's call.
 2. **The verdict, in one line, never a question.** From the idea's `verdict.md` header. Green: say nothing. Yellow, red or none: "The verdict was 🟡 on <date> (<call>); building anyway, as you asked." Not recorded yet: record it as their call (`decisions/<date>-your-call.md`). Then carry on: the verdict is advice, not a gate. Then `build.mjs" first-run --dir .`: show its `say`; `first` → wait for **go**.
 3. **Build, through the runner,** in the background: `node "${CLAUDE_PLUGIN_ROOT}/scripts/build.mjs" run --dir . --spec <the spec's path>` (`--spec` the first time only; `--no-push` if the founder said not to push). It starts the agents, re-runs every proof and replies once, in JSON:

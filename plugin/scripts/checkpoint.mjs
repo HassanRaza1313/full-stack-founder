@@ -8,11 +8,12 @@
 //   check, something risky changed, 3 or more features were built, more than about 800 lines of app code changed, a
 //   check was skipped ("check-skipped:" in STATE.md), or there's never been one.
 // Costs come from this product's own past checks (the verify runner's log), else the cost table, labelled an estimate.
-//   node checkpoint.mjs verify|deploy|release [--dir .]   → { recommend, why, since, cost }
+//   node checkpoint.mjs verify|deploy|release [--dir .]   → { recommend, why, since, cost, usage }
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, productDir } from './lib.mjs';
+import { soFar } from './usage.mjs';
 
 const args = parseArgs();
 const [moment] = args._;
@@ -74,4 +75,4 @@ if (moment === 'release') {
   else { recommend = 'none'; why = neverChecked ? 'Nothing is built yet to check.' : `No check is due: ${summary}.`; }
 }
 for (const c of Object.values(cost)) c.say = `about ${c.minutes} minutes (${/^measured/.test(c.source) ? c.source : 'an estimate'})`;
-console.log(JSON.stringify({ moment, recommend, why, since: { lastFull: lastDate, commits, features, lines, risky, skipped, summary }, cost }, null, 1));
+console.log(JSON.stringify({ moment, recommend, why, since: { lastFull: lastDate, commits, features, lines, risky, skipped, summary }, cost, ...(moment === 'verify' ? {} : { usage: soFar() }) }, null, 1));
