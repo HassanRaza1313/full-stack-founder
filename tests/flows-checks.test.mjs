@@ -130,6 +130,17 @@ test('"Here are my suggestions" is a recommendation (E1, C5)', () => {
   assert.ok(!r.problems.some((p) => p.check === 'recommendation'), JSON.stringify(r.problems));
 });
 
+test('steps to click aren\'t options because the line above says "which takes" (E1, C16)', () => {
+  const reply = `First the Cloudflare account, which takes about 3 minutes:
+
+1. **Sign in** at https://dash.cloudflare.com/sign-up.
+2. **Turn on the $5 plan** in the left menu.
+3. **Click Allow** in the page that opens.
+
+Say **done** when that's finished.`;
+  assert.deepEqual(checkReply(reply).problems, []);
+});
+
 test('a build\'s close isn\'t a list of options (E1, C15)', () => {
   const reply = `Each card has a reset button. If you choose "Keep it", nothing changes.
 

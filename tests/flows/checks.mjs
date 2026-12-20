@@ -17,7 +17,7 @@ function questionsIn(t) {
   return qs.filter((s, i) => !(i > 0 && /,/.test(s) && /\bor\b/i.test(s) && !/^\s*(and|also|what|who|how|why|when|where|which|do|does|is|are|can|will|would|should)\b/i.test(s.replace(/^[*_\s]+/, '')))).length;
 }
 const LIST = /^\s*(?:\d+[.)]|[-*•])\s+\S/;
-const CHOICE_LEAD = /\b(pick|choose|options?|you can|which|either)\b/i;
+const CHOICE_LEAD = /\b(pick|choose|options?|you can|which (one|of|would|do)|either)\b/i;
 const RECOMMENDS = /\brecommend|\bI'd (go|pick|suggest|start)|\(recommended\)|\bbest fit\b|\bmy (?:pick|suggestions?)\b|➡️/i;
 // A path on this computer or in a repo: a drive path, or folder/file.ext.
 const PATH = /[A-Za-z]:[\\/][^\s`'")]+|(?:^|[\s(`'"])(?:\.{0,2}\/)?[\w.-]+\/[\w./-]*\.\w{1,6}\b/;
