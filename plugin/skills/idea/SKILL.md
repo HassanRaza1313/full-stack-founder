@@ -8,7 +8,7 @@ user-invocable: false
 
 # /founder:idea
 
-Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Settings come from `node "${CLAUDE_PLUGIN_ROOT}/scripts/workspace.mjs" show`; if it fails, offer `/founder:setup`. Pass `--repo` to every `gh` call, and preview each `gh` write in one line.
+Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Settings come from `node "${CLAUDE_PLUGIN_ROOT}/scripts/workspace.mjs" show`; if it fails, offer "**set it up**" (setup). Pass `--repo` to every `gh` call, and preview each `gh` write in one line.
 
 | Level | Repo | Stages | Off-ramps |
 |---|---|---|---|

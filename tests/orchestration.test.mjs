@@ -389,6 +389,20 @@ test('a build promises a preview link only when the pull request has one (F1: th
   assert.match(tryItLine(undefined), /ask me to start it/);
 });
 
+test('founders are never offered a command that is not in the menu (E1, C18: "/founder:setup", "/founder:capture")', () => {
+  const menu = /^(ceo|check|prove|build|ask|pause|resume)$/;
+  const hidden = (text) => [...text.matchAll(/\/founder:([a-z-]+)/g)].map((m) => m[1]).filter((c) => !menu.test(c));
+  // What setup reads out to the founder, word for word.
+  const { $comment, ...shown } = JSON.parse(readFileSync(join(plugin, 'requirements.json'), 'utf8'));
+  assert.ok($comment);
+  assert.deepEqual(hidden(JSON.stringify(shown)), []);
+  // A step that says what to offer gives the words, not the command.
+  for (const s of readdirSync(join(plugin, 'skills'))) {
+    const card = readFileSync(join(plugin, 'skills', s, 'SKILL.md'), 'utf8');
+    for (const m of card.matchAll(/\b(?:offer|recommend|suggest) `\/founder:([a-z-]+)/gi)) assert.match(m[1], menu, `${s} offers /founder:${m[1]}`);
+  }
+});
+
 test('a long failing log keeps the line that says what failed, not only its end (F1)', async () => {
   const { tail } = await import('../plugin/scripts/lib.mjs');
   const log = ['> next build', "Module not found: Can't resolve 'zod'", ...Array.from({ length: 60 }, (_, i) => `    at trace ${i}`)].join('\n');

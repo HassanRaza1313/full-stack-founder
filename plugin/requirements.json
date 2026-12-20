@@ -237,7 +237,7 @@
         "fn": "workspace"
       },
       "manual": [
-        "/founder:setup asks a few questions, then creates the repo for you."
+        "I ask a few questions, then create the repo for you."
       ]
     },
     {
@@ -381,7 +381,7 @@
       "id": "gitleaks",
       "stage": "build",
       "title": "gitleaks (secret scanner)",
-      "why": "/founder:verify and /founder:showcase check that no keys or passwords are in the code or its history.",
+      "why": "Checks and demos make sure that no keys or passwords are in the code or its history.",
       "check": {
         "cmd": "gitleaks version"
       },
@@ -398,7 +398,7 @@
       "needs": [
         "python"
       ],
-      "why": "/founder:verify checks the code for common security mistakes (the OWASP Top 10) without spending tokens. Free, runs on this computer.",
+      "why": "A check looks for common security mistakes in the code (the OWASP Top 10) without spending tokens. Free, runs on this computer.",
       "check": {
         "fn": "pipUserTool",
         "tool": "semgrep"
@@ -468,7 +468,7 @@
       "url": "https://www.google.com/drive/download/",
       "manual": [
         "Recommended: install Google Drive for desktop, sign in, and create a `Products` folder in My Drive.",
-        "/founder:setup asks for the folder path and saves it as driveRoot."
+        "Tell me the folder path, and I save it."
       ]
     },
     {
@@ -530,7 +530,7 @@
       "manual": [
         "Free (default): a Vercel address such as `yourname.vercel.app`. No domain, no cost.",
         "Your own domain (about $10 a year): case studies at yourdomain.com/<product>, demos at <product>.yourdomain.com. Buy it through Cloudflare Registrar (cost price, DNS included).",
-        "You can start free and add a domain later. /founder:setup saves your choice as site.url, and a domain as site.domain."
+        "You can start free and add a domain later. I save your choice."
       ]
     },
     {
@@ -626,7 +626,7 @@
         "Create a Supabase account with GitHub.",
         "Create one project named `studio` (free plan, nearest region).",
         "Run `npx supabase login` in a terminal.",
-        "Give /founder:setup the project's reference ID (Project Settings → General). Keys stay in Vercel, never in chat."
+        "Tell me the project's reference ID (Project Settings → General). Keys stay in Vercel, never in chat."
       ]
     },
     {
@@ -636,7 +636,7 @@
       "needs": [
         "supabase-cloud"
       ],
-      "why": "/founder:listen reads early-access signups from the shared project.",
+      "why": "The weekly look at feedback reads early-access signups from the shared project.",
       "check": {
         "fn": "mcp",
         "name": "supabase"
@@ -662,8 +662,8 @@
         "key": "site.repo"
       },
       "manual": [
-        "Build it with Full Stack Founder itself: /founder:setup-product portfolio \"Portfolio\", then /founder:spec mvp, /founder:design and /founder:build. Its specs cover the case-study pages, the early-access form and the shared waitlist table.",
-        "Deploy it on Vercel at your site address (the free .vercel.app one or your domain), then /founder:setup saves its folder as site.repo."
+        "Build it with Full Stack Founder itself: say \"make me a portfolio site\". Its specs cover the case-study pages, the early-access form and the shared waitlist table.",
+        "Deploy it on Vercel at your site address (the free .vercel.app one or your domain), then tell me its folder."
       ]
     },
     {
@@ -674,7 +674,7 @@
       "url": "https://dash.cloudflare.com/?to=/:account/turnstile",
       "manual": [
         "Create a free Cloudflare account and add a Turnstile widget for your site address.",
-        "Paste the site and secret keys into Vercel's environment variables when /founder:showcase asks. Never paste them in chat."
+        "Paste the site and secret keys into Vercel's environment variables when I ask during the demo's set-up. Never paste them in chat."
       ]
     },
     {
