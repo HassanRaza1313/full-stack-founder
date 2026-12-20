@@ -26,10 +26,11 @@ test('trim-template: markers keep or drop lines and blocks, and leave commands l
     '{/* founder:!payments { */}',
     'f',
     '{/* founder:} */}',
+    '{/* founder:!auth { */}', 'You agree.', '  {/* founder:} */} If you use it for an organisation, you confirm that you may', // Terms lost this (E1, C10)
     '# run /founder:build next',
     'g <!-- founder:analytics -->',
   ].join('\n');
-  assert.equal(trimText(text, uses), ['a', 'c', 'd', '# run /founder:build next'].join('\n'));
+  assert.equal(trimText(text, uses), ['a', 'c', 'd', 'You agree.', '  If you use it for an organisation, you confirm that you may', '# run /founder:build next'].join('\n'));
 });
 
 test('trim-template: the whole template, with no parts, leaves no markers and nothing about missing parts', () => {
@@ -303,7 +304,7 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
   const design = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(design.split('\n1.')[0], /costs\.md/, 'step 0 says the time and cost');
   assert.match(design.split('**Close:**')[1], /design\/after/, 'the close shows the re-shoot');
-  assert.match(design.split('**Close:**')[1], /link named by what it shows/);
+  assert.match(design, /Show images only as their `link`s/, 'named links, made by the scripts (shotLink)');
   for (const [stage, briefs] of Object.entries({ design: ['look', 'contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
     // Line endings don't count: Windows checks the files out with two-byte ones.
     const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -378,4 +379,24 @@ test('done.mjs build: a short-path change needs no threat model, and a build who
   assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /`path: short`/, 'the short path marks its spec');
   // C9: a bug fix in how saved data is read was written the short way, with no threat model.
   assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /a fix to how saved data is read or written counts/i, 'a saved-data fix is never the short way');
+});
+
+test('a screenshot comes as a ready link, named by what it shows, even in a folder with a space (E1, C10: founders got long paths)', async () => {
+  const { shotLink } = await import('../plugin/scripts/lib.mjs');
+  const cwd = join(sandbox().root, 'Product Catalog', 'app');
+  assert.equal(shotLink('Duolingo', join(cwd, '.artifacts', 'design', 'refs', 'duo.png'), cwd), '[Duolingo](.artifacts/design/refs/duo.png)');
+  assert.match(shotLink('Home', join(cwd, '..', 'other', 'x.png'), cwd), /^\[Home\]\([^ ]*Product%20Catalog\/other\/x\.png\)$/);
+  const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
+  assert.match(card, /their `link`s/);
+  assert.match(card, /never edits the app/);
+});
+
+test('state.mjs: a new next step replaces the old one everywhere a session reads it (E1, C11: "spec it" after the build)', () => {
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'app'), { 'product/services.json': '{}', 'product/STATE.md': readFileSync(join(plugin, 'templates', 'product', 'product', 'STATE.md'), 'utf8') });
+  const r = s.run('state.mjs', ['set', 'next=say: verify it', '--dir', repo]);
+  assert.equal(r.status, 0, r.stderr);
+  const seen = spawnSync('node', [join(plugin, 'scripts', 'hooks', 'session-state.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd: repo }) }).stdout;
+  assert.match(seen, /Next step:\*\* say: verify it/);
+  assert.doesNotMatch(seen, /spec it/);
 });

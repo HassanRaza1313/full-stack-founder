@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 
 export const platform = { win32: 'win', darwin: 'mac' }[process.platform] ?? 'linux';
 export const isWin = platform === 'win';
@@ -203,4 +203,9 @@ export function parseArgs(argv = process.argv.slice(2)) {
     else out[a.slice(2)] = true;
   }
   return out;
+}
+/** A screenshot as a link the chat can show as it is: named by what it shows, relative to the product's folder. */
+export function shotLink(name, file, cwd = process.cwd()) {
+  const rel = relative(cwd, file); const to = rel.startsWith('..') || isAbsolute(rel) ? file : rel;
+  return `[${name}](${to.replace(/\\/g, '/').replace(/ /g, '%20')})`;
 }

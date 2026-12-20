@@ -9,7 +9,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fillScript, parseArgs, startApp } from './lib.mjs';
+import { fillScript, parseArgs, shotLink, startApp } from './lib.mjs';
 
 const args = parseArgs();
 if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>] [--storage <sample.json>]'); process.exit(1); }
@@ -64,5 +64,6 @@ try {
     }
   }
 } finally { cli([session, 'close']); }
-console.log(JSON.stringify({ ok: failed.length === 0, folder: out, saved: saved.map((f) => f.slice(out.length + 1)), failed }, null, 1));
+console.log(JSON.stringify({ ok: failed.length === 0, folder: out, saved: saved.map((f) => f.slice(out.length + 1)),
+  links: saved.map((f) => { const [, page, w] = f.slice(out.length + 1).match(/^(.*?)(?:-filled)?-(\d+)x\d+\.png$/) ?? [, 'page', 0]; return shotLink(`${page.replace(/-html$/, '').replace(/-/g, ' ')} on a ${w < 600 ? 'phone' : w < 1100 ? 'tablet' : 'wide screen'}`, f); }), failed }, null, 1));
 process.exit(failed.length ? 1 : 0);

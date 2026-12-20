@@ -8,7 +8,7 @@ user-invocable: false
 
 # /founder:design
 
-Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build --product .`. This chat starts agents with their brief's path and task and reads their short reports; it never reads the briefs or Impeccable. Briefs: `${CLAUDE_PLUGIN_ROOT}/skills/design/briefs/`.
+Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build --product .`. This chat starts agents with their brief's path and task, reads their short reports, never reads the briefs or Impeccable, and never edits the app: `builder` does. Show images only as their `link`s. Briefs: `${CLAUDE_PLUGIN_ROOT}/skills/design/briefs/`.
 
 **The change picks the path.** No `DESIGN.md` yet, "redesign" or a look no family covers: steps 0–7. A feature on an existing design: no pick; `DESIGN.md` is the direction, so start at 2 with task "extend", and critique only the new screens. A tweak in words: step 2's tweak only.
 0. **Three styles first, on their product.** From `node "${CLAUDE_PLUGIN_ROOT}/scripts/moodboard.mjs" families`, pick the 3 that fit **Who it's for** (`plan.md`), best first. `specimens.mjs --name "<product>" --line "<what it does>"`, then `shots.mjs --serve .artifacts/design/specimens --routes /<k1>.html,/<k2>.html,/<k3>.html --sizes 390x844`. Show the 3, numbered, the first with a short why ("For <their customers>: <its feel>"), and the design's time and their usage (`costs.md`). **Other styles**: the family sheet (`image`). **Stop.**
@@ -17,9 +17,9 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build --product .`.
 3. **The screens:** `builder` with `screens.md`, task "build".
 4. **The critique:** `architect` with `critique.md`.
 5. **The fixes:** `builder` with `screens.md`, task "apply the fix list".
-6. **Save:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set "design=<family>, from <reference>, <n> screens, critique applied" "next=say: build it" --commit "Design <feature>" --add <DESIGN.md and every file the agents changed>` (`git status`).
-7. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" design --dir .`. Do what it lists; rerun until it passes.
+6. **Save:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/state.mjs" set "design=<family>, from <reference>, <n> screens, critique applied" "next=say: build it" --commit "Design <feature>" --add <DESIGN.md and every file the agents changed>`.
+7. **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" design --dir .`. Fix what it lists; rerun.
 
 **Other uses:** an Impeccable command: `critique` with an `architect`, others (`polish`, `document`…) with a `builder`, given the command, `DESIGN.md` and its screens. **Landing, marketing and portfolio pages** ("**make it stand out**" adds one signature effect): the product's family and `DESIGN.md` (steps 0–1 first if neither exists), then `architect` + `contract.md` "persuade" (the plan; "stand out" if asked), `builder` + `screens.md` "build the page", `architect` + `critique.md`, task "motion", `builder` + `screens.md` "apply the fix list". Say its motion in a line; **calmer** or **make it 3D** changes it.
 
-**Close:** show the phone re-shoot (`.artifacts/design/after/`) and the critique's wide shot, each a link named by what it shows, then say "**build it**" (`/founder:build`).
+**Close:** show the phone re-shoot (`.artifacts/design/after/`) and the critique's wide shot, then say "**build it**" (`/founder:build`).
