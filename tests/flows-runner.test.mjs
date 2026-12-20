@@ -110,3 +110,15 @@ test('runner: what the chat said during a turn, before its final reply, is kept 
   assert.deepEqual(saidBefore(root, 's1', 'Passed: no serious problems.'), ['Running the full check: about 12 minutes and $1.50.']);
   assert.deepEqual(saidBefore(root, 'missing', 'x'), []);
 });
+
+test('runner: a sign-in the founder types with `!` runs, as in the app, against the stand-in GitHub only (E1, C4)', async () => {
+  const { asTyped } = await import('./flows/said.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'typed-'));
+  writeFileSync(join(dir, 'gh.cmd'), '@echo signed in as tester\r\n');
+  writeFileSync(join(dir, 'gh'), '#!/bin/sh\necho signed in as tester\n', { mode: 0o755 });
+  const key = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH');
+  const env = { ...process.env, [key]: `${dir}${process.platform === 'win32' ? ';' : ':'}${process.env[key]}`, FAKEGH_STATE: join(dir, 'st.json') };
+  assert.match(asTyped('! gh auth login --web --git-protocol https', { cwd: dir, env }), /<bash-stdout>signed in as tester/);
+  for (const words of ['! gh repo delete x', '! gh auth login & del x', 'done']) assert.equal(asTyped(words, { cwd: dir, env }), words);
+  assert.equal(asTyped('! gh auth login', { cwd: dir, env: process.env.FAKEGH_STATE ? {} : process.env }), '! gh auth login', 'never the real GitHub');
+});

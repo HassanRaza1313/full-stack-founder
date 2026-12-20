@@ -21,6 +21,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
 import { fail, parseArgs, plainStory, productDir } from './lib.mjs';
+import * as usage from './usage.mjs';
 
 const args = parseArgs();
 const [cmd] = args._;
@@ -412,11 +413,12 @@ if (cmd === 'first-run') {
   const state = existsSync(join(mainDir, 'product', 'STATE.md')) ? read(join(mainDir, 'product', 'STATE.md')) : '';
   const earlier = existsSync(ledgerFile) || (existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build-/.test(d)))
     || /^stage:\s*building\b/im.test(state) || /^engineering:.*\bbuilt\b/im.test(state);
-  reply({ first: !earlier, say: earlier ? '' : [
+  const used = usage.start('build', mainDir).say;
+  reply({ first: !earlier, say: earlier ? `About 30 minutes. ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',
     '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',
-    '- It uses about $2–6 of your Claude usage. On a Pro plan, it can reach your usage limit. If it does, it waits for the limit to reset, then continues.',
+    `- It's a large job, and on a Pro plan it can reach your usage limit. If it does, it waits for the limit to reset, then continues.${used ? ` ${used}` : ''} I'll tell you what the build used when it's done.`,
     'Say **go** to start, or ask me anything first.',
   ].join('\n') });
 }
@@ -639,7 +641,7 @@ const whatsNew = storyLines(L.spec);
 const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
-  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built and reviewed. Every check passed.' });
+  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', usage: usage.end('build', mainDir).say, say: 'Built and reviewed. Every check passed.' });
 
 /** The build on one page: what ran, what it cost, what the reviews found, the tests and the pull request. */
 function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {

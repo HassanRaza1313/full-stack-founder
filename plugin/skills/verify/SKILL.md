@@ -10,7 +10,7 @@ user-invocable: false
 
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build --product .`. Run in the product repo, with the services it needs (`session.mjs up`). Scripts and agents check; this chat reads only their summaries. Briefs: `${CLAUDE_PLUGIN_ROOT}/skills/verify/briefs/`. Only `audits/` summaries are committed.
 
-**Worth it?** `checkpoint.mjs verify --dir .`. `none`, and no "full check" asked: its `why` and cost (`cost.full`, by `source`), then **leave it for now** (recommended: `state.mjs set check-skipped=<date>`) or **do it anyway**. Else one line first: its time and cost, then start. `changes`: check the changes.
+**Worth it?** `checkpoint.mjs verify --dir .`. `none`, and no "full check" asked: its `why` and time (`cost.full.say`), then **leave it for now** (recommended: `state.mjs set check-skipped=<date>`) or **do it anyway**. Else one line first: its time and their usage, then start. `changes`: check the changes.
 
 **Headless first:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-run.mjs" --dir .` (`--full` on "full check" or `full`), in the background, does steps 0–2 and 4 and replies once: say its `scope` and `why` in one line, then step 3 if it applies, and 5 on. No `claude` CLI: steps 0–4 here.
 0. **Scope:** `verify-run.mjs scope --dir .`; scripts always run in full.

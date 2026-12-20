@@ -1,6 +1,10 @@
 # What a run costs
 
-Tokens per command, including its subagents. **Measured** values count every token processed, including cached re-reads (which count far less toward usage limits), from the session logs of real runs; everything else is an estimate until a run measures it. Plan limits vary and change, so show tokens and time, never a share of the user's limit.
+**What the founder hears:** the time, and their real usage (`journey.md`, **Costs**). Never the tokens or dollars below: a plan isn't charged per job, and a new job's size can't be known in advance. They're here to plan with: which step is heavy, and what's large.
+
+**Large** (3M tokens or more: Prove, Build, a custom setup) can fill much of a Pro plan's 5-hour limit: say so, and ask once before starting: run it all, or stop at the first **Stop:**. "Run it all" still stops for a product's first build: the build card's notice (time, agents running commands) and its **go** (E1, C6).
+
+**Measured** values count every token processed, including cached re-reads (which count far less toward usage limits), from the session logs of real runs; everything else is an estimate until a run measures it.
 
 Every agent costs tokens just to start: 6–12k for the plugin's agents, which carry only the tools they use, and 35–50k for a general agent with every tool and the user's connectors. Flows use as few as they can. Connectors the user doesn't need for a session (mail, calendar, docs) add to every agent's start.
 
@@ -40,10 +44,8 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 
 Measured in sandbox smoke runs of the flows (the repo's `tests/smoke.mjs`), counting cached re-reads, which make up most of each figure and count far less toward usage limits. Rows still marked **estimate** get replaced with a measurement from `runs.md` as runs happen.
 
-**Before a playbook runs** (`/founder:run`, `/founder:ceo`): add up the steps that won't be skipped, and say it in one line, with the cheapest useful stopping point:
-`About 700k tokens and 1–3 hours (300k measured, the rest estimated). Stopping after step 1 costs about 80k.`
-If `runs.md` holds past runs of this playbook with token counts, use their median instead, and say so.
-
-**Over 1M tokens:** ask once before starting: run it all, or stop at the first **Stop:**. "Run it all" still stops for a product's first build: the build card's notice (time, cost, agents running commands) and its **go** (E1, C6).
+**Before a playbook runs** (`/founder:run`, `/founder:ceo`): add up the time of the steps that won't be skipped, and say it in one line, with the cheapest useful stopping point:
+`About 1–3 hours in all. Stopping after step 1 takes about 10 minutes. You've used 18% of your 5-hour limit so far.`
+If `runs.md` holds past runs of this playbook, use their times instead, and say so.
 
 **After each step,** add the tokens its subagents reported to the step's line in `runs.md` (`· 94k tokens`), so estimates turn into measurements.

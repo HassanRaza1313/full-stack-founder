@@ -29,13 +29,16 @@ export function checkReply(reply) {
   const add = (check, detail) => problems.push({ check, detail });
 
   // One question at a time, at the end.
-  const qs = questionsIn(text);
+  // A spec's questions come together (decided 2026-12-20): numbered, at most 8, recommended, and one "yes" takes all.
+  const numbered = (text.match(/^\s*(?:\*\*)?\d+[.)]\s+\S/gm) ?? []).length;
+  const together = numbered >= 2 && numbered <= 8 && RECOMMENDS.test(text) && /\byes\b/i.test(blocks(text).slice(-1)[0] ?? '');
+  const qs = together ? Math.min(1, questionsIn(text)) : questionsIn(text);
   if (qs > 1) add('one-question', `${qs} questions`);
   const parts = blocks(text);
   // The question is in the last paragraph, or just before a list of its options.
   const isList = (b) => b.split(/\r?\n/).every((l) => LIST.test(l) || !l.trim());
   const lastText = parts.length && isList(parts[parts.length - 1]) && parts.length > 1 ? parts[parts.length - 2] : parts[parts.length - 1];
-  if (qs >= 1 && parts.length && questionsIn(lastText ?? '') === 0) add('question-at-end', 'the question is not in the last paragraph');
+  if (!together && qs >= 1 && parts.length && questionsIn(lastText ?? '') === 0) add('question-at-end', 'the question is not in the last paragraph');
 
   // At most 3 options, a recommendation first: a list counts as options when it's offered as a choice.
   const lines = text.split(/\r?\n/);

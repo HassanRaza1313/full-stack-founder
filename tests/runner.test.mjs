@@ -19,7 +19,7 @@ function product(group = '1') {
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'init');
   const commit = (files, msg) => { for (const [f, body] of Object.entries(files)) put(f, body); git('add', '-A'); git('commit', '-q', '-m', msg); };
   const { NODE_TEST_CONTEXT: _nested, ...rest } = process.env; // else the product's own node --test reports to this runner
-  const env = { ...rest, FOUNDER_GROUP_MAX: group }; // most tests here are about tickets in their own copies: no grouping
+  const env = { ...rest, FOUNDER_GROUP_MAX: group, FOUNDER_STATE_DIR: join(dir, '.artifacts', 'state'), FOUNDER_CLAUDE: 'node -e 0' }; // most tests here are about tickets in their own copies: no grouping
   const next = (...a) => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', ...a], { encoding: 'utf8', env }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
   const ledger = () => JSON.parse(readFileSync(join(dir, '.artifacts', 'build', 'run.json'), 'utf8'));
   return { dir, put, git, commit, next, ledger, env };
@@ -233,11 +233,13 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   writeFileSync(join(p.dir, '.artifacts', 'build', 'context.md'), '# context\n');
   const first = JSON.parse(cmd('first-run').stdout);
   assert.equal(first.first, true);
-  assert.match(first.say, /without asking[\s\S]*\$2–6[\s\S]*\*\*go\*\*/);
+  assert.match(first.say, /without asking[\s\S]*large job[\s\S]*\*\*go\*\*/);
   // Built before, on a fresh copy (.artifacts isn't in git): the committed STATE says so; no notice (C7).
   mkdirSync(join(p.dir, 'product'), { recursive: true });
   writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: building\nengineering: tally built, 40 tests\n');
-  assert.equal(JSON.parse(cmd('first-run').stdout).first, false, 'STATE says it was built');
+  const later = JSON.parse(cmd('first-run').stdout);
+  assert.equal(later.first, false, 'STATE says it was built');
+  assert.match(later.say, /30 minutes[\s\S]*usage limit stops it[\s\S]*\*\*resume\*\*/);
   writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: specced\n');
   const next = (...a) => JSON.parse(cmd('next', '--no-push', ...a).stdout);
   next('--spec', 'spec.md');

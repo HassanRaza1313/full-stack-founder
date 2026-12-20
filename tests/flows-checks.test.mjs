@@ -102,3 +102,18 @@ test('Q6: a list they can take any mix of is not options; the welcome asks at it
   const r = checkReply('Welcome.\n\nYou can bring any mix of these, and most people have more than one:\n- **The idea itself**\n- **Notes or documents**\n- **Code**\n\nWhat are you bringing? Or just tell me about it.');
   assert.deepEqual(r.problems, [], JSON.stringify(r.problems));
 });
+
+test('checks: a spec\'s questions may come together when numbered, recommended and answered by one yes; otherwise one at a time', () => {
+  const qs = (n) => Array.from({ length: n }, (_, i) => `${i + 1}. Should part ${i + 1} ask first? I recommend yes.`).join('\n');
+  const asked = (t) => checkReply(t).problems.filter((p) => /one-question|question-at-end/.test(p.check));
+  assert.deepEqual(asked(`A few things to settle:\n\n${qs(6)}\n\nSay **yes** to take them all, or tell me what to change.`), []);
+  assert.ok(asked(`A few things to settle:\n\n${qs(9)}\n\nSay **yes** to take them all.`).length, 'more than 8 is too many');
+  assert.ok(asked(`${qs(3)}\n\nWhat do you think?`).length, 'no single yes');
+});
+
+test('cases: a build case goes on past a spec that lists "What needs you:", and ends when the build stops for them (E1, C6)', async () => {
+  const c6 = (await import('./flows/cases/2-building.mjs')).default.find((c) => c.id === 'c06').steps[0].endWhen;
+  assert.doesNotMatch('**What needs you:**\n- The look of the page.\n\nNext: say **build it**.', c6);
+  assert.match('The build needs you: one problem remains.', c6);
+  assert.match('What people can do now: reset a tally.', c6);
+});

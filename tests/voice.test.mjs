@@ -56,7 +56,7 @@ test('fixed texts the founder reads keep the standard: the guide, tips, skill de
 
 test('script messages the founder sees keep the standard: the first-run notice, progress lines, questions, stops', () => {
   const dir = mkdtempSync(join(tmpdir(), 'voice-'));
-  const first = JSON.parse(spawnSync('node', [script('build.mjs'), 'first-run', '--dir', dir], { encoding: 'utf8' }).stdout);
+  const first = JSON.parse(spawnSync('node', [script('build.mjs'), 'first-run', '--dir', dir], { encoding: 'utf8', env: { ...process.env, FOUNDER_STATE_DIR: dir, FOUNDER_CLAUDE: 'node -e 0' } }).stdout);
   assert.deepEqual(clean(check(first.say, 'first-run')), []);
   assert.match(first.say, /ask me anything first/);
   // Every say, recommend, question and stop message in the runners, with their ${…} parts as one word.

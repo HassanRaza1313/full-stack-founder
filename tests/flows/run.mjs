@@ -10,7 +10,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { saidBefore } from './said.mjs';
+import { asTyped, saidBefore } from './said.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LIMIT } from '../../plugin/scripts/headless.mjs';
@@ -153,7 +153,7 @@ async function playCase(def) {
         words = a.say ?? 'not sure';
       }
       const session = step.fresh && !turns.length ? '' : [...c.turns].reverse().find((t) => t.session)?.session ?? '';
-      const r = await chat(words, session, ctx.cwd, ctx.env);
+      const r = await chat(asTyped(words, ctx), session, ctx.cwd, ctx.env);
       c.turns.push({ step: s, founder: words, said: saidBefore(join(homedir(), '.claude', 'projects'), r.session, r.text), reply: r.text, session: r.session, ok: r.ok, at: now(), gh: ghCalls(ctx).length });
       c.cost += r.cost; save();
       say(`${def.id} · step ${s + 1} · turn ${mine().length} · $${c.cost.toFixed(2)}`);

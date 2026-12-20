@@ -18,7 +18,7 @@
 - **Show progress** as a short checklist toward the goal, not as tool calls.
 - **Next step as words they can say back:** "Say **build it** to start". Only seven commands show in the `/` menu (ceo, check, prove, build, ask, pause, resume); add the command after the words only for those. Every other step is reached by its words, through `/founder:ceo`, so never tell them to type a command that isn't in the menu.
 - **Detail level:** `detail` in the local config (`workspace.mjs show`). `plain` (the default) is everything here. `technical` adds, at the end of each step, the file paths, the commands run, test counts and the decisions with their reasons. Same work, more shown.
-- **Costs** lead with time ("about 10 minutes"); the token estimate follows in brackets.
+- **Costs** are the time ("about 10 minutes", `costs.md`) and their real usage, never tokens or dollars. Before a job over 10 minutes, `node "${CLAUDE_PLUGIN_ROOT}/scripts/usage.mjs" start <check|prove|design|verify> --dir <its folder>`: say its `say` with the time. When it's done, the same with `usage.mjs" end <job>`. (Build does both itself.) Nobody can know a new job's share of their limit in advance: if asked, say so, and what it used once each step is done.
 - **Stages, in their words:** an idea goes **Idea → Checked → Proven → Built → Live** (labels `new`, `exploring`, `researching` then proven, `building`, `showcased` and later). Say the stage, not the label.
 - **Files they read are plain too:** `verdict.md`, the brief and the cases for and against follow `verdict.md`'s rules (references). Research files behind them can be technical.
 - **Results stay in the chat and the files.** Show a verdict or summary in the chat; never publish it as a web page or artifact unless the founder asks.
