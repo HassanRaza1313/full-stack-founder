@@ -443,7 +443,9 @@ if (!L || L.phase === 'done') {
   if (L) renameSync(b, `${b}-${L.finished?.slice(0, 19).replace(/[:T]/g, '-') ?? Date.now()}`);
   const current = git('branch --show-current');
   const main = git('symbolic-ref --short refs/remotes/origin/HEAD').replace(/^origin\//, '') || 'main';
-  const name = args.spec ? basename(dirname(resolve(dir, args.spec))) : `build-${new Date().toISOString().slice(0, 10)}`;
+  // Named after the feature: docs/specs/0001-reset-a-tally.md → reset-a-tally; features/reset/spec.md → reset.
+  const file = args.spec ? basename(args.spec).replace(/\.md$/i, '').replace(/^\d+-/, '') : '';
+  const name = file ? (file.toLowerCase() === 'spec' ? basename(dirname(resolve(dir, args.spec))) : file) : `build-${new Date().toISOString().slice(0, 10)}`;
   const branch = current && ![main, 'main', 'master'].includes(current) ? current : `build/${name}`;
   if (branch !== current) sh(`git switch -c ${quote(branch)}`);
   if (git('branch --show-current') !== branch) fail(`Couldn't make the build branch ${branch} (does it exist already?). Switch to it, or to a new branch, and run next again.`);

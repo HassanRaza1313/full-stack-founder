@@ -508,3 +508,24 @@ test('build.mjs: a screen named for deleting (a confirm dialog) is not a one-way
   assert.equal(r.step, 'done', JSON.stringify(r));
   assert.equal(r.undoable, true, r.undo);
 });
+
+// C6 and C9 both built on `build/specs` (the folder every spec is in): a founder's second feature couldn't start.
+test('build.mjs: each feature gets a branch named after it, and a second build starts after the first is merged (C9)', () => {
+  const p = product();
+  const spec = '# Spec\n\n## User stories\n\n1. **Add.** Adds.\n2. **Double.** Doubles.\n';
+  p.commit({ 'docs/specs/0001-reset-a-tally.md': spec, 'docs/specs/0002-rename-a-tally.md': spec }, 'specs');
+  p.next('--spec', 'docs/specs/0001-reset-a-tally.md');
+  assert.equal(p.ledger().branch, 'build/reset-a-tally');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] }, 'core');
+  p.next();
+  p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  const done = p.next();
+  assert.equal(done.step, 'done', JSON.stringify(done));
+  // The founder says yes: the line the runner gave works as it is, and the next feature starts.
+  const r = spawnSync(done.onYes, { cwd: p.dir, shell: true, encoding: 'utf8', env: { ...p.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(p.git('log', '-1', '--format=%s', 'main'), /Merge branch/);
+  p.next('--spec', 'docs/specs/0002-rename-a-tally.md');
+  assert.equal(p.ledger().branch, 'build/rename-a-tally');
+});

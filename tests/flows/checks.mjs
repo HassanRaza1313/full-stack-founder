@@ -35,6 +35,7 @@ export function checkReply(reply) {
   const qs = together ? Math.min(1, questionsIn(text)) : questionsIn(text);
   if (qs > 1) add('one-question', `${qs} questions`);
   const parts = blocks(text);
+  if (parts.length > 1 && /^\**Saved:/.test(parts.at(-1))) parts.pop(); // the paths a technical founder gets (C9)
   // The question is in the last paragraph, or just before a list of its options.
   const isList = (b) => b.split(/\r?\n/).every((l) => LIST.test(l) || !l.trim());
   const lastText = parts.length && isList(parts[parts.length - 1]) && parts.length > 1 ? parts[parts.length - 2] : parts[parts.length - 1];

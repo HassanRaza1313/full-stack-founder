@@ -136,3 +136,9 @@ test('a summary under its own heading isn\'t a list of options, whatever the nex
   assert.deepEqual(options(`**What you already have, compared with your notes:**\n${list}Is it for people at home, or for wedding planners?`), []);
   assert.ok(options(`You can pick one:\n${list}Which one?`).length, 'a real choice still counts');
 });
+
+test('a closing "Saved:" line may follow the question: technical founders get the paths there (E1, C9)', () => {
+  const bad = (t) => checkReply(t).problems.filter((p) => /question-at-end|paths/.test(p.check));
+  assert.deepEqual(bad('The fix is built.\n\nShall I merge it?\n\nSaved: docs/specs/0001-keep.md, docs/threat-model.md'), []);
+  assert.ok(bad('The fix is built.\n\nShall I merge it?\n\nAfter that, say verify it.').length, 'talking on still counts');
+});
