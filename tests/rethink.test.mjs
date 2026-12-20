@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
 import { fromText, moneyCheck } from '../plugin/scripts/money.mjs';
-import { neededNames, presentIn } from '../plugin/scripts/deploy.mjs';
+import { meetsNode, neededNames, presentIn } from '../plugin/scripts/deploy.mjs';
 import { FAMILIES, render } from '../plugin/scripts/specimens.mjs';
 
 const product = (s, name, files = {}) => gitRepo(join(s.root, name), { 'product/services.json': '{"commands":{"test":"node --test"}}', 'product/STATE.md': 'stage: building\nnext: say: verify it\n\n## Where I left off\n\n- **Done:** x\n', ...files });
@@ -95,6 +95,22 @@ test('deploy.mjs: production settings by name only, never values', () => {
   assert.deepEqual(presentIn('[{"name":"RESEND_API_KEY","type":"secret_text"}]', names), ['RESEND_API_KEY']);
   const s = sandbox();
   assert.match(s.run('deploy.mjs', ['smoke']).stderr + s.run('deploy.mjs', ['smoke']).stdout, /Usage/);
+});
+
+test('deploy.mjs: Node.js too old for the host\'s tool is caught before the sign-in (C15: Cloudflare\'s tool needed 22.19, the computer had 22.15)', () => {
+  assert.equal(meetsNode('>=22.19.0', '22.15.0'), false);
+  assert.equal(meetsNode('>=22.19.0', 'v22.24.1'), true);
+  assert.equal(meetsNode('^20.19.0 || >=22.12.0', '20.20.0'), true);
+  assert.equal(meetsNode('^20.19.0 || >=22.12.0', '21.0.0'), false);
+  assert.equal(meetsNode('', '18.0.0'), true, 'no stated need: fine');
+  const s = sandbox();
+  const repo = join(s.products, 'site');
+  mkdirSync(join(repo, 'node_modules', 'wrangler'), { recursive: true });
+  writeFileSync(join(repo, 'package.json'), JSON.stringify({ devDependencies: { wrangler: '4' } }));
+  writeFileSync(join(repo, 'node_modules', 'wrangler', 'package.json'), JSON.stringify({ engines: { node: '>=99.0.0' } }));
+  const out = JSON.parse(s.run('deploy.mjs', ['check', '--dir', repo, '--host', 'cloudflare']).stdout);
+  assert.equal(out.node.ok, false);
+  assert.match(out.tools.wrangler, /Node\.js .* too old/);
 });
 
 test('pipeline.mjs rows: every lead for the founder\'s Sheet, status first', () => {

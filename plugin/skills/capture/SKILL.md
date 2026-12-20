@@ -15,13 +15,12 @@ Before anything judges an idea, get the founder's own picture of it, at whatever
 
 One message, the first thing they see (leave out what they've already said or shown):
 
-> What are you bringing? Any mix is fine, most people have more than one:
-> - **The idea itself**, in your head
-> - **Goals:** outcomes you want from it
+> You can bring any mix of these, and most people have more than one:
+> - **The idea itself**, in your head, and what you want from it
 > - **Notes or documents:** a plan, research, Word files (drop them here, or give me the folder)
 > - **Code:** a folder on this computer or a GitHub link
 >
-> Or just tell me about it.
+> What are you bringing? Or just tell me about it.
 
 **First, the inventory** (no agent, no tokens): `node "${CLAUDE_PLUGIN_ROOT}/scripts/inventory.mjs" --dir <each folder they gave> [--idea <slug>]` lists the code, tests, README, documents, deploy config, live address, research and verdict, and marks each stage done, partial or missing. Use it to skip questions it answers, and give the scout only what it leaves open.
 
@@ -35,14 +34,14 @@ Whatever they bring, always leave room for what's **only in their head**: Work d
 
 ## 2 · The questions, by how far along
 
-Depth follows from step 1. Each question is one short line, with a suggested answer where one makes sense, so "yes" or "not sure" is enough. One message per round.
+Depth follows from step 1. Each question is one short line, with a suggested answer where one makes sense, so "yes" or "not sure" is enough. A question about what *they* want (what the app does, who it's for) has no recommendation: give at most 2 examples inside the sentence ("for example, meals ready before a shift, or reminders to eat?"), never a list; their own words are the answer (E1, C1). **One question per message;** the next only after their answer.
 
-**1 · Just an idea:** up to 3 questions, in one message.
+**1 · Just an idea:** up to 3 questions, one at a time.
 1. What would it do, in a sentence? (skip if they said)
 2. Who do you picture using it? ("Not sure" is fine: we'll find who needs it most.)
 3. What made you think of it? Something you've lived, seen at work, or just noticed.
 
-**2 · Goals in mind:** the three above, plus up to 3 more, in one message (6 at most).
+**2 · Goals in mind:** the three above, plus up to 3 more, one at a time (6 at most).
 4. What do you want it to be for you? A business, a side income, a portfolio piece, a tool for your team, or not sure.
 5. In three months, what would make you say it's working?
 6. Anything fixed? The time you can give, a budget, must-haves, or things you won't do.
@@ -50,7 +49,7 @@ Depth follows from step 1. Each question is one short line, with a suggested ans
 **3 · Work done** (notes, documents, code, or any mix): read first, then ask only about the gaps.
 - **Take it all in.** Documents: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/intake.mjs" --dir <folder> --out F` once **per source** (the code folder, a separate notes folder; it copies, never moves, plans, notes, Word, PDF and TODOs into `00-intake/existing-ideas/`). Files they drop in the chat go there too. Code: one `scout` returns the compact facts adopt needs, then one `architect` writes `00-intake/plan-vs-code.md`: each feature their documents or answers describe, marked **built as planned**, **built differently**, **planned, not built**, or **built, not in any plan**, with the files that show it.
 - **Show what you already have,** in at most 10 lines: what's decided, what contradicts itself (including plan against code), and what's missing. They correct it in one reply.
-- **Then the gaps,** with Pocock's `grilling` (`node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" grilling`), limited to: the six topics above, what's only in their head, plus each contradiction ("Your plan says offers are anonymous; the code shows names. Which is right?"); recommended answers taken from their own files; **at most 2 rounds and 8 questions in all**.
+- **Then the gaps,** one question per message (not grilling's numbered rounds), with Pocock's `grilling` (`node "${CLAUDE_PLUGIN_ROOT}/scripts/skill.mjs" grilling`), limited to: the six topics above, what's only in their head, plus each contradiction ("Your plan says offers are anonymous; the code shows names. Which is right?"); recommended answers taken from their own files; **at most 2 rounds and 8 questions in all**.
 
 At any point "that's enough" stops the questions: what's left becomes open questions, marked as such.
 

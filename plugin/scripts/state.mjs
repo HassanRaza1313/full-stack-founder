@@ -58,6 +58,8 @@ for (const p of pairs) {
   const at = lines.slice(0, end).findIndex((l) => l.startsWith(`${key}:`));
   if (at >= 0) lines[at] = `${key}: ${value}`; else { lines.splice(end, 0, `${key}: ${value}`); end++; }
   changed[key] = value;
+  // The same next step under "Where I left off": it kept the template's "spec it" long after the build (E1, C11).
+  if (key === 'next') { const n = lines.findIndex((l) => l.startsWith('- **Next step:**')); if (n >= 0) lines[n] = `- **Next step:** ${value}`; }
 }
 writeFileSync(file, lines.join('\n'), 'utf8');
 

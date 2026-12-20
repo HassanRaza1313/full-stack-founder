@@ -42,4 +42,22 @@ export function gitRepo(dir, files = {}, remote) {
   return dir;
 }
 
+/** A stand-in gitleaks on the sandbox's PATH (CI has none): finds sk_live_TESTKEY in a folder or in what's staged, and
+ *  fails like the real one when its --source isn't there. `broken`: it can't scan at all. */
+export function fakeGitleaks(s, { broken = false } = {}) {
+  const js = join(s.root, 'bin', 'gitleaks.mjs');
+  writeFileSync(js, [
+    "import { execFileSync } from 'node:child_process'; import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';",
+    "const a = process.argv.slice(2); const opt = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null);",
+    "if (a[0] === 'version') { console.log('8.0.0'); process.exit(0); }",
+    `const src = opt('--source'); if (${broken} || !existsSync(src)) { console.error('FTL could not scan'); process.exit(1); }`,
+    "const text = a[0] === 'protect' ? execFileSync('git', ['-C', src, 'diff', '--cached'], { encoding: 'utf8' }) : readdirSync(src, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => readFileSync(join(src, e.name), 'utf8')).join('\\n');",
+    "const hit = text.includes('sk_live_TESTKEY');",
+    "if (opt('--report-path')) writeFileSync(opt('--report-path'), JSON.stringify(hit ? [{ File: 'pay.js', StartLine: 1, RuleID: 'stripe-access-token' }] : []));",
+    "process.exit(hit ? 3 : 0);",
+  ].join('\n'));
+  writeFileSync(join(s.root, 'bin', 'gitleaks.cmd'), `@node "${js}" %*\r\n`);
+  writeFileSync(join(s.root, 'bin', 'gitleaks'), `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+}
+
 export const json = (r) => { try { return JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))); } catch { throw new Error(`not JSON:\n${r.stdout}\n${r.stderr}`); } };

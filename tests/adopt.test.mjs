@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { gitRepo, json, sandbox } from './helpers.mjs';
+import { fakeGitleaks, gitRepo, json, sandbox } from './helpers.mjs';
 
 const app = { 'package.json': JSON.stringify({ name: 'my-app', scripts: { dev: 'vite', test: 'vitest run', build: 'vite build' }, devDependencies: { vite: '5' } }), 'package-lock.json': '{}', 'plan.md': '# Plan\n- add dark mode\n', 'src/main.js': '// TODO: handle errors\n' };
 
@@ -113,4 +113,38 @@ test('--create-repo: a folder gets a private repo, with .env kept out', () => {
   const tracked = execFileSync('git', ['-C', home, 'ls-files'], { encoding: 'utf8' });
   assert.doesNotMatch(tracked, /^\.env$/m);
   assert.match(st.issues[0].body, /^repo: tester\/vibe$/m);
+});
+
+// Found in flow case C4 ("Party Planner"): the scan's path wasn't quoted, so it never ran for a folder with a space.
+test('--create-repo: a key in a folder with a space in its name stops it before anything reaches GitHub', () => {
+  const s = sandbox(); fakeGitleaks(s);
+  const folder = join(s.root, 'Desktop', 'Party Planner'); mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'pay.js'), 'const key = "sk_live_TESTKEY";\n');
+  const r = s.run('adopt.mjs', ['--path', folder, '--in-place', '--create-repo', '--no-labels']);
+  assert.notEqual(r.status, 0, 'it must stop');
+  assert.match(r.stderr, /secrets/);
+  assert.deepEqual(s.gh().repos, {}, 'nothing on GitHub');
+});
+
+test('--create-repo: a secret scan that fails to run stops it too', () => {
+  const s = sandbox(); fakeGitleaks(s, { broken: true });
+  const folder = join(s.root, 'vibe'); mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'index.html'), '<h1>hi</h1>');
+  const r = s.run('adopt.mjs', ['--path', folder, '--create-repo', '--no-labels']);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /scan/);
+  assert.deepEqual(s.gh().repos, {});
+});
+
+// C4: the search started git once per repo on the whole drive (3,203 of them): over 8 minutes of silence.
+test('the search for copies starts no git for every other repo on the computer', () => {
+  const s = sandbox({ repos: { 'tester/app': { visibility: 'PRIVATE' } } });
+  for (let i = 0; i < 12; i++) gitRepo(join(s.root, `other-${i}`), { 'a.txt': 'x' }, `https://github.com/tester/other-${i}.git`);
+  const app = gitRepo(join(s.root, 'app'), { 'a.txt': 'x' }, 'https://github.com/tester/app.git');
+  const copy = gitRepo(join(s.root, 'old', 'app'), { 'a.txt': 'x' }, 'git@github.com:tester/app.git');
+  const trace = join(s.root, 'git-trace.log');
+  s.env.GIT_TRACE = trace;
+  const plan = json(s.run('adopt.mjs', ['--path', app, '--dry-run']));
+  assert.deepEqual(plan.copies.map((c) => c.dir), [copy], 'it still finds the other copy');
+  assert.ok(!/other-\d/.test(readFileSync(trace, 'utf8')), 'git ran inside an unrelated repo');
 });

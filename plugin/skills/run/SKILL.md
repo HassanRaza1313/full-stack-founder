@@ -12,10 +12,10 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`.
 
 Playbooks live in `${CLAUDE_PLUGIN_ROOT}/playbooks/*.md` and `<workspace>/playbooks/`; a workspace playbook overrides a built-in one with the same name. Each is a list of numbered steps that name commands, and **Stop:** marks the user's decisions.
 
-- **`list`:** one line per playbook: name, title, target, time and estimated tokens (`costs.md`). Add: "To make your own, copy one into `<workspace>/playbooks/`."
+- **`list`:** one line per playbook: name, title, target, and time (`costs.md`). Add: "To make your own, copy one into `<workspace>/playbooks/`."
 - **`status <target>`:** the newest entry for each playbook in the target's `runs.md`.
 - **`<playbook> <target>`:**
-  1. Resolve the target as `/founder:idea` does. Open with the steps, their **Stop:** points, and the cost line from `${CLAUDE_PLUGIN_ROOT}/references/costs.md` (over 1M tokens, ask once first).
+  1. Resolve the target as `/founder:idea` does. Open with the steps, their **Stop:** points, and the cost line from `${CLAUDE_PLUGIN_ROOT}/references/costs.md` (a large one asks once first).
   2. **Skip a step** whose result is already fresh (from `INDEX.md`, the issue stage or `STATE.md`). Say "done <date>, skipping"; the user can say "redo <n>".
   3. **Run each step:** `Step i of n · <title>`.
      - A `/founder:<name>` step means: read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it, never doing its work another way (a `/founder:build` step is always the build runner).

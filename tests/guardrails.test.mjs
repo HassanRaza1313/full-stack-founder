@@ -180,7 +180,7 @@ test('verify-run.mjs: picks the scope by verify\'s rules, runs the scripts, then
   assert.equal(o.scope, 'full');
   assert.deepEqual(o.agents.map((a) => [a.agent, a.ok]), [['builder', true], ['architect', true]]);
   assert.deepEqual(o.reports.sort(), [`audits/qa-${today}.md`, `audits/security-${today}.md`]);
-  assert.deepEqual(o.spent, { sonnet: { agents: 1, usd: 0.25, minutes: 0.5 }, opus: { agents: 1, usd: 0.25, minutes: 0.5 } });
+  assert.deepEqual(o.spent, { sonnet: { agents: 1, minutes: 0.5 }, opus: { agents: 1, minutes: 0.5 } });
   // A second run the same day (after fixes) reports only its own cost: T4's rerun showed both runs added up.
   const again = JSON.parse(run('--only', 'ratchet').stdout);
   assert.deepEqual(again.spent, o.spent, 'a rerun counts only itself');

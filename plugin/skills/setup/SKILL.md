@@ -14,7 +14,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
 
 **What they see** is the point of each step, never the tool. Name each item by what it does for them ("**GitHub**, where your ideas and code are kept privately"), not by its package name, and say how long it takes.
 
-0. **Node first.** The doctor needs Node 22 or newer. If `node --version` fails or is older, say "One thing first: Node, which runs the setup checks. About 2 minutes." and install it (Windows: `winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements`; Mac: Homebrew from brew.sh, then `brew install node`; Linux: nvm). If the new PATH needs a restart, say exactly that, and that setup picks up where it left off.
+0. **Node first.** The doctor needs Node 22 or newer. If `node --version` fails or is older, say "One thing first: Node, which runs the setup checks. About 2 minutes." and have the founder install it with `!` (they see the administrator prompt; Windows: `winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements`; Mac: Homebrew from brew.sh, then `brew install node`; Linux: nvm). If the new PATH needs a restart, say exactly that, and that setup picks up where it left off.
 1. **What's needed.** Run `doctor.mjs --stage <s> --json`. Open with one line on what this makes possible and the time, then the short list:
    ```
    To save your ideas privately, 3 things (about 5 minutes):

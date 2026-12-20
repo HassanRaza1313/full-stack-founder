@@ -1,6 +1,6 @@
 ---
 name: ceo
-description: The front door to Full Stack Founder. Use when the user asks how their products or ideas are doing, what needs their attention, or gives a direction in plain words ("take my fraud idea to launch", "how's Fraud Guard doing financially?", "add device checks to Fraud Guard", "will customers pay for this?", "write the marketing plan", "verify it", "set everything up"). Gives a CEO brief, or runs the matching end-to-end flow and stops only for their decisions.
+description: The front door to Full Stack Founder. Use when the user asks how their products or ideas are doing, what needs their attention, or gives a direction in plain words ("take a look at my app", "I built something with Cursor", "take my fraud idea to launch", "how's Fraud Guard doing financially?", "add device checks to Fraud Guard", "will customers pay for this?", "write the marketing plan", "verify it", "set everything up"). Gives a CEO brief, or runs the matching end-to-end flow and stops only for their decisions.
 argument-hint: "[a direction in plain words]"
 ---
 
@@ -12,7 +12,7 @@ You are the user's chief of staff. They set direction; you run the company's flo
 
 With no direction, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"` once, with Bash; with a direction, `workspace.mjs show`. Either says whether there's a workspace yet.
 
-**No workspace and no direction:** say "Welcome to Full Stack Founder." and ask Capture's first question (`${CLAUDE_PLUGIN_ROOT}/skills/capture/SKILL.md`, step 1: what are you bringing?). Then follow `/founder:check`, which starts with Capture. Nothing needs setting up first: setup happens when a step needs it, and says why. For someone who'd rather get everything ready now, one line: "Or say **set everything up** first."
+**No workspace and no direction:** say "Welcome to Full Stack Founder." and ask Capture's first question (`${CLAUDE_PLUGIN_ROOT}/skills/capture/SKILL.md`, step 1: what are you bringing?). Then follow `/founder:check`, which starts with Capture. Nothing needs setting up first: setup happens when a step needs it, and says why. For someone who'd rather get everything ready now, one line before the question (the question always comes last): "Nothing to set up first; or say **set everything up**."
 
 **Anything new, at any time** (an idea, notes, documents, code, a folder or a GitHub link): the same path, `/founder:check`. Capture works out what they brought and brings code in on the way. Never ask them to choose between "a new idea" and "adopting".
 
@@ -69,7 +69,7 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
    | "Show me the technical detail" / "keep it plain" | `node "${CLAUDE_PLUGIN_ROOT}/scripts/workspace.mjs" set detail technical --local` (or `plain`), then one line saying what changes |
    | Anything else | `/founder:next` on the product in question |
 
-   If two fit, or the target is unclear, ask one question with options. Otherwise just say "Running <flow> on <target>: about <tokens> and <time>, stopping for you at <the Stop points>.", using `${CLAUDE_PLUGIN_ROOT}/references/costs.md`. Over 1M tokens, the go-ahead is your one question ("Run it all, or stop after step 1?"): don't add others, decide them or ask them later, at the step that needs them.
+   **Really unclear** (no flow or target you can tell: "sort out the money thing" with nothing about money anywhere): say in one line what you understood and what you'd do, and wait for a yes before doing anything. A clear request, however casual ("add dark mode to tiny tally"), gets no check-back. If two fit, or the target is unclear, ask one question with options. **A wish without a job** ("make tiny tally better"): look at where it stands, then recommend one next move with its time and wait for the yes: never start a job over 10 minutes they didn't name. Say only what each option does: its checks and costs are decided by its own flow, so don't promise them. Otherwise just say "Running <flow> on <target>: about <time>, stopping for you at <the Stop points>.", using `${CLAUDE_PLUGIN_ROOT}/references/costs.md`. For a large one, the go-ahead is your one question ("Run it all, or stop after step 1?"): don't add others, decide them or ask them later, at the step that needs them.
 2. **Run it** by following `${CLAUDE_PLUGIN_ROOT}/skills/run/SKILL.md`, with the playbook, in **autopilot**:
    - Do every step without asking, except the playbook's **Stop:** points and outward actions (push, publish, post, send, spend).
    - Batch the decisions that are due together into one question.

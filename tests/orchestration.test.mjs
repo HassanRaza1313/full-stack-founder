@@ -26,10 +26,11 @@ test('trim-template: markers keep or drop lines and blocks, and leave commands l
     '{/* founder:!payments { */}',
     'f',
     '{/* founder:} */}',
+    '{/* founder:!auth { */}', 'You agree.', '  {/* founder:} */} If you use it for an organisation, you confirm that you may', // Terms lost this (E1, C10)
     '# run /founder:build next',
     'g <!-- founder:analytics -->',
   ].join('\n');
-  assert.equal(trimText(text, uses), ['a', 'c', 'd', '# run /founder:build next'].join('\n'));
+  assert.equal(trimText(text, uses), ['a', 'c', 'd', 'You agree.', '  If you use it for an organisation, you confirm that you may', '# run /founder:build next'].join('\n'));
 });
 
 test('trim-template: the whole template, with no parts, leaves no markers and nothing about missing parts', () => {
@@ -135,14 +136,15 @@ test('design: a family, then three references, then one contract from the pick; 
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(card, /moodboard\.mjs" families/);
   assert.match(card, /moodboard\.mjs"? refs --family/);
-  assert.match(card, /I'd go <family>/);
+  // Flow case C10 (the grill, round 5): 3 styles first, drawn on their product, then that style's live sites.
+  assert.match(card, /Three styles first, on their product[\s\S]*specimens\.mjs[\s\S]*shots\.mjs[\s\S]*That style's sites:[^\n]*refs --family/);
   assert.match(card, /task "motion"/);
   assert.match(readFileSync(join(plugin, 'skills', 'design', 'briefs', 'critique.md'), 'utf8'), /review-animations/);
   const brief = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'contract.md'), 'utf8');
   assert.match(brief, /take properties from the pick, never its content/);
   assert.match(brief, /contrast\.mjs/);
   assert.match(brief, /take only the decision from the picked one, never its code/);
-  assert.match(card, /"Not sure"\*\* or torn between two: offer "\*\*see it on my app\*\*"[^\n]*preview\.md/);
+  assert.match(card, /"Not sure"\*\* or torn: "\*\*see it on my app\*\*"[^\n]*preview\.md/);
   const preview = readFileSync(join(plugin, 'skills', 'design', 'briefs', 'preview.md'), 'utf8');
   assert.match(preview, /throwaway/);
   assert.match(preview, /real copy for this product/);
@@ -164,7 +166,7 @@ test('session-state hook: a product session gets its state, an opening choice an
   assert.match(c, /next: say: design it/);
   assert.match(c, /\*\*Done:\*\* the spec/);
   // The opening: only when the first message doesn't say what to do; the product first, recommended; at most 4 lines.
-  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that\./);
+  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that: anything about their products, ideas or code goes through \/founder:ceo/);
   assert.match(c, /1\. \*\*Carry on with Shop\*\*: design it \(recommended\)\n2\. \*\*Something new:\*\* an idea of yours, or "\*\*find me ideas\*\*"\n3\. \*\*Not sure:\*\*/);
   assert.doesNotMatch(c, /Another project/, 'no other projects, so no such option');
   // One tip, fitting the next step, and never the same one twice.
@@ -193,6 +195,18 @@ test('session-state hook: a product session gets its state, an opening choice an
   // No workspace products and not a product: silent, as before.
   const bare = sandbox();
   assert.equal(hook('session-state.mjs', { cwd: gitRepo(join(bare.root, 'notes'), { 'a.md': 'x' }) }, bare.env).stdout, '');
+  // A first session (no products yet), outside any git repo: a greeting gets the plugin's welcome (flow case C1: "hi"
+  // got a generic reply, because nothing sent a greeting to the plugin). Inside someone's own repo: silent.
+  const { STUDIO_DIR: _ws, ...noWorkspace } = bare.env;
+  const fresh = { ...noWorkspace, FOUNDER_STATE_DIR: join(bare.root, 'fresh-state') };
+  const home = join(bare.root, 'home'); mkdirSync(home, { recursive: true });
+  for (const env of [fresh, bare.env]) {
+    const out = hook('session-state.mjs', { cwd: home }, env).stdout;
+    const said = out ? JSON.parse(out).hookSpecificOutput.additionalContext : '';
+    assert.match(said, /only a greeting[\s\S]*\/founder:ceo/, 'a greeting goes to the front door');
+    assert.match(said, /take a look at my app[\s\S]*\/founder:ceo/, 'and so does code they bring (C4: plain Claude wrote the app itself)');
+  }
+  assert.equal(hook('session-state.mjs', { cwd: gitRepo(join(bare.root, 'their-repo'), { 'a.md': 'x' }) }, fresh).stdout, '');
 });
 
 test('after-edit hook: stops garbled text as soon as it is written, only in product repos', () => {
@@ -285,6 +299,12 @@ test('done.mjs: a stage is finished only when its files say so; the design criti
 });
 
 test('stage cards are short and point at their briefs; the briefs exist and are only for agents', () => {
+  // C10: the design's time and cost come before the first pick, and the close shows the re-shoot after the fixes as
+  // links named by what they show (the critique's shots predate the fixes; raw paths read as clutter).
+  const design = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
+  assert.match(design.split('\n1.')[0], /about 20 minutes[\s\S]*usage\.mjs" start design/, 'step 0 says the time and their usage, never tokens');
+  assert.match(design.split('**Close:**')[1], /design\/after/, 'the close shows the re-shoot');
+  assert.match(design, /Show images only as their `link`s/, 'named links, made by the scripts (shotLink)');
   for (const [stage, briefs] of Object.entries({ design: ['look', 'contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
     // Line endings don't count: Windows checks the files out with two-byte ones.
     const card = readFileSync(join(plugin, 'skills', stage, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -322,7 +342,9 @@ test('tips and the build close: every phrase a tip offers is one a skill handles
     }
   }
   const card = readFileSync(join(plugin, 'skills', 'build', 'SKILL.md'), 'utf8');
-  assert.match(card, /\*\*Close, in plain words:\*\* "What people can do now:" and the `whatsNew` lines, then `tryIt` and `undo`/);
+  // E1, C6: the chat left out the undo line and talked on after its question.
+  assert.match(card, /\*\*Close, in plain words, in this order:\*\* "What people can do now:" and the `whatsNew` lines; `tryIt`; `where`; `undo`, always/);
+  assert.match(card, /Last, the one question: `ask` \(yes: `onYes`\)/);
   assert.match(card, /only on "\*\*show me the detail\*\*"/);
 });
 
@@ -355,4 +377,57 @@ test('done.mjs build: a short-path change needs no threat model, and a build who
   writeFileSync(join(repo, 'product', 'features', 'fix', 'spec.md'), spec(''));
   assert.match(missing(), /threat model/, 'a spec written the full way still needs its threat model');
   assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /`path: short`/, 'the short path marks its spec');
+  // C9: a bug fix in how saved data is read was written the short way, with no threat model.
+  assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /a fix to how saved data is read or written counts/i, 'a saved-data fix is never the short way');
+});
+
+test('a build promises a preview link only when the pull request has one (F1: the product was not online)', async () => {
+  const { tryItLine } = await import('../plugin/scripts/lib.mjs');
+  const pr = 'https://github.com/o/r/pull/9';
+  assert.match(tryItLine(pr, '{"statusCheckRollup":[{"name":"check"},{"name":"gitleaks"}],"comments":[]}'), /ask me to start it/);
+  assert.match(tryItLine(pr, '{"statusCheckRollup":[{"context":"Vercel"}]}'), /pull\/9 and its preview link/);
+  assert.match(tryItLine(undefined), /ask me to start it/);
+});
+
+test('founders are never offered a command that is not in the menu (E1, C18: "/founder:setup", "/founder:capture")', () => {
+  const menu = /^(ceo|check|prove|build|ask|pause|resume)$/;
+  const hidden = (text) => [...text.matchAll(/\/founder:([a-z-]+)/g)].map((m) => m[1]).filter((c) => !menu.test(c));
+  // What setup reads out to the founder, word for word.
+  const { $comment, ...shown } = JSON.parse(readFileSync(join(plugin, 'requirements.json'), 'utf8'));
+  assert.ok($comment);
+  assert.deepEqual(hidden(JSON.stringify(shown)), []);
+  // A step that says what to offer gives the words, not the command.
+  for (const s of readdirSync(join(plugin, 'skills'))) {
+    const card = readFileSync(join(plugin, 'skills', s, 'SKILL.md'), 'utf8');
+    for (const m of card.matchAll(/\b(?:offer|recommend|suggest) `\/founder:([a-z-]+)/gi)) assert.match(m[1], menu, `${s} offers /founder:${m[1]}`);
+  }
+});
+
+test('a long failing log keeps the line that says what failed, not only its end (F1)', async () => {
+  const { tail } = await import('../plugin/scripts/lib.mjs');
+  const log = ['> next build', "Module not found: Can't resolve 'zod'", ...Array.from({ length: 60 }, (_, i) => `    at trace ${i}`)].join('\n');
+  const out = tail(log, 20);
+  assert.match(out, /^Module not found: Can't resolve 'zod'\n…\n/);
+  assert.match(out, /trace 59$/);
+  assert.equal(tail('one\ntwo', 20), 'one\ntwo', 'a short log stays as it is');
+});
+
+test('a screenshot comes as a ready link, named by what it shows, even in a folder with a space (E1, C10: founders got long paths)', async () => {
+  const { shotLink } = await import('../plugin/scripts/lib.mjs');
+  const cwd = join(sandbox().root, 'Product Catalog', 'app');
+  assert.equal(shotLink('Duolingo', join(cwd, '.artifacts', 'design', 'refs', 'duo.png'), cwd), '[Duolingo](.artifacts/design/refs/duo.png)');
+  assert.match(shotLink('Home', join(cwd, '..', 'other', 'x.png'), cwd), /^\[Home\]\([^ ]*Product%20Catalog\/other\/x\.png\)$/);
+  const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
+  assert.match(card, /their `link`s/);
+  assert.match(card, /never [^.]*edits the app/);
+});
+
+test('state.mjs: a new next step replaces the old one everywhere a session reads it (E1, C11: "spec it" after the build)', () => {
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'app'), { 'product/services.json': '{}', 'product/STATE.md': readFileSync(join(plugin, 'templates', 'product', 'product', 'STATE.md'), 'utf8') });
+  const r = s.run('state.mjs', ['set', 'next=say: verify it', '--dir', repo]);
+  assert.equal(r.status, 0, r.stderr);
+  const seen = spawnSync('node', [join(plugin, 'scripts', 'hooks', 'session-state.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd: repo }) }).stdout;
+  assert.match(seen, /Next step:\*\* say: verify it/);
+  assert.doesNotMatch(seen, /spec it/);
 });

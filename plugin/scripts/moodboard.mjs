@@ -14,7 +14,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSyn
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, stateDir } from './lib.mjs';
+import { parseArgs, shotLink, stateDir } from './lib.mjs';
 import { FAMILIES, render } from './specimens.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -109,7 +109,7 @@ if (!isMain) { /* imported for pick() */ } else if (cmd === 'families') {
     }
     batch = spare.splice(0, Math.max(0, 3 - shown.length));
   }
-  const picks = shown.slice(0, 3).map((r, i) => ({ n: i + 1, title: r.title ?? host(r.url ?? r.file), url: r.url, file: r.file, why: r.why, differs: r.differs, motion: r.motion, ours: Boolean(r.ours), img: r.img }));
+  const picks = shown.slice(0, 3).map((r, i) => ({ n: i + 1, title: r.title ?? host(r.url ?? r.file), url: r.url, file: r.file, why: r.why, differs: r.differs, motion: r.motion, ours: Boolean(r.ours), img: r.img, link: shotLink(r.title ?? host(r.url ?? r.file), r.img) }));
   writeFileSync(join(out, 'references.json'), JSON.stringify(picks, null, 1));
   console.log(JSON.stringify({ ok: picks.length > 0, family, label: FAMILIES[family]?.label ?? family, picks, failed }, null, 1));
   process.exit(picks.length ? 0 : 1);

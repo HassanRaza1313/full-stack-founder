@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 
 export const platform = { win32: 'win', darwin: 'mac' }[process.platform] ?? 'linux';
 export const isWin = platform === 'win';
@@ -39,6 +39,22 @@ export function productDir(repoDir) {
   const ws = workspaceDir({ required: false });
   const alt = ws ? join(ws, 'products', repoDir.split(/[\\/]/).filter(Boolean).pop(), 'product') : '';
   return alt && existsSync(alt) ? alt : inRepo;
+}
+
+// Where an idea's notes (verdict, runs, brief) live, from its catalog metadata: <workspace>/ideas/<slug>/ until it
+// becomes a product, then the product's knowledge folder (the same rule brief.mjs reads): in the workspace for
+// `knowledge: workspace` or a folder-only product, else <products>/<name>/product/. Returns the folder, the git repo
+// that holds it, the folder's path inside that repo, and the GitHub repo to link to (null when only on this computer).
+export function notesFolder(ws, config, slug, body = '') {
+  const m = (k) => body.match(new RegExp(`^${k}:\\s*(.+?)\\s*$`, 'm'))?.[1] ?? '';
+  const idea = { folder: join(ws, 'ideas', slug), git: ws, rel: `ideas/${slug}`, link: config.studioRepo || null };
+  const name = m('repo') ? m('repo').split('/').pop() : m('local');
+  if (existsSync(idea.folder) || !name) return idea;
+  const inWorkspace = m('knowledge') === 'workspace' || (!m('repo') && m('knowledge') !== 'repo');
+  const found = inWorkspace
+    ? { folder: join(ws, 'products', name, 'product'), git: ws, rel: `products/${name}/product`, link: config.studioRepo || null }
+    : { folder: join(config.productsDir ?? '', name, 'product'), git: join(config.productsDir ?? '', name), rel: 'product', link: m('repo') || null };
+  return existsSync(found.folder) ? found : idea;
 }
 
 // studio.config.json (shared) overlaid by studio.config.local.json (this machine's paths).
@@ -122,9 +138,9 @@ export async function startApp(repoDir) {
 /** A spec's user story in a few plain words for the founder: its short title, or what "As a user, I want to …" wants. */
 export function plainStory(line) {
   const s = line.replace(/\*\*|__|`/g, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
-  const title = s.replace(/\s*\bAs an? [^,]+, I want\b.*$/i, '').trim();
+  const title = s.replace(/\s*\bAs (?:an?|the) .+?, I want\b.*$/i, '').trim();
   if (title) return title.slice(0, 160);
-  const want = s.match(/^As an? [^,]+, I want (?:to )?(.+?)(?:, so that\b.*)?\.?$/i)?.[1] ?? s;
+  const want = s.match(/^As (?:an?|the) .+?, I want (?:to )?(.+?)(?:, so that\b.*)?\.?$/i)?.[1] ?? s;
   return `${want.charAt(0).toUpperCase()}${want.slice(1)}.`.slice(0, 160);
 }
 /** A command a product installs for itself (setup adds the Supabase CLI as a dev package, never system-wide): its own
@@ -162,6 +178,8 @@ export function addProductPlugins(dir) {
 /** The product's lint (Biome) leaves Claude Code's own folder alone: Claude Code rewrites .claude/settings.json in its
  * own format whenever plugins change, so linting it fails `pnpm check` for nothing. */
 export const CLAUDE_IGNORE = '!**/.claude';
+/** Reports aren't code: a saved speed report made `pnpm check` fail after a full check (C14). */
+export const AUDITS_IGNORE = '!**/audits';
 export function lintSkipsClaude(dir) {
   const file = join(dir, 'biome.json');
   let b; try { b = JSON.parse(readFileSync(file, 'utf8')); } catch { return; }
@@ -187,4 +205,26 @@ export function parseArgs(argv = process.argv.slice(2)) {
     else out[a.slice(2)] = true;
   }
   return out;
+}
+/** A screenshot as a link the chat can show as it is: named by what it shows, relative to the product's folder. */
+export function shotLink(name, file, cwd = process.cwd()) {
+  const rel = relative(cwd, file); const to = rel.startsWith('..') || isAbsolute(rel) ? file : rel;
+  return `[${name}](${to.replace(/\\/g, '/').replace(/ /g, '%20')})`;
+}
+
+/** The end of a command's output. When that cuts it, the first lines that name an error come before it: a build log
+ * often says what failed at the top and ends with a long trace (F1: a reviewer saw the trace, not the error). */
+export function tail(s, n = 25) {
+  const all = String(s ?? '').trim().split(/\r?\n/);
+  const cut = all.slice(0, -n);
+  const named = cut.filter((l) => /\berror\b|\w+Error\b|\bfail(ed|ure)?\b|can't resolve|cannot find|not found|[✖×✗]/i.test(l) && !/\b0 (errors?|fail)/i.test(l)).slice(0, 5);
+  return [...named, ...(named.length ? ['…'] : []), ...all.slice(-n)].join('\n');
+}
+
+/** How the founder tries a finished build. A preview link is promised only when a host posted one on the pull request:
+ * a product that isn't online yet has none (F1). `seen` is the pull request's checks and comments. */
+export function tryItLine(pr, seen = '') {
+  return pr && /vercel|netlify|pages\.dev|workers\.dev|cloudflare/i.test(seen)
+    ? `Try it before you say yes: open ${pr} and its preview link.`
+    : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 }

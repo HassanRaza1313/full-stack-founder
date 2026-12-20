@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Finishes a Check or Prove in one call, so the chat doesn't spend a turn per chore.
+//   --mark <slug> --status building|shipped|… [--next "<words>"]   Sets an idea's stage and next step, and nothing
+//                          else in it (C13: edited by hand, its description was wiped).
 //   --lint <verdict.md>    Checks the verdict against references/verdict.md: length, the four parts, no shorthand,
 //                          and the writing standard (voice.mjs).
 //   --record <slug> --stage check|prove --light green|yellow|red [--score 7/10] [--next "<words>"] [--tokens 600k]
@@ -9,7 +11,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail, loadConfig, parseArgs, run, workspaceDir } from './lib.mjs';
+import { fail, loadConfig, notesFolder, parseArgs, run, workspaceDir } from './lib.mjs';
 
 const args = parseArgs();
 import { check } from './voice.mjs';
@@ -81,29 +83,48 @@ if (args.start) {
   console.log(JSON.stringify({ issue: issue.number, status: 'researching' }));
 }
 
+// Sets keys in an idea's studio block, adding each one that's missing; everything else in the text stays.
+const withMeta = (text, set) => Object.entries(set).filter(([, v]) => v).reduce((body, [k, v]) => {
+  const line = `${k}: ${v}`;
+  const has = new RegExp(`^${k}:.*$`, 'm');
+  return has.test(body) ? body.replace(has, () => line) : body.replace(/<!-- studio\r?\n/, (m) => `${m}${line}\n`);
+}, text);
+
+if (args.mark) {
+  if (!/^[a-z]+$/.test(args.status ?? '')) fail('Usage: --mark <slug> --status building|shipped [--next "..."]');
+  const repo = loadConfig(workspaceDir()).studioRepo;
+  const gh = (a) => run('gh', a, { capture: true }).out;
+  const issue = JSON.parse(gh(['issue', 'list', '-R', repo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,labels,body']) || '[]')
+    .find((i) => new RegExp(`^slug:\\s*${args.mark}\\s*$`, 'm').test(i.body ?? ''));
+  if (!issue) fail(`No catalog idea with slug "${args.mark}".`);
+  const file = join(tmpdir(), `mark-${args.mark}-${process.pid}.md`);
+  writeFileSync(file, withMeta(issue.body, { next: args.next, updated: new Date().toISOString().slice(0, 10) }));
+  const label = `status:${args.status}`;
+  const old = issue.labels.map((l) => l.name).filter((n) => n.startsWith('status:') && n !== label);
+  gh(['issue', 'edit', String(issue.number), '-R', repo, '--body-file', file, '--add-label', label, ...old.flatMap((n) => ['--remove-label', n])]);
+  run('node', [join(here, 'card.mjs'), args.mark], { capture: true, allowFail: true });
+  console.log(JSON.stringify({ issue: issue.number, status: args.status }));
+}
+
 if (args.record) {
   const slug = args.record;
   const stage = args.stage;
   if (!['check', 'prove'].includes(stage) || !['green', 'yellow', 'red'].includes(args.light)) fail('Usage: --record <slug> --stage check|prove --light green|yellow|red [--score 7/10] [--next "..."] [--tokens 600k]');
   const ws = workspaceDir();
   const repo = loadConfig(ws).studioRepo;
-  const folder = join(ws, 'ideas', slug);
-  const verdict = join(folder, 'verdict.md');
-  if (!existsSync(verdict)) fail(`No verdict at ideas/${slug}/verdict.md yet.`);
   const gh = (a) => run('gh', a, { capture: true }).out;
   const issues = JSON.parse(gh(['issue', 'list', '-R', repo, '--label', 'type:idea', '--state', 'all', '--limit', '200', '--json', 'number,labels,body']) || '[]');
   const issue = issues.find((i) => new RegExp(`^slug:\\s*${slug}\\s*$`, 'm').test(i.body ?? ''));
   if (!issue) fail(`No catalog idea with slug "${slug}".`);
+  // An idea set up as a product before its check keeps its notes in the product's knowledge folder (C18).
+  const notes = notesFolder(ws, loadConfig(ws), slug, issue.body);
+  const folder = notes.folder;
+  const verdict = join(folder, 'verdict.md');
+  if (!existsSync(verdict)) fail(`No verdict at ${notes.rel}/verdict.md yet.`);
 
   // Metadata: set each key in the studio block, adding it if missing.
   const today = new Date().toISOString().slice(0, 10);
-  const set = { light: args.light, score: args.score, next: args.next, updated: today };
-  let body = issue.body;
-  for (const [k, v] of Object.entries(set)) {
-    if (!v) continue;
-    const line = `${k}: ${v}`;
-    body = new RegExp(`^${k}:.*$`, 'm').test(body) ? body.replace(new RegExp(`^${k}:.*$`, 'm'), () => line) : body.replace(/<!-- studio\n/, (m) => `${m}${line}\n`);
-  }
+  const body = withMeta(issue.body, { light: args.light, score: args.score, next: args.next, updated: today });
   const tmp = join(tmpdir(), `stage-${slug}-${process.pid}.md`);
   writeFileSync(tmp, body);
   const status = stage === 'check' ? 'exploring' : 'researching';
@@ -115,14 +136,15 @@ if (args.record) {
   appendFileSync(runs, `${existsSync(runs) && !readFileSync(runs, 'utf8').endsWith('\n') ? '\n' : ''}${today} · ${stage} · done · ${args.light}${args.score ? ` ${args.score}` : ''}${args.tokens ? ` · ${args.tokens} tokens` : ''}\n`);
   run('node', [join(here, 'index.mjs'), folder], { capture: true, allowFail: true });
   writeFileSync(join(folder, 'README.md'), startHere(folder, slug));
-  run('git', ['-C', ws, 'add', '--', join('ideas', slug)], { capture: true });
+  const gitDir = notes.git;
+  run('git', ['-C', gitDir, 'add', '--', notes.rel], { capture: true });
   // Commit only this idea's folder (other work may be in progress), with a fallback identity for a computer that has none.
-  const cfg = (k) => run('git', ['-C', ws, 'config', k], { capture: true, allowFail: true }).out;
+  const cfg = (k) => run('git', ['-C', gitDir, 'config', k], { capture: true, allowFail: true }).out;
   const login = cfg('user.name') ? '' : run('gh', ['api', 'user', '--jq', '.login'], { capture: true, allowFail: true }).out || 'founder';
   const who = [...(cfg('user.name') ? [] : ['-c', `user.name=${login}`]), ...(cfg('user.email') ? [] : ['-c', `user.email=${login}@users.noreply.github.com`])];
-  const committed = run('git', ['-C', ws, ...who, 'commit', '-q', '-m', `${stage}(${slug}): ${args.light}${args.score ? ` ${args.score}` : ''}`, '--', join('ideas', slug)], { capture: true, allowFail: true });
-  const pushed = committed.code === 0 ? run('git', ['-C', ws, 'push', '-q'], { capture: true, allowFail: true }) : { code: 1 };
+  const committed = run('git', ['-C', gitDir, ...who, 'commit', '-q', '-m', `${stage}(${slug}): ${args.light}${args.score ? ` ${args.score}` : ''}`, '--', notes.rel], { capture: true, allowFail: true });
+  const pushed = committed.code === 0 && notes.link ? run('git', ['-C', gitDir, 'push', '-q'], { capture: true, allowFail: true }) : { code: 1 };
   console.log(JSON.stringify({ issue: issue.number, status, card: true, committed: committed.code === 0, pushed: pushed.code === 0, ...(committed.code ? { commitError: committed.err || committed.out } : {}) }));
 }
 
-if (!args.lint && !args.record && !args.start) console.log('Usage: node stage.mjs --lint <verdict.md> | --record <slug> --stage check|prove --light <l> [--score] [--next] [--tokens]');
+if (!args.lint && !args.record && !args.start && !args.mark) console.log('Usage: node stage.mjs --lint <verdict.md> | --record <slug> --stage check|prove --light <l> [--score] [--next] [--tokens]');

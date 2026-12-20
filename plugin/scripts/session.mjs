@@ -2,9 +2,10 @@
 // Usage (from the product repo, or with --dir <repo>):
 //   node session.mjs status            what's listed, and what's running
 //   node session.mjs up [id ...]        start the listed services (or just these), with what they depend on
-//   node session.mjs down              stop everything: listed services, leftover dev processes, Docker and WSL
+//   node session.mjs down              stop everything of this product: its services, leftover dev processes, a build or
+//                                      check still running; Docker and WSL too, unless something else still runs in Docker
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fail, isWin, ok, parseArgs, platform, productDir, run } from './lib.mjs';
@@ -111,6 +112,14 @@ function leftovers() {
   return procs.filter((p) => names.test(p.name) && p.cmd.toLowerCase().includes(needle) && !protectedPids.has(p.pid) && !/claude/i.test(p.cmd));
 }
 
+/** Whether a process id still belongs to a build or verify runner (Windows reuses ids). */
+function isRunner(pid) {
+  const cmd = isWin
+    ? run('powershell', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`], { capture: true, allowFail: true }).out
+    : run('ps', ['-o', 'args=', '-p', String(pid)], { capture: true, allowFail: true }).out;
+  return /build\.mjs|verify-run\.mjs/.test(cmd);
+}
+
 const gb = (b) => `${(b / 2 ** 30).toFixed(1)} GB`;
 
 if (command === 'status') {
@@ -133,16 +142,26 @@ if (command === 'status') {
     if (id === 'docker') continue; // last, after everything that runs inside it
     if (services[id].running()) { console.log(`-> stopping ${id}`); await services[id].stop(); }
   }
+  // A build or check of this product still running: its runner left its process id. Stopped (with the agents it
+  // started); it carries on from its own record at the next "carry on".
+  const runnerFiles = [join(dir, '.artifacts', 'build', 'runner.pid'), ...(existsSync(join(dir, '.artifacts')) ? readdirSync(join(dir, '.artifacts')).map((d) => join(dir, '.artifacts', d, 'verify-run', 'runner.pid')) : [])].filter(existsSync);
+  for (const f of runnerFiles) {
+    const pid = Number(readFileSync(f, 'utf8'));
+    if (!pid || !alive(pid) || !isRunner(pid)) continue;
+    if (isWin) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); else try { process.kill(-pid); } catch { try { process.kill(pid); } catch { /* gone */ } }
+    console.log(`-> stopped a ${/verify-run/.test(f) ? 'check' : 'build'} that was still running (it carries on from where it stopped when you resume)`);
+  }
   const strays = leftovers();
   for (const p of strays) {
     if (isWin) spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' });
     else try { process.kill(p.pid); } catch { /* gone */ }
   }
   if (strays.length) console.log(`-> stopped ${strays.length} leftover process(es): ${[...new Set(strays.map((p) => p.name))].join(', ')}`);
-  // Docker and WSL go down even if this product doesn't list them, so nothing from any project keeps running.
-  if (builtins.docker.running() || (isWin && ok('wsl --list --running --quiet'))) {
-    console.log('-> stopping Docker' + (isWin ? ' and WSL' : ''));
-    builtins.docker.stop();
+  // Docker and WSL stop only when nothing else runs in Docker: another product's database, or your own containers.
+  if (builtins.docker.running()) {
+    const others = run('docker', ['ps', '--format', '{{.Names}}'], { capture: true, allowFail: true }).out.split(/\r?\n/).filter(Boolean);
+    if (others.length) console.log(`-> Docker keeps running: ${others.length} container(s) of other work still use it (${others.slice(0, 3).join(', ')})`);
+    else { console.log('-> stopping Docker' + (isWin ? ' and WSL' : '')); builtins.docker.stop(); }
   }
   await sleep(3000);
   const freed = freemem() - before;

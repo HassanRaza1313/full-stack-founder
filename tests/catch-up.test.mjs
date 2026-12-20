@@ -18,7 +18,7 @@ test('catch-up.mjs: fixes an old secret scan and .gitignore, commits them, and c
   const run = () => JSON.parse(spawnSync('node', [script('catch-up.mjs'), '--dir', dir], { encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).stdout);
   const first = run();
   assert.equal(first.fixed.length, 2, JSON.stringify(first));
-  assert.match(readFileSync(join(dir, '.github/workflows/gitleaks.yml'), 'utf8'), /contents: read\n  pull-requests: read\n/);
+  assert.match(readFileSync(join(dir, '.github/workflows/gitleaks.yml'), 'utf8'), /gitleaks\/gitleaks@sha256:/, 'the scan new products have');
   assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /node_modules\/\ntest-results\/\nplaywright-report\/\n$/);
   assert.equal(git('status', '--porcelain'), '', 'committed');
   assert.deepEqual(run().fixed, []);

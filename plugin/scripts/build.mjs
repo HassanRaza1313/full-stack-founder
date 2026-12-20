@@ -16,11 +16,12 @@
 //   agent: builder|architect · files: a, b · tests: <unit test files, or none> · e2e: <browser spec files, or none>
 //   stories: 1, 4 (the spec's user stories it proves) · serial: yes (shares a database or other state: never at once)
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs, plainStory, productDir } from './lib.mjs';
+import { fail, parseArgs, plainStory, productDir, tail, tryItLine } from './lib.mjs';
+import * as usage from './usage.mjs';
 
 const args = parseArgs();
 const [cmd] = args._;
@@ -43,7 +44,6 @@ const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); 
 const save = (l) => { mkdirSync(b, { recursive: true }); writeFileSync(ledgerFile, `${JSON.stringify(l, null, 1)}\n`); };
 const now = () => new Date().toISOString();
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const tail = (s, n = 25) => String(s ?? '').trim().split(/\r?\n/).slice(-n).join('\n');
 /** A shell line in a folder: exit code and output. */
 const sh = (line, cwd = dir, env = {}) => {
   const r = spawnSync(line, { cwd, shell: true, encoding: 'utf8', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', ...env }, timeout: 25 * 60_000, maxBuffer: 64 * 1024 * 1024 });
@@ -167,7 +167,10 @@ const risky = (since) => lines(git(`diff --name-only ${since} HEAD`)).filter((f)
 /** One-way doors (Pocock): a change that alters saved data, talks to a payment provider or deletes things can't simply be
  *  reverted after it ships. Everything else is a two-way door: merged, and undone with one click if it's wrong. */
 const ONE_WAY = /(^|\/)migrations?\/|\.sql$|payment|billing|stripe|webhook|delete|purge/i;
-const oneWay = (files) => files.filter((f) => ONE_WAY.test(f) && !f.startsWith('.artifacts/') && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f));
+// A screen or style named for deleting (confirm-delete-dialog.tsx) only shows the question: the deleting is in code (C14).
+const SCREEN = /\.(tsx|jsx|vue|svelte|css|scss)$/;
+const oneWay = (files) => files.filter((f) => ONE_WAY.test(f) && !f.startsWith('.artifacts/') && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(f)
+  && !(SCREEN.test(f) && !/payment|billing|stripe|webhook|migration/i.test(f)));
 /** A finding's own failing test (`test: <file>` on its line), written by the reviewer so the fix is routine. */
 const findingTest = (w) => w.match(/\btest:\s*([^\s)]+)/)?.[1] ?? '';
 /** Who fixes a finding: a finding the reviewer proved with a failing test goes to Sonnet, unless it's on a risky path
@@ -339,7 +342,14 @@ async function checkPending(L) {
       ? lines(git(`diff --name-only ${L.reviewTestsAt} HEAD -- ${guarded.map(quote).join(' ')}`)) : [];
     L.suites = await fullSuites(); at.suites = L.suites;
   }
-  if (p.step === 'review') L.reviews = (L.reviews ?? 0) + 1;
+  if (p.step === 'review') {
+    // A review counts only if its file was written since it was asked for: a reviewer stopped by a usage limit wrote
+    // nothing, and a resumed build skipped the review (C8). Not written: it's asked again.
+    const file = join(b, L.lastStep === 're-review' ? `review-${(L.fixRounds ?? 0) + 1}.md` : 'review.md');
+    at.ok = existsSync(file) && statSync(file).mtimeMs >= Date.parse(p.at) - 2000;
+    if (at.ok) L.reviews = (L.reviews ?? 0) + 1;
+    else { at.problems = [`${basename(file)} wasn't written`]; if (L.lastStep === 're-review') L.lastStep = 'fixes'; }
+  }
   if (p.step === 'ci-fix') L.ciRounds = (L.ciRounds ?? 0) + 1;
   (L.log ??= []).push(at);
   save(L);
@@ -371,6 +381,8 @@ if (cmd === 'run') {
   const pass = ['--dir', dir, ...(args.spec ? ['--spec', args.spec] : []), ...(args['no-push'] ? ['--no-push'] : [])];
   const agents = headless({ plugin, folder: b, cwd: dir });
   if (!agents.available()) fail(`The ${agents.claude} CLI isn't on PATH: use the next loop instead (build.mjs next).`);
+  // Its own process id, so pausing the product can stop a build still running (session.mjs down).
+  mkdirSync(b, { recursive: true }); writeFileSync(join(b, 'runner.pid'), String(process.pid));
   let last = [];
   for (let i = 0; i < 80; i++) {
     const r = sh(`"${process.execPath}" "${self}" next ${pass.map(quote).join(' ')}`);
@@ -394,12 +406,21 @@ if (cmd === 'run') {
 
 // --- first-run: what the founder hears before a product's first build ---------------------------------------------------
 if (cmd === 'first-run') {
-  const earlier = existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build(-|$)/.test(d));
-  reply({ first: !earlier, say: earlier ? '' : [
+  // A build leaves its record (run.json), kept in a build-<date> folder once done. The folder alone isn't one: the
+  // design step makes its context pack there first (C6 skipped the notice after a design).
+  // A fresh copy has no .artifacts (it isn't in git), but its committed STATE says it was built (C7).
+  const state = existsSync(join(mainDir, 'product', 'STATE.md')) ? read(join(mainDir, 'product', 'STATE.md')) : '';
+  const earlier = existsSync(ledgerFile) || (existsSync(join(mainDir, '.artifacts')) && readdirSync(join(mainDir, '.artifacts')).some((d) => /^build-/.test(d)))
+    || /^stage:\s*building\b/im.test(state) || /^engineering:.*\bbuilt\b/im.test(state);
+  const used = usage.start('build', mainDir).say;
+  const phase = (() => { try { return JSON.parse(read(ledgerFile)).phase; } catch { return ''; } })();
+  // Stopped partway (a power cut): it goes on from there, so the whole build's time would be wrong (C15).
+  const time = phase && phase !== 'done' ? 'Carrying on where it stopped. A whole build takes about 30 minutes, so this takes less.' : 'About 30 minutes.';
+  reply({ first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',
     '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',
-    '- It uses about $2–6 of your Claude usage. On a Pro plan, it can reach your usage limit. If it does, it waits for the limit to reset, then continues.',
+    `- It's a large job, and on a Pro plan it can reach your usage limit. If it does, it waits for the limit to reset, then continues.${used ? ` ${used}` : ''} I'll tell you what the build used when it's done.`,
     'Say **go** to start, or ask me anything first.',
   ].join('\n') });
 }
@@ -424,11 +445,13 @@ if (!L || L.phase === 'done') {
   if (L) renameSync(b, `${b}-${L.finished?.slice(0, 19).replace(/[:T]/g, '-') ?? Date.now()}`);
   const current = git('branch --show-current');
   const main = git('symbolic-ref --short refs/remotes/origin/HEAD').replace(/^origin\//, '') || 'main';
-  const name = args.spec ? basename(dirname(resolve(dir, args.spec))) : `build-${new Date().toISOString().slice(0, 10)}`;
+  // Named after the feature: docs/specs/0001-reset-a-tally.md → reset-a-tally; features/reset/spec.md → reset.
+  const file = args.spec ? basename(args.spec).replace(/\.md$/i, '').replace(/^\d+-/, '') : '';
+  const name = file ? (file.toLowerCase() === 'spec' ? basename(dirname(resolve(dir, args.spec))) : file) : `build-${new Date().toISOString().slice(0, 10)}`;
   const branch = current && ![main, 'main', 'master'].includes(current) ? current : `build/${name}`;
   if (branch !== current) sh(`git switch -c ${quote(branch)}`);
   if (git('branch --show-current') !== branch) fail(`Couldn't make the build branch ${branch} (does it exist already?). Switch to it, or to a new branch, and run next again.`);
-  L = { phase: 'building', branch, base: git('rev-parse HEAD'), spec: args.spec ?? '', push: !args['no-push'], started: now() };
+  L = { phase: 'building', branch, main: [main, 'main', 'master'].includes(current) ? current : main, base: git('rev-parse HEAD'), spec: args.spec ?? '', push: !args['no-push'], started: now() };
   save(L);
 }
 if (args['no-push']) L.push = false;
@@ -615,19 +638,23 @@ const doors = oneWay(lines(git(`diff --name-only ${L.base} HEAD`)));
 const why = plainDoors(doors);
 const undo = doors.length
   ? `This change **can't easily be undone**: it ${why.join(' and ') || 'changes saved data or payments'}. Try it carefully before you say yes.`
-  : 'This change **can be undone** with one click after you merge it, if anything looks wrong.';
+  : L.pr ? 'This change **can be undone** with one click after you merge it, if anything looks wrong.'
+    : 'This change **can be undone** after you add it: say so if anything looks wrong, and I\'ll take it out.';
+// Where the work is and what their yes does. Left out, the chat guessed ("straight onto main, you can't undo it"; C8).
+const where = `It's in its own copy on ${L.pr ? 'GitHub' : 'this computer'}, waiting for your yes. Your app's main version hasn't changed.`;
+const ask = L.pr ? 'Shall I merge it into your app\'s main version?' : 'Shall I add it to your app\'s main version?';
+const onYes = L.pr ? `gh pr merge ${L.pr} --merge` : `git switch ${L.main ?? 'main'} && git merge --no-ff --no-edit ${L.branch}`;
 // For the founder: what people can now do (the spec's stories), and how to see it before saying yes. The technical
 // detail stays in the report, under "For the curious".
 const whatsNew = storyLines(L.spec);
-const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
+const tryIt = tryItLine(L.pr, L.pr ? sh(`gh pr view ${L.pr} --json statusCheckRollup,comments`).out : '');
 writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
-  whatsNew, tryIt, undoable: !doors.length, undo, report: '.artifacts/build/report.md', say: 'Built and reviewed. Every check passed.' });
+  whatsNew, tryIt, where, undoable: !doors.length, undo, ask, onYes, report: '.artifacts/build/report.md', usage: usage.end('build', mainDir).say, say: 'Built and reviewed. Every check passed.' });
 
-/** The build on one page: what ran, what it cost, what the reviews found, the tests and the pull request. */
+/** The build on one page: what ran, how long it took, what the reviews found, the tests and the pull request. */
 function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
   const agents = lines(read(join(b, 'agents.jsonl'))).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).filter((e) => e.model);
-  const usd = Math.round(agents.reduce((n, e) => n + (e.cost ?? 0), 0) * 100) / 100;
   const minutes = Math.round((Date.parse(L.finished) - Date.parse(L.started)) / 60_000);
   // A build that waited (a power cut, a usage limit, a night) took far longer end to end than the agents worked.
   const worked = Math.round(agents.reduce((n, e) => n + (e.seconds ?? 0), 0) / 60);
@@ -644,7 +671,7 @@ function writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt }) {
     `**${tryIt}**`, '', undo, '',
     '## For the curious', '',
     `- **Pull request:** ${L.pr || '— (not pushed)'} · CI ${ci}`,
-    `- **Took:** ${took}${usd ? ` · $${usd.toFixed(2)} of usage across ${agents.length} agents` : ''}`,
+    `- **Took:** ${took}${agents.length ? ` · ${agents.length} agents` : ''}`,
     `- **Tickets:** ${tickets.length ? `${tickets.length} (${tickets.map(([id, t]) => `ticket ${id}: ${t.status}${t.tries > 1 ? `, ${t.tries} tries` : ''}`).join(', ')})` : 'none (the core built the whole spec)'}`,
     `- **Tests:** ${Object.entries(tests).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'} · mutation sample ${mutation}`,
     `- **Review found:** ${sev('P1')} serious (P1), ${sev('P2')} to fix (P2), ${sev('P3')} notes (P3) · ${L.reviews ?? 0} review(s), ${L.fixRounds ?? 0} fix round(s)`,

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\d+(\.\d+)?\s?(k|M|,000)\b.{0,40}tokens|tokens.{0,40}\d+(\.\d+)?\s?(k|M|,000)\b'
+pattern: '\d+\s?(–|-|to)?\s?\d*\s?(min|minutes|hours?)\b'
 match: contains
 flags: i
 ---

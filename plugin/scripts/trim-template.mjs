@@ -50,7 +50,8 @@ export function trimText(text, uses) {
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(MARK);
     if (!m) { if (stack.every(Boolean)) out.push(line); continue; }
-    if (m[1] === '}') { stack.pop(); continue; }
+    // Words after the end marker belong to the page: they were dropped with it, mid-sentence, in every product's Terms.
+    if (m[1] === '}') { stack.pop(); const rest = line.replace(COMMENT, ''); if (rest.trim() && stack.every(Boolean)) out.push(`${line.match(/^\s*/)[0]}${rest.trim()}`); continue; }
     if (m[2]) { stack.push(stack.every(Boolean) && keep(m[1])); continue; }
     if (!stack.every(Boolean) || !keep(m[1])) continue;
     const kept = line.replace(COMMENT, '');

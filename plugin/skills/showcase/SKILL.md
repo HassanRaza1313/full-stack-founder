@@ -38,7 +38,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the
 
 **on:** for products on the template's stack (a `supabase` service). For others, host the demo where the engineering rules say; if no free host fits (a GPU, a big Docker stack), say so plainly and offer a recorded demo instead.
 1. Check that live demos are below `demos.maxLive`. Otherwise, ask which one comes down.
-2. **The host: Cloudflare Workers, free plan.** Its terms allow commercial use; Vercel's free Hobby plan doesn't, and a demo next to an early-access form is commercial. Build with the OpenNext adapter (`@opennextjs/cloudflare`) and read the compressed size Wrangler reports (`wrangler deploy --dry-run`):
+2. **The host: Cloudflare Workers, free plan.** Its terms allow commercial use; Vercel's free Hobby plan doesn't, and a demo next to an early-access form is commercial. Build with the OpenNext adapter (`${CLAUDE_PLUGIN_ROOT}/references/cloudflare.md`) and read the compressed size Wrangler reports (`wrangler deploy --dry-run`):
    - **Under 3 MB:** **(the user)** signs in to Cloudflare (`wrangler login`; point to the exact screen), then deploy after their yes.
    - **Over 3 MB, or pages hit error 1102** (over the free 10 ms of CPU): say so plainly and offer, best first: a static export if the demo can be static (free on Workers' static assets), a recorded demo, or Workers Paid at $5 a month, only with their yes.
 3. **The database:** its own Supabase project if a slot is free, otherwise a schema in `studio`.

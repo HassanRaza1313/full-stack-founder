@@ -76,7 +76,7 @@ test('setup-product --no-repo, then --publish: on this computer first, a private
 
 test('the cards: carry on a stopped build, warn before it, stage agents, no repo yet, the monthly site check', () => {
   assert.match(read('skills/build/SKILL.md'), /build\.mjs" next/);
-  assert.match(read('skills/build/SKILL.md'), /usage limit/);
+  assert.match(read('skills/build/SKILL.md'), /first-run --dir \.`: show its `say`/); // the warning itself: runner.test.mjs
   assert.match(read('skills/resume/SKILL.md'), /run\.json/);
   const stage = read('agents/stage.md');
   assert.match(stage, /^tools:.*\bAgent\b/m);

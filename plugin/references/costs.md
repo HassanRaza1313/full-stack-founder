@@ -1,6 +1,10 @@
 # What a run costs
 
-Tokens per command, including its subagents. **Measured** values count every token processed, including cached re-reads (which count far less toward usage limits), from the session logs of real runs; everything else is an estimate until a run measures it. Plan limits vary and change, so show tokens and time, never a share of the user's limit.
+**What the founder hears:** the time, and their real usage (`journey.md`, **Costs**). Never the tokens or dollars below: a plan isn't charged per job, and a new job's size can't be known in advance. They're here to plan with: which step is heavy, and what's large.
+
+**Large** (3M tokens or more: Prove, Build, a custom setup) can fill much of a Pro plan's 5-hour limit: say so, and ask once before starting: run it all, or stop at the first **Stop:**. "Run it all" still stops for a product's first build: the build card's notice (time, agents running commands) and its **go** (E1, C6).
+
+**Measured** values count every token processed, including cached re-reads (which count far less toward usage limits), from the session logs of real runs; everything else is an estimate until a run measures it.
 
 Every agent costs tokens just to start: 6–12k for the plugin's agents, which carry only the tools they use, and 35–50k for a general agent with every tool and the user's connectors. Flows use as few as they can. Connectors the user doesn't need for a session (mail, calendar, docs) add to every agent's start.
 
@@ -22,7 +26,7 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 | Product setup, custom stack | 3M | measured: 2.98M, 17 min, $1.79: name, repo, a web app, phone app and video relay scaffolded, 16 tests passing |
 | Brand checklist (to colours and type, with the kit) | 1.6M | measured 2026-12-07: 1.64M, 4.5 min (checklist, positioning, voice, colours, type, the kit page) |
 | `/founder:spec` | 0.6–0.7M | measured: 576k and 710k, 3 min (MVP, to the approval stop) |
-| `/founder:design` | 2–3M | estimate for the family-and-reference flow, until a run measures it: main chat 0.3M; the contract about 0.2M; screens about 1M; critique 0.5M; fixes about 0.7M |
+| `/founder:design` | 2–3M | say "about 20 minutes": measured 2026-12-12 at 18.6 and 17.6 min, $3.02 and $2.72, with the family-and-reference flow. The split is an estimate: main chat 0.3M; the contract about 0.2M; screens about 1M; critique 0.5M; fixes about 0.7M |
 | Look and feel (design steps 0–1) | 0–0.1M | estimate: the family sheet and the three references are by script; a researcher only for a look no family covers |
 | Build stage, end to end | 12–16M | measured with every step enforced (design critique and fixes, template trim, browser tests, review fixes, findings filed): 15.7M, 57 min, $11.50: main chat 3.8M; setup and spec 1.7M; design 2.7M; build 6.5M; verify agents 1.3M; 78 unit and 6 browser tests, 0 serious problems. On a Pro plan, expect it to span more than one 5-hour window. The agent's own estimate was 2.5–3M: trust the measurement |
 | `/founder:build` | 5–7M | measured, the build stage alone on a designed one-feature app: 6.9M, 30 min, $5.84: main chat 0.8M; Opus skeleton (core code and every ticket's tests) 2.6M; 4 Sonnet packets 2.0M; Opus review 0.7M; fixes 0.8M; 72 unit and 15 browser tests. With the build runner, a two-ticket feature with a risky path (an extra attack review and a mutation sample, through the pull request and CI): $5.77, 28 min (Opus $5.33 for 9 agents, Sonnet $0.44 for 3), 148 unit and 68 browser tests |
@@ -40,10 +44,8 @@ Every agent costs tokens just to start: 6–12k for the plugin's agents, which c
 
 Measured in sandbox smoke runs of the flows (the repo's `tests/smoke.mjs`), counting cached re-reads, which make up most of each figure and count far less toward usage limits. Rows still marked **estimate** get replaced with a measurement from `runs.md` as runs happen.
 
-**Before a playbook runs** (`/founder:run`, `/founder:ceo`): add up the steps that won't be skipped, and say it in one line, with the cheapest useful stopping point:
-`About 700k tokens and 1–3 hours (300k measured, the rest estimated). Stopping after step 1 costs about 80k.`
-If `runs.md` holds past runs of this playbook with token counts, use their median instead, and say so.
-
-**Over 1M tokens:** ask once before starting: run it all, or stop at the first **Stop:**.
+**Before a playbook runs** (`/founder:run`, `/founder:ceo`): add up the time of the steps that won't be skipped, and say it in one line, with the cheapest useful stopping point:
+`About 1–3 hours in all. Stopping after step 1 takes about 10 minutes. You've used 18% of your 5-hour limit so far.`
+If `runs.md` holds past runs of this playbook, use their times instead, and say so.
 
 **After each step,** add the tokens its subagents reported to the step's line in `runs.md` (`· 94k tokens`), so estimates turn into measurements.

@@ -53,7 +53,7 @@ Then fill, never inventing (write `—`):
 
 ## 4 · Check it
 
-Recommend `/founder:check` on the confirmed brief (about 1.2M tokens and 10 minutes; it skips Capture, which is done): what's promising and what's risky about the product as it really is, and the verdict, with where plan and code disagree. Strongly recommend it when the product hasn't been tested with real users. They can skip it: the plan then works from the brief alone, and says so.
+Recommend `/founder:check` on the confirmed brief (about 10 minutes; it skips Capture, which is done): what's promising and what's risky about the product as it really is, and the verdict, with where plan and code disagree. Strongly recommend it when the product hasn't been tested with real users. They can skip it: the plan then works from the brief alone, and says so.
 
 ## 5 · The plan
 

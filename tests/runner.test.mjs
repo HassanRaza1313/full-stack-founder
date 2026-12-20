@@ -19,7 +19,7 @@ function product(group = '1') {
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'init');
   const commit = (files, msg) => { for (const [f, body] of Object.entries(files)) put(f, body); git('add', '-A'); git('commit', '-q', '-m', msg); };
   const { NODE_TEST_CONTEXT: _nested, ...rest } = process.env; // else the product's own node --test reports to this runner
-  const env = { ...rest, FOUNDER_GROUP_MAX: group }; // most tests here are about tickets in their own copies: no grouping
+  const env = { ...rest, FOUNDER_GROUP_MAX: group, FOUNDER_STATE_DIR: join(dir, '.artifacts', 'state'), FOUNDER_CLAUDE: 'node -e 0' }; // most tests here are about tickets in their own copies: no grouping
   const next = (...a) => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', dir, '--no-push', ...a], { encoding: 'utf8', env }); try { return JSON.parse(r.stdout); } catch { throw new Error(r.stdout + r.stderr); } };
   const ledger = () => JSON.parse(readFileSync(join(dir, '.artifacts', 'build', 'run.json'), 'utf8'));
   return { dir, put, git, commit, next, ledger, env };
@@ -184,7 +184,7 @@ test('build.mjs run: starts each agent headless on its own model, logs what it c
   const r = spawnSync('node', [script('build.mjs'), 'run', '--dir', p.dir, '--no-push', '--spec', 'spec.md'], { encoding: 'utf8', env: { ...p.env, FOUNDER_CLAUDE: `node "${fake}"` } });
   let o; try { o = JSON.parse(r.stdout); } catch { assert.fail(r.stdout + r.stderr); }
   assert.equal(o.step, 'needs-you', r.stdout);
-  assert.deepEqual(o.spent, { opus: { agents: 2, usd: 1, minutes: 2 } });
+  assert.deepEqual(o.spent, { opus: { agents: 2, minutes: 2 } }, 'time, never dollars: the chat repeats them (E1, C8)');
   const runs = readFileSync(log, 'utf8').trim().split('\n');
   assert.equal(runs.length, 2);
   assert.match(runs[0], /^-p --model opus --effort high --append-system-prompt-file .*architect\.prompt\.md/);
@@ -228,12 +228,24 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   const p = product();
   const cmd = (...a) => spawnSync('node', [script('build.mjs'), ...a, '--dir', p.dir], { encoding: 'utf8', env: { ...p.env, FOUNDER_SPLIT_LINES: '3' } });
   // Before the first build: the notice (time, commands run unasked, cost), once.
+  // A design first leaves the context pack in .artifacts/build: that isn't a build (C6 skipped the notice after one).
+  mkdirSync(join(p.dir, '.artifacts', 'build'), { recursive: true });
+  writeFileSync(join(p.dir, '.artifacts', 'build', 'context.md'), '# context\n');
   const first = JSON.parse(cmd('first-run').stdout);
   assert.equal(first.first, true);
-  assert.match(first.say, /without asking[\s\S]*\$2–6[\s\S]*\*\*go\*\*/);
+  assert.match(first.say, /without asking[\s\S]*large job[\s\S]*\*\*go\*\*/);
+  // Built before, on a fresh copy (.artifacts isn't in git): the committed STATE says so; no notice (C7).
+  mkdirSync(join(p.dir, 'product'), { recursive: true });
+  writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: building\nengineering: tally built, 40 tests\n');
+  const later = JSON.parse(cmd('first-run').stdout);
+  assert.equal(later.first, false, 'STATE says it was built');
+  assert.match(later.say, /30 minutes[\s\S]*usage limit stops it[\s\S]*\*\*resume\*\*/);
+  writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: specced\n');
   const next = (...a) => JSON.parse(cmd('next', '--no-push', ...a).stdout);
   next('--spec', 'spec.md');
-  assert.equal(JSON.parse(cmd('first-run').stdout).first, false, 'a build has started here');
+  const cut = JSON.parse(cmd('first-run').stdout);
+  assert.equal(cut.first, false, 'a build has started here');
+  assert.match(cut.say, /^Carrying on where it stopped\. .*takes less\./, 'a stopped build says so, with its time (C15)');
   // The architect's own check is the runner's: NOT YET on a skeleton whose test already passes, PASS once it's red.
   p.commit({ ...skeletonFiles, 'src/b.mjs': 'export const double = (n) => n * 2;\n' }, 'skeleton');
   const early = cmd('check-skeleton');
@@ -283,6 +295,11 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   const report = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8');
   assert.match(report, /^# What's new in runner-\w+\n\n- Add\. Adds\.\n- Double\. Doubles\.\n\n\*\*Try it before you say yes: ask me to start it[^\n]*\*\*\n\nThis change \*\*can be undone\*\*[^\n]*\n\n## For the curious\n[\s\S]*Tickets:\*\* 2 \(ticket a: green, ticket b: green\)/, 'the count first, then each ticket by name (an id of 2 alone read as two tickets)');
   assert.deepEqual(r.whatsNew, ['Add. Adds.', 'Double. Doubles.']);
+  // With no GitHub copy the chat guessed where the work was ("straight onto main, you can't undo it"; E1, C8).
+  assert.match(r.where, /own copy on this computer.*main version hasn't changed/);
+  assert.match(r.ask, /main version\?$/);
+  assert.match(r.onYes, /git merge/);
+  assert.doesNotMatch(r.undo, /one click/, 'there is no button without GitHub');
 });
 
 test('build.mjs: a change to saved data is a one-way door in the done reply', () => {
@@ -302,6 +319,7 @@ test('build.mjs: a change to saved data is a one-way door in the done reply', ()
   assert.equal(r.step, 'done', JSON.stringify(r));
   const took = readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8').match(/\*\*Took:\*\*[^\n]*/)[0];
   assert.match(took, /end to end, with a pause/, took);
+  assert.doesNotMatch(took, /\$/, 'never dollars: the chat repeats them (E1, C6)');
   assert.match(readFileSync(join(p.dir, '.artifacts', 'build', 'report.md'), 'utf8'), /\*\*Review found:\*\*/, 'found, not open: they were fixed');
   assert.equal(r.undoable, false);
   assert.match(r.undo, /can't easily be undone\*\*: it changes how saved data is stored\. Try it carefully/);
@@ -462,4 +480,54 @@ test('build.mjs: an app too slow to start for the browser tests is tried once mo
   // The founder closes other apps and says "carry on": the tests run again, and now the app starts.
   run.p.put('e2e.mjs', "console.log('24 passed');\n"); run.p.git('add', '-A'); run.p.git('commit', '-q', '-m', 'faster computer');
   assert.equal(run.next().step, 'done', 'carry on re-runs the tests instead of reading the old failure');
+});
+
+test('the runner: a review that wrote nothing (its agent hit a usage limit) is asked again, not counted (C8)', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', '.artifacts/build/flows.md': 'x',
+    'src/a.mjs': 'export const add = (a, b) => a + b;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'],
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] }, 'core');
+  assert.equal(p.next().step, 'review');
+  // The reviewer only relayed a limit: no review.md. Resuming must not skip the review.
+  const r = p.next();
+  assert.equal(r.step, 'review', JSON.stringify(r));
+  assert.ok(!p.ledger().reviews, 'no review counted');
+  p.put('.artifacts/build/review.md', 'tests: ok\nNo findings.\n');
+  assert.notEqual(p.next().step, 'review');
+  assert.equal(p.ledger().reviews, 1);
+});
+
+test('build.mjs: a screen named for deleting (a confirm dialog) is not a one-way door; deleting code is (C14)', () => {
+  const p = product();
+  p.next('--spec', 'spec.md');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'],
+    'src/components/confirm-delete-dialog.tsx': 'export const D = () => null;\n' }, 'core with a dialog');
+  assert.equal(p.next().step, 'review');
+  p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  const r = p.next();
+  assert.equal(r.step, 'done', JSON.stringify(r));
+  assert.equal(r.undoable, true, r.undo);
+});
+
+// C6 and C9 both built on `build/specs` (the folder every spec is in): a founder's second feature couldn't start.
+test('build.mjs: each feature gets a branch named after it, and a second build starts after the first is merged (C9)', () => {
+  const p = product();
+  const spec = '# Spec\n\n## User stories\n\n1. **Add.** Adds.\n2. **Double.** Doubles.\n';
+  p.commit({ 'docs/specs/0001-reset-a-tally.md': spec, 'docs/specs/0002-rename-a-tally.md': spec }, 'specs');
+  p.next('--spec', 'docs/specs/0001-reset-a-tally.md');
+  assert.equal(p.ledger().branch, 'build/reset-a-tally');
+  p.commit({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
+    'src/b.mjs': 'export const double = (n) => n * 2;\n', 'tests/a.test.mjs': skeletonFiles['tests/a.test.mjs'], 'tests/b.test.mjs': skeletonFiles['tests/b.test.mjs'] }, 'core');
+  p.next();
+  p.put('.artifacts/build/review.md', 'tests: 2/2\nNo findings.\n');
+  const done = p.next();
+  assert.equal(done.step, 'done', JSON.stringify(done));
+  // The founder says yes: the line the runner gave works as it is, and the next feature starts.
+  const r = spawnSync(done.onYes, { cwd: p.dir, shell: true, encoding: 'utf8', env: { ...p.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(p.git('log', '-1', '--format=%s', 'main'), /Merge branch/);
+  p.next('--spec', 'docs/specs/0002-rename-a-tally.md');
+  assert.equal(p.ledger().branch, 'build/rename-a-tally');
 });

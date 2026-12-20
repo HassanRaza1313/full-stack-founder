@@ -4,9 +4,22 @@
 
 - **Plain words for you:**
   - Every build ends with what's new (each story in a few words), how to try it, and whether the change **can be undone** with one click or **can't easily be undone** (it changes saved data, payments or deletes data).
-  - Before the first build, a short notice says what to expect (time, cost, agents run commands) and waits for your go.
+  - Before the first build, a short notice says what to expect (the time, your usage so far, agents run commands) and waits for your go.
   - Sessions open with a short choice: your recent product, another one, or something new, plus at most one tip.
   - A writing standard for everything you read (short, literal sentences), checked by `voice.mjs`.
+- **Costs you can check:** before a long job you hear the time and how much of your 5-hour limit you've used; after it, what the job used. No tokens, dollars or guesses (`usage.mjs`).
+- **Checks when they're worth it:** it offers a check when your product's own history calls for one (never checked, before the first time online, or a risky change since the last one). At release it recommends a full or a quick check, and says why.
+- **Styles first:** design shows 3 styles drawn on your product, the best fit first, then live sites in the style you pick.
+- **Fewer wrong turns:** a really unclear request is confirmed in one line before anything starts; a clear one just starts. A spec's questions come together (at most 8), each with a recommendation, and one "yes" takes them all.
+- **Design says about 20 minutes and your usage** before the first pick, never a token count.
+- **A failed check keeps the line that says what failed,** not only the end of a long log, so the fix starts from the cause.
+- **A preview link is mentioned only when there is one:** a product that isn't online yet is started for you instead.
+- **Going online says how long it takes,** and helps you make the hosting account before it opens the sign-in page, which waits only 2 minutes.
+- **Going live on Cloudflare works on Windows as it comes:** no Developer Mode or other system setting to change.
+- **No long job you didn't ask for:** "make it better" gets one recommended next step with its time, and waits for your yes. A check says first that its findings go on your product's GitHub list.
+- **Words, never hidden commands:** setup and the next steps no longer name commands that aren't in the menu.
+- **Pause one product cleanly:** "pause" stops only what that product started, and says so.
+- **Tested with 20 real founder conversations** (`tests/flows/`): a stand-in founder talks to the plugin from a first hello to a release, and every reply, file and command is checked.
 - **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.
 - **See it before you pick:** "**see it on my app**" shows your main screen in the 2 or 3 styles you're torn between; "**want to see 2 quick versions?**" answers a layout question in pictures. Both are thrown away after the pick.
 - **Design:**
@@ -27,6 +40,18 @@
 - **Rules in code, not prose:** new products' lint enforces outside calls through adapters, settings through one file, no effects in pages and no type casts outside the shared package. A ratchet lets an adopted codebase keep its old violations but never add new ones. Learned rules also come from mutation survivors and your pull request comments. The template's rules add soft delete (hidden, purged after 30 days).
 - **Safer supply chain in new products:** GitHub Actions are pinned to exact commits; Dependabot waits 7 days after a release; pnpm refuses package versions under 7 days old, releases whose publishing got less trusted, and dependencies fetched from outside the registry.
 - **Fixes:**
+  - **the secret scan covers folders with a space in their name:** the scan failed on them without a word, so code could be saved to GitHub unscanned. Now a scan that can't run stops the upload;
+  - **the secret scan on GitHub no longer fails on a product's first upload** (the ready-made scan step asks for a commit that doesn't exist yet). Older products get the fix with the catch-up;
+  - new products start with current GitHub build tools, so they don't open with a pile of update requests;
+  - bringing in your own code no longer searches the whole drive for minutes;
+  - each build gets a branch named after its feature (every build used `build/specs`);
+  - a build's closing words say where it is, what to say next and what your yes does, and a build not on GitHub no longer says it is;
+  - the next step in your product's notes is updated with every stage;
+  - new products keep the whole sentence about organisations in their Terms page;
+  - marking an idea as shipped changes only its stage and next step, never its description;
+  - saved test reports no longer fail a new product's own checks;
+  - a build that stopped partway says its time before it carries on;
+  - going online, it signs this computer in to the host for you: you only click Allow;
   - setup stopped at its lint step (the ratchet broke the product's own strict lint);
   - a product not on GitHub yet no longer shows a link to a repo that doesn't exist;
   - a verify rerun reports only its own cost;
@@ -50,7 +75,7 @@
 - **Do the tests catch wrong code? (mutation sample):** before the review, the runner makes up to 12 small deliberate bugs in the code the build changed (a flipped comparison, "and" for "or", minus for plus, false for true). It runs, against each one, the unit tests that import that file. The bugs no test noticed go to the reviewer, who turns the ones that matter into weak-test fixes. In the live test it caught 9 of 12, and the 3 weak tests it found were fixed before the pull request.
 - **Builds run from your chat:** the build no longer needs a stage agent. Its card is one call to the runner, which starts the agents itself.
 - **A usage limit doesn't stop a build:** an agent stopped by a limit runs again when it resets (checked every 15 minutes, for up to 6 hours) and isn't counted as a failed try.
-- **Progress while it runs:** one line per agent as it finishes (step, agent, model, cost, time, first line of its answer).
+- **Progress while it runs:** one line per agent as it finishes (step, agent, model, time, first line of its answer).
 - **Older products catch up:** on resume, `catch-up.mjs` fixes what newer templates changed, and commits it on its own: the secret scan's pull request permission, and ignoring browser test output.
 - **Key flows add up:** each build's new flows are added to the product's verification skill. Before, they replaced the flows already there.
 - **Fixes:**

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fail, loadConfig, parseArgs, run, workspaceDir } from './lib.mjs';
+import { fail, loadConfig, notesFolder, parseArgs, run, workspaceDir } from './lib.mjs';
 
 const args = parseArgs();
 const slug = args._[0];
@@ -22,8 +22,9 @@ const meta = (key) => issue.body.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1
 const status = issue.labels.map((l) => l.name).find((n) => n.startsWith('status:'))?.slice(7) ?? 'new';
 
 // The verdict lives with the idea until it's built, then in the product's knowledge folder.
-const file = existsSync(join(ws, 'ideas', slug, 'verdict.md')) ? `ideas/${slug}/verdict.md` : '';
-const fm = file ? readFileSync(join(ws, file), 'utf8').split(/^---$/m)[1] ?? '' : '';
+const notes = notesFolder(ws, loadConfig(ws), slug, issue.body);
+const file = existsSync(join(notes.folder, 'verdict.md')) ? join(notes.folder, 'verdict.md') : '';
+const fm = file ? readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '' : '';
 const field = (k) => fm.match(new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm'))?.[1] ?? '';
 const light = { green: '🟢', yellow: '🟡', red: '🔴' }[field('light')] ?? '';
 const proven = field('stage') === 'proven';
@@ -36,7 +37,7 @@ const stages = order.map((s, i) => `${i < reached ? '✅' : '⬜'} ${s}`).join('
 const lines = [
   '<!-- card -->',
   `**Where it stands:** ${off ? `**${off}**${meta('reason') ? ` (${meta('reason')})` : ''} · ` : ''}${stages}`,
-  file ? `**Verdict:** ${light} ${field('call')}${field('score') ? ` · ${field('score')}` : ''} · [read it](https://github.com/${repo}/blob/main/${file})` : '**Verdict:** not checked yet',
+  file ? `**Verdict:** ${light} ${field('call')}${field('score') ? ` · ${field('score')}` : ''}${notes.link ? ` · [read it](https://github.com/${notes.link}/blob/main/${notes.rel}/verdict.md)` : ''}` : '**Verdict:** not checked yet',
   `**Next:** ${meta('next') || '—'}`,
   '<!-- /card -->',
   '',

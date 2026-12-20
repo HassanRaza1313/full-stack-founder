@@ -1,10 +1,11 @@
 // The other scripts: environment setup, intake, the brief, knowledge folders, pinned skills, the demo recorder, the index.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { json, plugin, sandbox, script } from './helpers.mjs';
+import { gitRepo, json, plugin, sandbox, script } from './helpers.mjs';
 
 const write = (root, files) => { for (const [f, b] of Object.entries(files)) { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), b); } };
 
@@ -253,6 +254,40 @@ test('stage --record: one call labels, updates metadata and card, logs, commits 
   assert.doesNotMatch(start, /case-for/, 'only files that exist are listed');
 });
 
+test('stage --mark: a shipped idea changes stage and next step and keeps its description (C13)', () => {
+  const body = 'Count things with one tap.\n\nWhy: shopkeepers asked.\n\n<!-- studio\nslug: x\nrepo: tester/x\nnext: old\n-->';
+  const s = sandbox({ issues: [{ repo: 'tester/ws', number: 3, title: 'X', body, labels: [{ name: 'type:idea' }, { name: 'status:building' }], state: 'OPEN' }] });
+  const r = s.run('stage.mjs', ['--mark', 'x', '--status', 'shipped', '--next', 'say: how are users reacting to X?']);
+  assert.equal(r.status, 0, r.stderr);
+  const i = s.gh().issues[0];
+  assert.deepEqual(i.labels.map((l) => l.name).sort(), ['status:shipped', 'type:idea']);
+  assert.match(i.body, /Count things with one tap\.\n\nWhy: shopkeepers asked\./);
+  assert.match(i.body, /^next: say: how are users reacting to X\?$/m);
+  assert.match(i.body, /^repo: tester\/x$/m);
+});
+
+test('stage --record and card: a product set up before its check keeps the verdict in its own folder (C18)', () => {
+  // Set up with no repo yet, knowledge in its own folder: the check writes <products>/<name>/product/verdict.md.
+  const meta = 'x\n\n<!-- studio\nslug: meals\nlocal: meals\nknowledge: repo\n-->';
+  const s = sandbox({ issues: [{ repo: 'tester/ws', number: 4, title: 'Meals', body: meta, labels: [{ name: 'type:idea' }, { name: 'status:building' }], state: 'OPEN' }] });
+  const repo = gitRepo(join(s.products, 'meals'), { 'product/verdict.md': goodVerdict, 'src/app.js': 'x' });
+  writeFileSync(join(repo, 'src', 'app.js'), 'work in progress');
+  const r = s.run('stage.mjs', ['--record', 'meals', '--stage', 'check', '--light', 'yellow', '--next', 'say: prove meals']);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const i = s.gh().issues[0];
+  assert.match(i.body, /^light: yellow$/m);
+  assert.match(i.body, /\*\*Verdict:\*\* 🟡 Worth proving as a pack plan\./, 'the card finds the verdict');
+  assert.doesNotMatch(i.body, /\[read it\]/, 'no GitHub link for a product only on this computer');
+  assert.match(readFileSync(join(repo, 'product', 'runs.md'), 'utf8'), /· check · done · yellow/);
+  const committed = execFileSync('git', ['-C', repo, 'show', '--name-only', '--format=%s', 'HEAD'], { encoding: 'utf8' });
+  assert.match(committed, /^check\(meals\): yellow/);
+  assert.match(committed, /product\/runs\.md/);
+  assert.doesNotMatch(committed, /src\/app\.js/, 'only the notes are committed');
+  // On GitHub, with knowledge in the repo: the card links to the repo's own file.
+  const st = s.gh(); st.issues[0].body = 'x\n\n<!-- studio\nslug: meals\nrepo: tester/meals\n-->'; writeFileSync(s.env.FAKEGH_STATE, JSON.stringify(st));
+  assert.match(s.run('card.mjs', ['meals', '--dry-run']).stdout, /\[read it\]\(https:\/\/github\.com\/tester\/meals\/blob\/main\/product\/verdict\.md\)/);
+});
+
 test('workspace init in an isolated run leaves this computer\'s settings alone', () => {
   const s = sandbox();
   const state = join(s.root, 'state');
@@ -279,6 +314,22 @@ test('secret check: does nothing for other commands or outside product repos, an
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /secrets/);
   assert.equal(hook(s.root, `git -C "${app}" status`).status, 0, 'status is not a commit');
+});
+
+test('secret check: a product in a folder with a space is scanned too; a push whose scan fails to run is stopped (C4)', async () => {
+  const { fakeGitleaks, gitRepo } = await import('./helpers.mjs');
+  const s = sandbox(); fakeGitleaks(s);
+  const hook = (cwd, command) => spawnSync('node', [script('secret-check.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd, tool_input: { command } }) });
+  const app = gitRepo(join(s.root, 'Product Catalog', 'app'), { 'product/services.json': '{}' });
+  writeFileSync(join(app, 'pay.js'), 'const key = "sk_live_TESTKEY";\n');
+  execFileSync('git', ['-C', app, 'add', 'pay.js']);
+  const r = hook(app, 'git commit -m "pay"');
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /secrets/);
+  fakeGitleaks(s, { broken: true });
+  const p = hook(app, 'git push');
+  assert.equal(p.status, 2, 'never push unscanned');
+  assert.match(p.stderr, /couldn't run/);
 });
 
 test('inventory: lists code, tests, documents and deploy files, and marks the stages', () => {
@@ -391,6 +442,18 @@ test('template supply chain: actions pinned to commits, a Dependabot cooldown, p
   for (const f of ['ci.yml', 'gitleaks.yml', 'backup.yml']) {
     for (const [, ref] of t(`.github/workflows/${f}`).matchAll(/uses:\s*\S+@(\S+)/g)) assert.match(ref, /^[0-9a-f]{40}$/, `${f}: ${ref} is a tag, not a commit`);
   }
+  // gitleaks-action fails on a first push (it asks for the commit before the first one): seen on GitHub, 2026-12-20 (F1).
+  const scan = t('.github/workflows/gitleaks.yml');
+  assert.doesNotMatch(scan, /uses:\s*gitleaks/);
+  assert.match(scan, /gitleaks@sha256:[0-9a-f]{64}/, 'the scanner is pinned too');
+  // The step's own choice of commits, run for real: everything on a first push, only the new ones after it (an alias runs in git's own sh).
+  const dir = mkdtempSync(join(tmpdir(), 'scan-')); const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' }).trim();
+  git('init', '-q'); git('commit', '-q', '--allow-empty', '-m', 'one'); git('commit', '-q', '--allow-empty', '-m', 'two');
+  const pick = scan.match(/^\s*(if git cat-file.*)$/m)[1];
+  const range = (BASE) => execFileSync('git', ['-c', `alias.pick=!${pick}; echo "$range"; :`, 'pick'], { cwd: dir, encoding: 'utf8', env: { ...process.env, BASE } }).trim();
+  assert.equal(range('0'.repeat(40)), 'HEAD');
+  assert.equal(range(''), 'HEAD');
+  const base = git('rev-parse', 'HEAD~1'); assert.equal(range(base), `${base}..HEAD`);
   assert.equal((t('.github/dependabot.yml').match(/cooldown:\s*\n\s+default-days: 7/g) ?? []).length, 2);
   const ws = t('pnpm-workspace.yaml');
   // The trust check covers recent releases only: on every release it stopped a fresh setup (R1) at a two-year-old package.
