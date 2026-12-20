@@ -14,6 +14,9 @@
 - **Design says about 20 minutes and your usage** before the first pick, never a token count.
 - **A failed check keeps the line that says what failed,** not only the end of a long log, so the fix starts from the cause.
 - **A preview link is mentioned only when there is one:** a product that isn't online yet is started for you instead.
+- **Going online says how long it takes,** and helps you make the hosting account before it opens the sign-in page, which waits only 2 minutes.
+- **Going live on Cloudflare works on Windows as it comes:** no Developer Mode or other system setting to change.
+- **No long job you didn't ask for:** "make it better" gets one recommended next step with its time, and waits for your yes. A check says first that its findings go on your product's GitHub list.
 - **Pause one product cleanly:** "pause" stops only what that product started, and says so.
 - **Tested with 20 real founder conversations** (`tests/flows/`): a stand-in founder talks to the plugin from a first hello to a release, and every reply, file and command is checked.
 - **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.
