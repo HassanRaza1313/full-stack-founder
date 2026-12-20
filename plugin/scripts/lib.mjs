@@ -94,6 +94,11 @@ export function readRegEnv(name, scope = 'User') {
   const m = (r.stdout ?? '').match(new RegExp(`^\\s*${name}\\s+REG_\\w+\\s+(.*)$`, 'im'));
   return m ? expand(m[1].trim()) : '';
 }
+/** Windows: tools installed since this process's parent started (winget, mid-session) are found too. Added after the
+ *  current PATH, so it never outranks what's already first (a test's stand-ins, or the founder's own choice). */
+export function refreshPath() {
+  if (isWin) process.env.Path = [process.env.Path, readRegEnv('Path', 'Machine'), readRegEnv('Path', 'User')].filter(Boolean).join(';');
+}
 export const readUserEnv = (name) => (isWin ? readRegEnv(name, 'User') : (process.env[name] ?? ''));
 
 export function setUserEnv(name, value) {
@@ -221,8 +226,10 @@ export function tail(s, n = 25) {
   return [...named, ...(named.length ? ['…'] : []), ...all.slice(-n)].join('\n');
 }
 
-/** A design's colour and size tokens (src/tokens.ts): no secret, though the name says token. */
-export const isDesignTokens = (f) => /(^|\/)(design-)?tokens\.(ts|js|css|json)$/i.test(f) && !/auth|session|secret/i.test(f);
+/** A design's colour and size tokens: no secret, though the name says token. Only the template's file and ones named or
+ *  kept as design; any other tokens.ts (an API's, billing's) still counts as risky. */
+export const isDesignTokens = (f) => f === 'packages/shared/src/tokens.ts'
+  || /(^|\/)(design|theme)[-_]?tokens\.(ts|js|css|json)$|(^|\/)(design|styles?|theme)\/(.+\/)?tokens\.(ts|js|css|json)$/i.test(f);
 
 /** How the founder tries a finished build. A preview link is promised only when a host posted one on the pull request:
  * a product that isn't online yet has none (F1). `seen` is the pull request's checks and comments. */

@@ -390,6 +390,11 @@
         "mac": "brew install gitleaks",
         "linux": "sudo apt-get install -y gitleaks"
       },
+      "manual": {
+        "linux": [
+          "If your system has no gitleaks package: download the linux_x64 (or linux_arm64) file of the newest release from https://github.com/gitleaks/gitleaks/releases, unpack it and move `gitleaks` into ~/.local/bin."
+        ]
+      },
       "url": "https://github.com/gitleaks/gitleaks"
     },
     {

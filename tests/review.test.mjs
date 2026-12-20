@@ -18,7 +18,8 @@ test('an agent that talks about limits isn\'t at the usage limit; Claude\'s own 
   for (const s of ['Added rate limiting to the sign-in route; 2 tests still failing', 'The form resets in the test, max turns reached', 'reached max turns (quota of fixes)',
     'The API returns 429 when the limit is passed; the test expects 200', 'Operators are overloaded in this file', 'The counter resets at midnight, but the test fails']) assert.doesNotMatch(s, LIMIT);
   for (const s of ['Claude usage limit reached. Your limit will reset at 5pm.', 'Claude AI usage limit reached|1765800000', "You've hit your 5-hour limit · resets 11:40am", "You've hit your limit · resets 3pm (Europe/London)",
-    '5-hour limit reached ∙ resets 3pm', 'Opus weekly limit reached ∙ resets Oct 9', 'API Error: 429 {"type":"error","error":{"type":"rate_limit_error"}}', 'API Error: 529 {"error":{"type":"overloaded_error","message":"Overloaded"}}', 'API Error: Rate limit reached']) assert.match(s, LIMIT);
+    '5-hour limit reached ∙ resets 3pm', 'Opus weekly limit reached ∙ resets Oct 9', 'API Error: 429 {"type":"error","error":{"type":"rate_limit_error"}}', 'API Error: 529 {"error":{"type":"overloaded_error","message":"Overloaded"}}', 'API Error: Rate limit reached',
+    "You've reached your usage limit", 'You have reached your weekly limit', 'API Error: Request rejected (429)', "You're out of extra usage · resets 4pm"]) assert.match(s, LIMIT);
 });
 
 test('pause stops a build\'s agents too, when the build was started as a plain background command', async () => {
@@ -59,6 +60,7 @@ test('recording a check in a product\'s own repo leaves the founder\'s other uns
   const meta = 'x\n\n<!-- studio\nslug: meals\nlocal: meals\nknowledge: repo\n-->';
   const s = sandbox({ issues: [{ repo: 'tester/ws', number: 4, title: 'Meals', body: meta, labels: [{ name: 'type:idea' }], state: 'OPEN' }] });
   const repo = gitRepo(join(s.products, 'meals'), { 'product/STATE.md': 'stage: building\n', 'product/services.json': '{}' });
+  mkdirSync(join(repo, 'product', '00-intake'), { recursive: true }); // an empty folder: nothing to git
   for (const [f, t] of Object.entries({ 'verdict.md': '---\ntopic: verdict\nstage: checked\nlight: yellow\ncall: Worth proving.\ndate: 2026-11-26\n---\n\n# X\n', 'discovery/research-synthesis.md': 'found', 'STATE.md': 'half an edit', 'services.json': '{"x":1}' })) {
     mkdirSync(dirname(join(repo, 'product', f)), { recursive: true }); writeFileSync(join(repo, 'product', f), t);
   }
@@ -79,18 +81,35 @@ function smallBuild({ spec = 'spec.md', remote = false } = {}) {
   return { s, dir, bare, next };
 }
 
-test('a build with no secret scanner here uploads nothing, and offers to install it', () => {
-  const { s, dir, bare, next } = smallBuild({ remote: true }); fakeGitleaks(s, { missing: true });
-  next('--spec', 'spec.md');
+function unscannedBuild() {
+  const b = smallBuild({ remote: true }); fakeGitleaks(b.s, { missing: true });
+  b.next('--spec', 'spec.md');
   for (const [f, t] of Object.entries({ '.artifacts/build/context.md': 'x', '.artifacts/build/plan-review.md': 'x', 'src/a.mjs': 'export const add = (a, b) => a + b;\n',
-    'tests/a.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { add } from "../src/a.mjs";\ntest("[S1] adds", () => assert.equal(add(2, 3), 5));\n' })) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), t); }
-  execFileSync('git', ['-C', dir, 'add', '-A']); execFileSync('git', ['-C', dir, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'core']);
-  assert.equal(next().step, 'review');
-  writeFileSync(join(dir, '.artifacts', 'build', 'review.md'), 'tests: 1/1\nNo findings.\n');
-  const r = next();
+    'tests/a.test.mjs': 'import { test } from "node:test"; import assert from "node:assert"; import { add } from "../src/a.mjs";\ntest("[S1] adds", () => assert.equal(add(2, 3), 5));\n' })) { mkdirSync(dirname(join(b.dir, f)), { recursive: true }); writeFileSync(join(b.dir, f), t); }
+  execFileSync('git', ['-C', b.dir, 'add', '-A']); execFileSync('git', ['-C', b.dir, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'core']);
+  assert.equal(b.next().step, 'review');
+  writeFileSync(join(b.dir, '.artifacts', 'build', 'review.md'), 'tests: 1/1\nNo findings.\n');
+  b.uploaded = () => execFileSync('git', ['-C', b.bare, 'branch'], { encoding: 'utf8' }).trim() !== '';
+  return b;
+}
+
+test('a build with no secret scanner here uploads nothing and offers to install it; "keep it on this computer" finishes it', () => {
+  const b = unscannedBuild();
+  const r = b.next();
   assert.equal(r.step, 'needs-you', JSON.stringify(r));
   assert.match(r.say, /nothing (was|has been) (uploaded|pushed)[\s\S]*install/i);
-  assert.equal(execFileSync('git', ['-C', bare, 'branch'], { encoding: 'utf8' }).trim(), '', 'nothing reached GitHub');
+  assert.equal(b.uploaded(), false, 'nothing reached GitHub');
+  assert.equal(b.next('--no-push').step, 'done');
+  assert.equal(b.uploaded(), false);
+  assert.match(read('skills/build/SKILL.md'), /"keep it on this computer": with `--no-push`/);
+});
+
+test('installed, then "carry on": the scan runs and the build goes up', () => {
+  const b = unscannedBuild();
+  assert.equal(b.next().step, 'needs-you');
+  fakeGitleaks(b.s);
+  b.next();
+  assert.equal(b.uploaded(), true, 'uploaded once checked');
 });
 
 test('a push, a first backup and an import with no secret scanner upload nothing either', () => {
@@ -115,8 +134,8 @@ test('a spec file with spaces or signs in its name gets a branch git accepts', (
 
 test('changing colours is not a change to secrets; changing an access token is', async () => {
   const { isDesignTokens } = await import('../plugin/scripts/lib.mjs');
-  for (const f of ['packages/shared/src/tokens.ts', 'src/design-tokens.css', 'tokens.json']) assert.ok(isDesignTokens(f), f);
-  for (const f of ['src/auth/token.ts', 'lib/api-tokens.ts', 'src/refreshToken.ts', 'auth/tokens.ts']) assert.ok(!isDesignTokens(f), f);
+  for (const f of ['packages/shared/src/tokens.ts', 'src/design-tokens.css', 'app/styles/tokens.css', 'src/theme/tokens.ts']) assert.ok(isDesignTokens(f), f);
+  for (const f of ['src/auth/token.ts', 'lib/api-tokens.ts', 'src/refreshToken.ts', 'auth/tokens.ts', 'src/lib/tokens.ts', 'apps/web/src/api/tokens.ts', 'src/billing/tokens.ts', 'tokens.json']) assert.ok(!isDesignTokens(f), f);
   const s = sandbox();
   const repo = gitRepo(join(s.root, 'app'), { 'product/services.json': '{}', 'packages/shared/src/tokens.ts': 'export const c = "red";\n' });
   const first = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -159,6 +178,12 @@ test('the check after going live catches an app that still calls the founder\'s 
     js = 'const u="http://localhost:9999"; fetch("https://abc.supabase.co")'; // Supabase's library carries that unused default
     assert.doesNotMatch(await smoke(), /this computer's own address/);
   } finally { web.close(); }
+});
+
+test('Cloudflare\'s first deploy, in one order: public settings, build and deploy, secrets, then the smoke check', () => {
+  const step = read('skills/deploy/SKILL.md').split('**Cloudflare, in this order:**')[1].split('\n')[0];
+  const at = (s) => { const i = step.indexOf(s); assert.ok(i >= 0, s); return i; };
+  assert.ok(at('buildSettings.missing') < at('build and deploy') && at('build and deploy') < at('(`settings.missing`)') && at('(`settings.missing`)') < step.lastIndexOf('smoke check') && step.indexOf('smoke check', at('build and deploy')) > 0);
 });
 
 test('release asks once, naming what becomes public and live, before anything leaves this computer', () => {

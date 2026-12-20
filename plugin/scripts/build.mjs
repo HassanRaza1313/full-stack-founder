@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, isDesignTokens, parseArgs, plainStory, productDir, tail, tryItLine } from './lib.mjs';
+import { fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -595,6 +595,7 @@ if (!L.featureMap) {
 // the push check never runs: this is the one place every build passes. The key itself is never repeated.
 {
   const report = join(b, 'gitleaks.json');
+  refreshPath(); // installed a moment ago, on the founder's yes
   const scan = sh(`gitleaks detect --source . --log-opts ${quote(`${L.base}..HEAD`)} --no-banner --redact --exit-code 3 --report-format json --report-path ${quote(report)}`);
   if (scan.code === 3) {
     let found = []; try { found = JSON.parse(read(report)); } catch { /* the count below still stops it */ }

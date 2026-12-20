@@ -140,6 +140,10 @@ if (args.record) {
   // Commit only this idea's notes (other work may be in progress): its folder in the workspace; in a product's own
   // folder, what a check or prove writes, never STATE.md, a spec or settings someone is editing. With a fallback identity for a computer that has none.
   const paths = notes.rel.startsWith('ideas/') ? [notes.rel] : readdirSync(folder).filter((f) => /^(discovery|intake|00-intake|\d\d-[\w-]+|verdict\.md|runs\.md|README\.md|INDEX\.md)$/.test(f)).map((f) => `${notes.rel}/${f}`);
+  // An empty folder isn't anything to git: naming it would stop the commit.
+  const files = run('git', ['-C', gitDir, 'ls-files', '-c', '-o', '--exclude-standard', '--', ...paths], { capture: true, allowFail: true }).out.split(/\r?\n/).filter(Boolean);
+  paths.splice(0, paths.length, ...paths.filter((p) => files.some((f) => f === p || f.startsWith(`${p}/`))));
+  if (!paths.length) paths.push(`${notes.rel}/runs.md`);
   run('git', ['-C', gitDir, 'add', '--', ...paths], { capture: true });
   const cfg = (k) => run('git', ['-C', gitDir, 'config', k], { capture: true, allowFail: true }).out;
   const login = cfg('user.name') ? '' : run('gh', ['api', 'user', '--jq', '.login'], { capture: true, allowFail: true }).out || 'founder';

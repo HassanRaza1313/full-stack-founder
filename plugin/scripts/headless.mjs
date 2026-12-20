@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 
 // "You've hit your 5-hour limit · resets 11:40am" (2026-12-15) didn't match the older wording below.
 // Only Claude's own wording: an agent reporting on a product's rate limiting, quotas or resets isn't at a limit.
-export const LIMIT = /(usage|rate|hour|daily|weekly|session|opus|sonnet)\s+limit (was )?reached|hit your [\w -]*limit\b|limit[^\n]{0,20}[·∙•]\s*resets|\bAPI Error:? (429|529)\b|\b(rate_limit|overloaded)_error\b/i;
+export const LIMIT = /(usage|rate|hour|daily|weekly|session|opus|sonnet)\s+limit (was )?reached|hit your [\w -]*limit\b|limit[^\n]{0,20}[·∙•]\s*resets|\bAPI Error:? (429|529)\b|\b(rate_limit|overloaded)_error\b|reached your [\w -]*limit\b|Request rejected \(429\)|out of (extra )?usage\b/i;
 const now = () => new Date().toISOString();
 const tail = (s, n = 8) => String(s ?? '').trim().split(/\r?\n/).slice(-n).join('\n');
 const quote = (f) => `"${f}"`;

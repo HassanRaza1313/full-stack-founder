@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, writeFile
 import { homedir, totalmem } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addProductPlugins, addUserPath, getPath, hasProductPlugins, isWin, loadConfig, ok, parseArgs, platform, productDir, readRegEnv, readState, readUserEnv, run, setUserEnv, workspaceDir, writeState } from './lib.mjs';
+import { addProductPlugins, addUserPath, getPath, hasProductPlugins, isWin, loadConfig, ok, parseArgs, platform, productDir, readRegEnv, readState, refreshPath, readUserEnv, run, setUserEnv, workspaceDir, writeState } from './lib.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const reqs = JSON.parse(readFileSync(join(pluginRoot, 'requirements.json'), 'utf8'));
@@ -22,12 +22,6 @@ let config = loadConfig();
 const claudeSettingsPath = join(homedir(), '.claude', 'settings.json');
 
 // Windows: pick up PATH changes from installs made after this terminal opened.
-function refreshPath() {
-  if (!isWin) return;
-  // After this process's own PATH: it adds tools installed since this shell started, but never outranks what's already
-  // first on PATH (a test's stand-ins, or the founder's own choice).
-  process.env.Path = [process.env.Path, readRegEnv('Path', 'Machine'), readUserEnv('Path')].filter(Boolean).join(';');
-}
 refreshPath();
 
 function vars() {

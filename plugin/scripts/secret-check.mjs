@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
-import { productDir, run } from './lib.mjs';
+import { productDir, refreshPath, run } from './lib.mjs';
 
 let input = {};
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { process.exit(0); }
@@ -25,6 +25,7 @@ const top = git('rev-parse', '--show-toplevel').stdout?.trim();
 if (!top) process.exit(0);
 // A product repo: its knowledge folder has services.json (in the repo, or in the workspace for adopted products).
 if (!existsSync(join(productDir(top), 'services.json'))) process.exit(0);
+refreshPath(); // installed during this session
 if (run('gitleaks', ['version'], { capture: true, allowFail: true }).code !== 0) {
   if (kind === 'commit') process.exit(0); // it stays on this computer
   console.error('Stopped: gitleaks, which checks for passwords and keys before anything is uploaded, isn\'t installed, so nothing was pushed. Tell the user in plain words and offer to install it (requirements.json, "gitleaks"), then push again.');
