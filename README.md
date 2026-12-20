@@ -76,7 +76,7 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
 
 ## Getting started
 
-Requirements: Claude Code on a Pro or Max plan.
+Requirements: Claude Code on a Pro or Max plan, and [Git](https://git-scm.com/downloads), which downloads the plugin. To check for Git, type `git --version` in a terminal.
 
 **1. Install.** In a terminal (PowerShell, Terminal or bash), so that every project has it:
 

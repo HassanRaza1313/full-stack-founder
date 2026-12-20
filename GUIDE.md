@@ -10,7 +10,12 @@ From install to paying customers, step by step. No experience needed.
 
 ## 1. Install
 
-**You need:** Claude Code, signed in with a Pro or Max plan.
+**You need:**
+- Claude Code, signed in with a Pro or Max plan.
+- Git, the free tool that downloads the plugin. To check, type `git --version` in a terminal. If it shows a number, you have it. If not:
+  - **Windows:** install [Git for Windows](https://git-scm.com/downloads/win) and keep the choices it suggests. Then close the terminal and open a new one.
+  - **Mac:** the same command offers to install it. Click **Install**.
+  - **Linux:** install `git` with your system's package manager.
 
 **In a terminal** (PowerShell, Terminal or bash):
 
@@ -247,6 +252,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 | Problem | Fix |
 |---|---|
 | `Git clone timed out` | Some networks reach GitHub slowly, even when speed tests look fast. Set `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS=600000`, restart Claude Code, and install again. A VPN often helps |
+| `Command 'git' not found` | Git isn't installed, or the terminal was open before it was. Install it as in [step 1](#1-install), open a new terminal and try again |
 | `Host key verification failed` | Use the `https://github.com/...git` address from step 1 |
 | `Plugin not found in marketplace` | `claude plugin marketplace update full-stack-founder`, then install again |
 | `already on disk` when adding | It's already added. Go straight to `claude plugin install` |
