@@ -18,7 +18,7 @@ function questionsIn(t) {
 }
 const LIST = /^\s*(?:\d+[.)]|[-*•])\s+\S/;
 const CHOICE_LEAD = /\b(pick|choose|options?|you can|which|either)\b/i;
-const RECOMMENDS = /\brecommend|\bI'd (go|pick|suggest|start)|\(recommended\)|\bbest fit\b|\bmy pick\b|➡️/i;
+const RECOMMENDS = /\brecommend|\bI'd (go|pick|suggest|start)|\(recommended\)|\bbest fit\b|\bmy (?:pick|suggestions?)\b|➡️/i;
 // A path on this computer or in a repo: a drive path, or folder/file.ext.
 const PATH = /[A-Za-z]:[\\/][^\s`'")]+|(?:^|[\s(`'"])(?:\.{0,2}\/)?[\w.-]+\/[\w./-]*\.\w{1,6}\b/;
 
@@ -30,7 +30,7 @@ export function checkReply(reply) {
 
   // One question at a time, at the end.
   // A spec's questions come together (decided 2026-12-20): numbered, at most 8, recommended, and one "yes" takes all.
-  const numbered = (text.match(/^\s*(?:\*\*)?\d+[.)]\s+\S/gm) ?? []).length;
+  const numbered = (text.match(/^\s*(?:❓\s*)?(?:\*\*)?(?:\d+[.)]\s+|Q\d+\b\s*)\S/gm) ?? []).length;
   const together = numbered >= 2 && numbered <= 8 && RECOMMENDS.test(text) && /\byes\b/i.test(blocks(text).slice(-1)[0] ?? '');
   const qs = together ? Math.min(1, questionsIn(text)) : questionsIn(text);
   if (qs > 1) add('one-question', `${qs} questions`);

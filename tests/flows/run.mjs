@@ -103,7 +103,7 @@ async function playCase(def) {
   // an expectation was corrected; C5's conversation cost 21 dollars).
   const rejudge = String(args.rejudge ?? '').split(',').includes(def.id);
   if (c.status === 'done' && rejudge) {
-    for (const t of c.turns) t.said ??= saidBefore(join(homedir(), '.claude', 'projects'), t.session, t.reply); // turns recorded before 'said' existed
+    for (const t of c.turns) t.said = saidBefore(join(homedir(), '.claude', 'projects'), t.session, t.reply); // each turn's own lines, read again
     delete c.judge; delete c.result; c.status = 'running'; save(); say(`${def.id}: scoring again from its saved conversation`);
   }
   if (c.status === 'done') { say(`${def.id}: done earlier, skipping`); return; }

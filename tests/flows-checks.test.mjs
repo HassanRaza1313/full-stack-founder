@@ -117,3 +117,15 @@ test('cases: a build case goes on past a spec that lists "What needs you:", and 
   assert.match('The build needs you: one problem remains.', c6);
   assert.match('What people can do now: reset a tally.', c6);
 });
+
+test('a spec\'s questions numbered "Q1 ·" come together when the close says one yes takes all (E1, C5)', () => {
+  const qs = '❓ **Q1 · Shifts:** Day, Night or Off?\n➡️ Yes.\n\n❓ **Q2 · Saving:** Should a nurse keep a week?\n➡️ Yes.\n\n';
+  const asked = (t) => checkReply(t).problems.filter((p) => /one-question|question-at-end/.test(p.check));
+  assert.deepEqual(asked(`${qs}Say **yes** to take them all, or tell me which to change.`), []);
+  assert.ok(asked(`${qs}Once you answer, I'll write the spec.`).length, 'no closing yes: still a red');
+});
+
+test('"Here are my suggestions" is a recommendation (E1, C5)', () => {
+  const r = checkReply('You can keep or change these. Here are my suggestions:\n1. A handful of people at launch\n2. On the web\n\nDo you approve these answers?');
+  assert.ok(!r.problems.some((p) => p.check === 'recommendation'), JSON.stringify(r.problems));
+});

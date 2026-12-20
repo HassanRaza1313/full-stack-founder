@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The main chat's texts in the session's last turn, minus the final reply. [] when the record isn't there. */
+/** The main chat's texts in the turn that ended with `finalText` (the latest such turn; the session's last turn when no
+ *  turn did), minus that reply. [] when the record isn't there. */
 export function saidBefore(projectsDir, session, finalText = '') {
   if (!session || !existsSync(projectsDir)) return [];
   const dir = readdirSync(projectsDir).find((d) => existsSync(join(projectsDir, d, `${session}.jsonl`)));
@@ -14,10 +15,14 @@ export function saidBefore(projectsDir, session, finalText = '') {
     .map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).filter((e) => !e.isSidechain);
   // The turn starts at the founder's words: the last user entry whose content is text, not a tool result.
   const isPrompt = (e) => e.type === 'user' && (typeof e.message?.content === 'string' || (e.message?.content ?? []).some((c) => c.type === 'text'));
-  let start = -1; entries.forEach((e, i) => { if (isPrompt(e)) start = i; });
-  const texts = entries.slice(start + 1).filter((e) => e.type === 'assistant')
-    .flatMap((e) => (e.message?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text.trim())).filter(Boolean);
-  if (texts.length && texts.at(-1) === String(finalText).trim()) texts.pop();
+  const turns = [[]];
+  for (const e of entries) {
+    if (isPrompt(e)) turns.push([]);
+    else if (e.type === 'assistant') turns.at(-1).push(...(e.message?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text.trim()).filter(Boolean));
+  }
+  const final = String(finalText).trim();
+  const texts = turns.findLast((t) => t.at(-1) === final) ?? turns.at(-1);
+  if (texts.length && texts.at(-1) === final) texts.pop();
   return texts;
 }
 

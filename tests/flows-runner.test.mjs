@@ -109,6 +109,17 @@ test('runner: what the chat said during a turn, before its final reply, is kept 
   ].join('\n'));
   assert.deepEqual(saidBefore(root, 's1', 'Passed: no serious problems.'), ['Running the full check: about 12 minutes and $1.50.']);
   assert.deepEqual(saidBefore(root, 'missing', 'x'), []);
+  // Scoring an older turn again: its own lines, never the session's last turn's (C2's "hi" got the finished report).
+  writeFileSync(join(root, 'D--x', 's2.jsonl'), [
+    line({ type: 'user', message: { content: 'hi' } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Looking at your products.' }] } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Where would you like to pick up?' }] } }),
+    line({ type: 'user', message: { content: '1' } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Running the check now.' }] } }),
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Passed.' }] } }),
+  ].join('\n'));
+  assert.deepEqual(saidBefore(root, 's2', 'Where would you like to pick up?'), ['Looking at your products.']);
+  assert.deepEqual(saidBefore(root, 's2', 'Passed.'), ['Running the check now.']);
 });
 
 test('runner: a sign-in the founder types with `!` runs, as in the app, against the stand-in GitHub only (E1, C4)', async () => {
