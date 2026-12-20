@@ -39,7 +39,7 @@ if (args.publish) {
   if (run('git', ['remote', 'get-url', 'origin'], { cwd: target, capture: true, allowFail: true }).out) fail(`${name} is already on GitHub.`);
   const leaks = run('gitleaks', ['detect', '--source', target, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
   if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then try again.');
-  if (leaks.code !== 0 && leaks.code !== 3) console.warn('Note: the secrets check (gitleaks) did not run, so nothing was checked before the push (the product repo has its own gitleaks check, which runs on GitHub).');
+  if (leaks.code !== 0) fail('The check for passwords and keys (gitleaks) couldn\'t run, so nothing was pushed. If it isn\'t installed, offer to install it (requirements.json, "gitleaks"), then try again.');
   // STATE.md's repo link, now that there is one, committed so the push carries it.
   const stateFile = join(target, 'product', 'STATE.md');
   if (existsSync(stateFile)) {

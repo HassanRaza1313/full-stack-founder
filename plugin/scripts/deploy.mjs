@@ -23,6 +23,17 @@ export function neededNames(envExample) {
 /** Which of the names appear in a host's listing (any format: a table or JSON), so no values are ever read. */
 export const presentIn = (listing, names) => names.filter((n) => new RegExp(`\\b${n}\\b`).test(listing));
 
+/** Public settings (NEXT_PUBLIC_…) are written into the app when it's built, so on Cloudflare they're read from a file at
+ *  build time, not from the host. Which ones that file has for real: not empty, not this computer, not a test key. Names only. */
+export function buildValues(envFile, names) {
+  const pub = names.filter((n) => n.startsWith('NEXT_PUBLIC_'));
+  const real = (n) => {
+    const v = (envFile.match(new RegExp(`^${n}=(.*)$`, 'm'))?.[1] ?? '').trim().replace(/^["']|["']$/g, '');
+    return Boolean(v) && !/127\.0\.0\.1|localhost/.test(v) && !/^[123]x0{10}/.test(v) && !/^pk_test_/.test(v);
+  };
+  return { set: pub.filter(real), missing: pub.filter((n) => !real(n)) };
+}
+
 /** Whether a Node.js version meets a package's engines range (">=22.19.0", "^20.19.0 || >=22.12.0"); no range: yes. */
 export function meetsNode(range, version) {
   const v = String(version).replace(/^v/, '').split('.').map(Number);
@@ -65,7 +76,12 @@ if (!isMain) {
   };
   // Settings the hosting record rules out (no error service) aren't asked for.
   const noErrors = /^\|\s*Errors?\s*\|\s*None\b/im.test(adr);
-  const names = neededNames(read(join(dir, '.env.example'))).filter((n) => !(noErrors && /SENTRY/.test(n)));
+  const all = neededNames(read(join(dir, '.env.example'))).filter((n) => !(noErrors && /SENTRY/.test(n)));
+  const web = existsSync(join(dir, 'apps', 'web', 'package.json')) ? 'apps/web/' : '';
+  const buildFile = `${web}.env.production.local`;
+  // Vercel builds on its own computers with its own settings; for Cloudflare this computer builds. APP_VERSION comes with each deploy.
+  const names = host === 'cloudflare' ? all.filter((n) => !n.startsWith('NEXT_PUBLIC_') && n !== 'APP_VERSION') : all;
+  const buildSettings = host === 'cloudflare' ? { file: buildFile, ...buildValues(read(join(dir, buildFile)), all) } : undefined;
   let listing = '';
   if (host === 'vercel' && tools.vercel === 'signed in') listing = sh('vercel env ls production').out;
   if (host === 'cloudflare' && tools.wrangler === 'signed in') listing = sh('npx --yes wrangler secret list').out;
@@ -77,16 +93,21 @@ if (!isMain) {
     ok: true, host, custom, parts, decided: /^Status:\s*accepted/m.test(adr),
     node, tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `pnpm exec supabase link --project-ref <ref>`') : 'none',
     settings: { needed: names.length, set: listing ? set.length : 'unknown until signed in', missing: listing ? names.filter((n) => !set.includes(n)) : names },
+    ...(buildSettings ? { buildSettings } : {}),
     lastVerify: lastVerify || 'never',
   }, null, 1));
 } else if (cmd === 'smoke') {
   if (!args.url) fail('Usage: deploy.mjs smoke --url https://<production address>');
   const base = String(args.url).replace(/\/$/, '');
-  const get = async (p) => { const t = Date.now(); try { const r = await fetch(base + p, { redirect: 'manual' }); return { path: p, status: r.status, ms: Date.now() - t, headers: r.headers }; } catch (e) { return { path: p, status: 0, error: e.message }; } };
+  const get = async (p) => { const t = Date.now(); try { const r = await fetch(base + p, { redirect: 'manual' }); return { path: p, status: r.status, ms: Date.now() - t, headers: r.headers, body: await r.text() }; } catch (e) { return { path: p, status: 0, error: e.message }; } };
   const home = await get('/'); const health = await get('/api/health');
   const h = home.headers ?? new Headers();
   const headers = { hsts: Boolean(h.get('strict-transport-security')), csp: Boolean(h.get('content-security-policy')), nosniff: h.get('x-content-type-options') === 'nosniff', https: base.startsWith('https://') };
+  // Built with this computer's settings, the app answers but its sign-in and data call the founder's own computer.
+  const scripts = [...new Set([...(home.body ?? '').matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => new URL(m[1].replace(/&amp;/g, '&'), `${base}/`)).filter((u) => u.origin === new URL(base).origin).map((u) => u.pathname + u.search))].slice(0, 40);
+  const code = [home.body ?? '', ...(await Promise.all(scripts.map(get))).map((r) => r.body ?? '')].join('\n');
   const problems = [
+    ...(/http:\/\/127\.0\.0\.1:\d+|http:\/\/localhost:54321/.test(code) ? ["the live app uses this computer's own address: it was built without its production settings (buildSettings in `deploy.mjs check`). Fill them in, build and deploy again"] : []),
     ...(home.status === 0 || home.status >= 400 ? [`home answered ${home.status || home.error}`] : []),
     ...(health.status >= 500 || health.status === 0 ? [`health answered ${health.status || health.error}`] : []),
     ...Object.entries(headers).filter(([, v]) => !v).map(([k]) => `missing ${k}`),

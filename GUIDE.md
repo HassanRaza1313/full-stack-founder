@@ -12,10 +12,21 @@ From install to paying customers, step by step. No experience needed.
 
 **You need:**
 - Claude Code, signed in with a Pro or Max plan.
-- Git, the free tool that downloads the plugin. To check, type `git --version` in a terminal. If it shows a number, you have it. If not:
-  - **Windows:** install [Git for Windows](https://git-scm.com/downloads/win) and keep the choices it suggests. Then close the terminal and open a new one.
-  - **Mac:** the same command offers to install it. Click **Install**.
+- Two free tools: **Git** downloads the plugin, and **Node.js** runs it. To check, type these in a terminal, one at a time:
+  ```
+  git --version
+  node --version
+  ```
+
+Each should show a number, and Node.js should be 22 or higher. If one is missing:
+
+- **Git:**
+  - **Windows:** install [Git for Windows](https://git-scm.com/downloads/win) and keep the choices it suggests.
+  - **Mac:** `git --version` offers to install it. Click **Install**.
   - **Linux:** install `git` with your system's package manager.
+- **Node.js:** download the **LTS** version from [nodejs.org](https://nodejs.org) and keep the choices it suggests.
+
+Then close the terminal, and Claude Code if it's open, and open them again.
 
 **In a terminal** (PowerShell, Terminal or bash):
 
@@ -41,7 +52,7 @@ claude plugin list
 ```
 
 - **It asks one thing first: what are you bringing?** Any mix of the idea in your head, your goals, notes or documents, and code (a folder or a GitHub link).
-- **Nothing to install for an idea or documents.** Setup happens only when a step needs it, and it says why first.
+- **Nothing more to install for an idea or documents.** Setup happens only when a step needs it, and it says why first.
 - **Just opening a session?** Say hi. It offers a short choice: carry on with your latest product, another project, or something new.
 - **Want to keep it?** Say "keep it". The first time, it sets up a private place on GitHub (about 5 minutes) and moves the idea in.
 
@@ -253,6 +264,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 |---|---|
 | `Git clone timed out` | Some networks reach GitHub slowly, even when speed tests look fast. Set `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS=600000`, restart Claude Code, and install again. A VPN often helps |
 | `Command 'git' not found` | Git isn't installed, or the terminal was open before it was. Install it as in [step 1](#1-install), open a new terminal and try again |
+| It says Node.js is missing, or `node` is not found | Install it as in [step 1](#1-install), then close Claude Code and open it again |
 | `Host key verification failed` | Use the `https://github.com/...git` address from step 1 |
 | `Plugin not found in marketplace` | `claude plugin marketplace update full-stack-founder`, then install again |
 | `already on disk` when adding | It's already added. Go straight to `claude plugin install` |

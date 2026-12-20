@@ -137,12 +137,18 @@ if (args.record) {
   run('node', [join(here, 'index.mjs'), folder], { capture: true, allowFail: true });
   writeFileSync(join(folder, 'README.md'), startHere(folder, slug));
   const gitDir = notes.git;
-  run('git', ['-C', gitDir, 'add', '--', notes.rel], { capture: true });
-  // Commit only this idea's folder (other work may be in progress), with a fallback identity for a computer that has none.
+  // Commit only this idea's notes (other work may be in progress): its folder in the workspace; in a product's own
+  // folder, what a check or prove writes, never STATE.md, a spec or settings someone is editing. With a fallback identity for a computer that has none.
+  const paths = notes.rel.startsWith('ideas/') ? [notes.rel] : readdirSync(folder).filter((f) => /^(discovery|intake|00-intake|\d\d-[\w-]+|verdict\.md|runs\.md|README\.md|INDEX\.md)$/.test(f)).map((f) => `${notes.rel}/${f}`);
+  // An empty folder isn't anything to git: naming it would stop the commit.
+  const files = run('git', ['-C', gitDir, 'ls-files', '-c', '-o', '--exclude-standard', '--', ...paths], { capture: true, allowFail: true }).out.split(/\r?\n/).filter(Boolean);
+  paths.splice(0, paths.length, ...paths.filter((p) => files.some((f) => f === p || f.startsWith(`${p}/`))));
+  if (!paths.length) paths.push(`${notes.rel}/runs.md`);
+  run('git', ['-C', gitDir, 'add', '--', ...paths], { capture: true });
   const cfg = (k) => run('git', ['-C', gitDir, 'config', k], { capture: true, allowFail: true }).out;
   const login = cfg('user.name') ? '' : run('gh', ['api', 'user', '--jq', '.login'], { capture: true, allowFail: true }).out || 'founder';
   const who = [...(cfg('user.name') ? [] : ['-c', `user.name=${login}`]), ...(cfg('user.email') ? [] : ['-c', `user.email=${login}@users.noreply.github.com`])];
-  const committed = run('git', ['-C', gitDir, ...who, 'commit', '-q', '-m', `${stage}(${slug}): ${args.light}${args.score ? ` ${args.score}` : ''}`, '--', notes.rel], { capture: true, allowFail: true });
+  const committed = run('git', ['-C', gitDir, ...who, 'commit', '-q', '-m', `${stage}(${slug}): ${args.light}${args.score ? ` ${args.score}` : ''}`, '--', ...paths], { capture: true, allowFail: true });
   const pushed = committed.code === 0 && notes.link ? run('git', ['-C', gitDir, 'push', '-q'], { capture: true, allowFail: true }) : { code: 1 };
   console.log(JSON.stringify({ issue: issue.number, status, card: true, committed: committed.code === 0, pushed: pushed.code === 0, ...(committed.code ? { commitError: committed.err || committed.out } : {}) }));
 }

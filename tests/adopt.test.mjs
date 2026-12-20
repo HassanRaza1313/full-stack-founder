@@ -100,7 +100,7 @@ test('no copy at home: the richest copy moves in instead of a fresh clone', () =
 });
 
 test('--create-repo: a folder gets a private repo, with .env kept out', () => {
-  const s = sandbox();
+  const s = sandbox(); fakeGitleaks(s);
   const folder = join(s.root, 'vibe');
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'index.html'), '<h1>hi</h1>'); writeFileSync(join(folder, '.env'), 'KEY=abc');

@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs, plainStory, productDir, tail, tryItLine } from './lib.mjs';
+import { fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -163,7 +163,7 @@ async function fullSuites() {
 
 /** Paths where a wrong call is expensive: a diff touching one gets a second, adversarial review, and Opus re-reviews it. */
 const RISKY = /auth|login|session|password|payment|billing|checkout|stripe|webhook|migration|polic|rls|delete|secret|token|crypto|permission|admin/i;
-const risky = (since) => lines(git(`diff --name-only ${since} HEAD`)).filter((f) => RISKY.test(f) && !f.startsWith('.artifacts/'));
+const risky = (since) => lines(git(`diff --name-only ${since} HEAD`)).filter((f) => RISKY.test(f) && !isDesignTokens(f) && !f.startsWith('.artifacts/'));
 /** One-way doors (Pocock): a change that alters saved data, talks to a payment provider or deletes things can't simply be
  *  reverted after it ships. Everything else is a two-way door: merged, and undone with one click if it's wrong. */
 const ONE_WAY = /(^|\/)migrations?\/|\.sql$|payment|billing|stripe|webhook|delete|purge/i;
@@ -447,7 +447,9 @@ if (!L || L.phase === 'done') {
   const main = git('symbolic-ref --short refs/remotes/origin/HEAD').replace(/^origin\//, '') || 'main';
   // Named after the feature: docs/specs/0001-reset-a-tally.md → reset-a-tally; features/reset/spec.md → reset.
   const file = args.spec ? basename(args.spec).replace(/\.md$/i, '').replace(/^\d+-/, '') : '';
-  const name = file ? (file.toLowerCase() === 'spec' ? basename(dirname(resolve(dir, args.spec))) : file) : `build-${new Date().toISOString().slice(0, 10)}`;
+  const named = file ? (file.toLowerCase() === 'spec' ? basename(dirname(resolve(dir, args.spec))) : file) : '';
+  // A branch name git and the shell both take, whatever the file is called.
+  const name = named.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `build-${new Date().toISOString().slice(0, 10)}`;
   const branch = current && ![main, 'main', 'master'].includes(current) ? current : `build/${name}`;
   if (branch !== current) sh(`git switch -c ${quote(branch)}`);
   if (git('branch --show-current') !== branch) fail(`Couldn't make the build branch ${branch} (does it exist already?). Switch to it, or to a new branch, and run next again.`);
@@ -593,6 +595,7 @@ if (!L.featureMap) {
 // the push check never runs: this is the one place every build passes. The key itself is never repeated.
 {
   const report = join(b, 'gitleaks.json');
+  refreshPath(); // installed a moment ago, on the founder's yes
   const scan = sh(`gitleaks detect --source . --log-opts ${quote(`${L.base}..HEAD`)} --no-banner --redact --exit-code 3 --report-format json --report-path ${quote(report)}`);
   if (scan.code === 3) {
     let found = []; try { found = JSON.parse(read(report)); } catch { /* the count below still stops it */ }
@@ -600,13 +603,14 @@ if (!L.featureMap) {
     L.secretScan = { ok: false, at: now() };
     needsYou(L, `A key or password is in this build's saved work (${where}). Nothing was sent anywhere: nothing has been pushed.`, 'Ask me to take it out: I\'ll move it to your app\'s settings file (.env, which is never saved to git) and rewrite this build\'s commits so no copy is left. If it\'s a false alarm (a test value), say so and I\'ll mark it in .gitleaksignore. Then say "carry on".');
   }
-  L.secretScan = scan.code === 0 ? { ok: true, at: now() } : { ok: null, why: /not recognized|not found|ENOENT/i.test(scan.out) || scan.code === 127 || scan.code === 9009 ? 'gitleaks isn\'t installed: say "set everything up"' : `gitleaks stopped: ${tail(scan.out, 1)}` };
+  L.secretScan = scan.code === 0 ? { ok: true, at: now() } : { ok: null, why: /not recognized|not found|ENOENT/i.test(scan.out) || scan.code === 127 || scan.code === 9009 ? 'the checker, gitleaks, isn\'t installed' : `gitleaks stopped: ${tail(scan.out, 1)}` };
   save(L);
 }
 
 // 4. Ship: the pull request and its CI, when there's a GitHub remote and pushing is allowed.
 const remote = sh('git remote get-url origin').code === 0;
 if (remote && L.push && !L.ci?.ok) {
+  if (!L.secretScan.ok) needsYou(L, `The build is finished and saved on this computer, but the check for passwords and keys couldn't run, so nothing was uploaded (${L.secretScan.why}).`, 'Shall I install the free checker (gitleaks) and carry on? Or say "keep it on this computer" to finish without uploading.');
   if ((L.ciRounds ?? 0) >= ROUNDS) needsYou(L, `The online checks (CI) still fail after ${ROUNDS} rounds of fixes. Your work is saved. The first error: ${lines(L.ci?.tail ?? '')[0] ?? ''}`, 'Go through the pull request\'s checks with the architect.');
   sh(`git push -q -u origin ${quote(L.branch)}`);
   if (!L.pr) {
@@ -643,7 +647,7 @@ const undo = doors.length
 // Where the work is and what their yes does. Left out, the chat guessed ("straight onto main, you can't undo it"; C8).
 const where = `It's in its own copy on ${L.pr ? 'GitHub' : 'this computer'}, waiting for your yes. Your app's main version hasn't changed.`;
 const ask = L.pr ? 'Shall I merge it into your app\'s main version?' : 'Shall I add it to your app\'s main version?';
-const onYes = L.pr ? `gh pr merge ${L.pr} --merge` : `git switch ${L.main ?? 'main'} && git merge --no-ff --no-edit ${L.branch}`;
+const onYes = L.pr ? `gh pr merge ${L.pr} --merge` : `git switch ${L.main ?? 'main'} && git merge --no-ff --no-edit ${/^[\w./-]+$/.test(L.branch) ? L.branch : quote(L.branch)}`;
 // For the founder: what people can now do (the spec's stories), and how to see it before saying yes. The technical
 // detail stays in the report, under "For the curious".
 const whatsNew = storyLines(L.spec);

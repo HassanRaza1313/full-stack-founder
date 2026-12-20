@@ -19,6 +19,14 @@ const stateDir = join(dir, '.studio');
 const pidFile = join(stateDir, 'pids.json');
 const pids = existsSync(pidFile) ? JSON.parse(readFileSync(pidFile, 'utf8')) : {};
 const savePids = () => { mkdirSync(stateDir, { recursive: true }); writeFileSync(pidFile, JSON.stringify(pids, null, 2)); };
+// On macOS and Linux a build started by the chat leads no process group: its agents are found as its children.
+function stopTree(pid) {
+  if (isWin) { spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); return; }
+  const all = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).stdout.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
+  const tree = [pid];
+  for (let i = 0; i < tree.length; i++) for (const [p, parent] of all) if (parent === tree[i] && !tree.includes(p)) tree.push(p);
+  for (const p of tree) try { process.kill(p); } catch { /* gone */ }
+}
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -148,7 +156,7 @@ if (command === 'status') {
   for (const f of runnerFiles) {
     const pid = Number(readFileSync(f, 'utf8'));
     if (!pid || !alive(pid) || !isRunner(pid)) continue;
-    if (isWin) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); else try { process.kill(-pid); } catch { try { process.kill(pid); } catch { /* gone */ } }
+    stopTree(pid);
     console.log(`-> stopped a ${/verify-run/.test(f) ? 'check' : 'build'} that was still running (it carries on from where it stopped when you resume)`);
   }
   const strays = leftovers();

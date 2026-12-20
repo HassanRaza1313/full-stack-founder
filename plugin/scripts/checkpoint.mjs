@@ -12,7 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs, productDir } from './lib.mjs';
+import { isDesignTokens, parseArgs, productDir } from './lib.mjs';
 import { soFar } from './usage.mjs';
 
 const args = parseArgs();
@@ -40,7 +40,7 @@ const RISKS = [
   [/migration|\.sql$|adapters\/.*(store|db|storage)|schema/i, 'saved data'],
   [/secret|token|env\.ts|\.env/i, 'secrets'],
 ];
-const risky = [...new Set(files.filter(APP).flatMap((f) => RISKS.filter(([re]) => re.test(f)).map(([, name]) => name)))];
+const risky = [...new Set(files.filter(APP).filter((f) => !isDesignTokens(f)).flatMap((f) => RISKS.filter(([re]) => re.test(f)).map(([, name]) => name)))];
 const lines = git('diff', '--numstat', from, 'HEAD').split(/\r?\n/).filter(Boolean).map((l) => l.split('\t')).filter(([, , f]) => f && APP(f)).reduce((n, [a, d]) => n + (Number(a) || 0) + (Number(d) || 0), 0);
 const features = files.filter((f) => /^product\/features\/[^/]+\/spec\.md$/.test(f)).length;
 const commits = base ? Number(git('rev-list', '--count', `${base}..HEAD`)) : 0;

@@ -18,7 +18,7 @@ Stage 3 of 3: **Check → Prove → Build**. Rules: `${CLAUDE_PLUGIN_ROOT}/refer
    - **No `DESIGN.md` yet** and the spec has screens: say so in one line and offer "**design it**" first; building without it is the founder's call.
 2. **The verdict, in one line, never a question.** From the idea's `verdict.md` header. Green: say nothing. Yellow, red or none: "The verdict was 🟡 on <date> (<call>); building anyway, as you asked." Not recorded yet: record it as their call (`decisions/<date>-your-call.md`). Then carry on: the verdict is advice, not a gate. Then `build.mjs" first-run --dir .`: show its `say`; `first` → wait for **go**.
 3. **Build, through the runner,** in the background: `node "${CLAUDE_PLUGIN_ROOT}/scripts/build.mjs" run --dir . --spec <the spec's path>` (`--spec` the first time only; `--no-push` if the founder said not to push). It starts the agents, re-runs every proof and replies once, in JSON:
-   - `needs-you`: ask the founder its `say`, with its `recommend`. On their answer, `run` again.
+   - `needs-you`: ask the founder its `say`, with its `recommend`. Then `run` again ("keep it on this computer": with `--no-push`).
    - `commit`: the last agent commits its changes, then `run` again.
    - `done`: step 4, with `whatsNew`, `tryIt`, `undo`, `report` and the technical detail.
    No `claude` CLI: loop `build.mjs" next` instead, starting each agent it lists (at once when `parallel`) with its `brief` and `task` word for word.

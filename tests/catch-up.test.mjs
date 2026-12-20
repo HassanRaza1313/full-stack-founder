@@ -10,7 +10,7 @@ import { script } from './helpers.mjs';
 test('catch-up.mjs: fixes an old secret scan and .gitignore, commits them, and changes nothing the second time', () => {
   const dir = mkdtempSync(join(tmpdir(), 'catchup-'));
   const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
-  put('.github/workflows/gitleaks.yml', 'name: Secret scan\npermissions:\n  contents: read\njobs:\n  g:\n    steps:\n      - uses: gitleaks/gitleaks-action@v2\n');
+  put('.github/workflows/gitleaks.yml', 'name: Secret scan\non:\n  pull_request:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n\njobs:\n  gitleaks:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: gitleaks/gitleaks-action@v2\n        env:\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n');
   put('.gitignore', 'node_modules/\n');
   put('apps/web/playwright.config.ts', 'export default {};\n');
   const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });

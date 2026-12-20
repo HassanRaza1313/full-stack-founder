@@ -1,7 +1,8 @@
 name: Database backup
 on:
   workflow_dispatch:
-  # /founder:deploy switches the schedule on, once there's a production database.
+  # Off until you want it: your database's host keeps backups of its own. The copy holds your customers' data, and
+  # anyone who can open this repo can download it: keep the repo private.
   # schedule:
   #   - cron: "0 3 * * 1"
 
@@ -12,6 +13,12 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
+      - name: Only in a private repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)
+          [ "$v" = private ] || { echo "This repo isn't PRIVATE: a copy of the database here could be downloaded by others. Nothing was copied."; exit 1; }
       - name: Dump the production database
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

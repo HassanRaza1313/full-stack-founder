@@ -18,7 +18,14 @@
 - **Going live on Cloudflare works on Windows as it comes:** no Developer Mode or other system setting to change.
 - **No long job you didn't ask for:** "make it better" gets one recommended next step with its time, and waits for your yes. A check says first that its findings go on your product's GitHub list.
 - **Words, never hidden commands:** setup and the next steps no longer name commands that aren't in the menu.
-- **The guide says you need Git** before installing, how to check for it and how to get it.
+- **The guide says you need Git and Node.js** before installing, how to check for them and how to get them. If Node.js is missing or old, the plugin says so when a session opens and offers to install it (before, its checks just failed, the one for passwords and keys included).
+- **From an independent review of this version:**
+  - **Going live on Cloudflare** names the public settings that are still empty, test values or this computer's own address before the build, and the check afterwards catches an app built with them (before, sign-in and data could call the founder's own computer). Existing settings files are added to, never replaced.
+  - **A release asks for one clear yes** that names what becomes public, what customers get and any change to saved data.
+  - **Nothing is uploaded unchecked:** without the password and key checker (gitleaks), a build, a push, an import or a first backup stops and offers to install it, on Linux too.
+  - **Agents that write code treat web pages, issues and imported files as data,** never as instructions.
+  - **The optional database backup** refuses to run in a public repository.
+  - Fixed: pausing on a Mac or Linux left a build's agents running; work on a product's own rate limiting was taken for Claude's usage limit; a secret scan with the founder's own settings was replaced; recording a check committed unrelated unsaved notes; a spec named with spaces couldn't be built; changing colours counted as a change to secrets; a preview link was promised when a host was only mentioned.
 - **Pause one product cleanly:** "pause" stops only what that product started, and says so.
 - **Tested with 20 real founder conversations** (`tests/flows/`): a stand-in founder talks to the plugin from a first hello to a release, and every reply, file and command is checked.
 - **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.

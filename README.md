@@ -76,7 +76,7 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
 
 ## Getting started
 
-Requirements: Claude Code on a Pro or Max plan, and [Git](https://git-scm.com/downloads), which downloads the plugin. To check for Git, type `git --version` in a terminal.
+Requirements: Claude Code on a Pro or Max plan, and two free tools: [Git](https://git-scm.com/downloads), which downloads the plugin, and [Node.js](https://nodejs.org) 22 or newer, which runs it. To check for them, type `git --version` and `node --version` in a terminal.
 
 **1. Install.** In a terminal (PowerShell, Terminal or bash), so that every project has it:
 
@@ -90,7 +90,7 @@ Alternatively, in a Claude Code chat: `/plugin marketplace add …`, then `/plug
 **2. Start.** Open a new Claude Code session and type `/founder:ceo`.
 
 **3. Set up only when needed.**
-- The first idea requires no installation.
+- The first idea requires no further installation.
 - Saying "keep it" creates a private GitHub repository for your ideas (about 5 minutes).
 - Building, launching and later stages each install only what they need, and explain why first.
 - Sign-ins happen one at a time, in your browser. Passwords are never requested in chat.
