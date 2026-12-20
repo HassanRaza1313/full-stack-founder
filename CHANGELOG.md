@@ -18,7 +18,7 @@
 - **Going live on Cloudflare works on Windows as it comes:** no Developer Mode or other system setting to change.
 - **No long job you didn't ask for:** "make it better" gets one recommended next step with its time, and waits for your yes. A check says first that its findings go on your product's GitHub list.
 - **Words, never hidden commands:** setup and the next steps no longer name commands that aren't in the menu.
-- **The guide says you need Git** before installing, how to check for it and how to get it.
+- **The guide says you need Git and Node.js** before installing, how to check for them and how to get them. If Node.js is missing or old, the plugin says so when a session opens and offers to install it (before, its checks just failed, the one for passwords and keys included).
 - **Pause one product cleanly:** "pause" stops only what that product started, and says so.
 - **Tested with 20 real founder conversations** (`tests/flows/`): a stand-in founder talks to the plugin from a first hello to a release, and every reply, file and command is checked.
 - **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.

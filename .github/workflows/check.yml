@@ -76,3 +76,47 @@ jobs:
           code=$?
           [ "$code" = 0 ] || [ "$code" = 2 ] || exit "$code"
           echo "setup check ran (exit $code)"
+
+  # A new person's computer: Claude Code from its own installer, no Node.js, this branch's plugin. (The job above brings
+  # Node.js along, which hid for months that the guide never asked for it.)
+  bare:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Take Node.js away
+        run: |
+          hide() { if [ "$RUNNER_OS" = Windows ]; then mv "$1" "$1.gone"; else sudo mv "$1" "$1.gone"; fi; }
+          for i in 1 2 3 4 5 6; do hash -r; p=$(command -v node || true); [ -z "$p" ] && break; [ -e "$p" ] || p="$p.exe"; echo "hiding $p"; hide "$p"; done
+          hash -r; if command -v node; then echo "Node.js is still here"; exit 1; fi
+      - name: Install Claude Code with its own installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$env:USERPROFILE\.local\bin" >> $env:GITHUB_PATH
+      - name: Install Claude Code with its own installer (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Without Git, adding the plugin names Git (as the guide's table says)
+        if: runner.os == 'Linux'
+        run: |
+          g=$(command -v git); sudo mv "$g" "$g.gone"
+          claude plugin marketplace add "${{ github.repository }}#${{ github.ref_name }}" > out.txt 2>&1 && { cat out.txt; echo "expected it to fail"; exit 1; }
+          sudo mv "$g.gone" "$g"; cat out.txt; grep -qi git out.txt
+      - name: The guide's install works, and a first session says Node.js is missing
+        run: |
+          claude plugin marketplace add "https://github.com/${{ github.repository }}.git#${{ github.ref_name }}"
+          claude plugin install founder@full-stack-founder
+          hook=$(find "$HOME/.claude/plugins" -path '*founder*' -name needs-node.sh | head -1)
+          [ -n "$hook" ] || { echo "no needs-node.sh in the installed copy"; exit 1; }
+          said=$(sh "$hook"); echo "$said"
+          echo "$said" | grep -q 'Node.js is not on this computer'
