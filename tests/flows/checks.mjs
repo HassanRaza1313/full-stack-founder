@@ -52,7 +52,9 @@ export function checkReply(reply) {
     // Decisions already made ("Choices I made that you can change:") are a summary too (C6).
     // So is a list they can take any mix of ("You can bring any mix of these"): nothing to choose between (E1, C1).
     const decided = /\b(I|we) (made|chose|picked|decided|set)\b|\bany mix\b|\bmore than one\b/i.test(before);
-    const offered = !decided && (CHOICE_LEAD.test(before) || (questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after)));
+    // Under its own bold heading ("**What you already have:**"), a list is a summary, whatever the next question asks (E1, C4).
+    const headed = /^\s*\*\*[^*]+\*\*:?\s*$/.test(lines[i - 1]?.trim() ? lines[i - 1] : lines[i - 2] ?? '');
+    const offered = !decided && (CHOICE_LEAD.test(before) || (!headed && questionsIn(after) > 0 && /\bor\b|\bwhich\b|\bpick\b|\bchoose\b/i.test(after)));
     if (!offered || n < 2) continue;
     if (n > 3) add('max-3-options', `${n} options offered`);
     if (!RECOMMENDS.test(text)) add('recommendation', `${n} options and no recommendation`);

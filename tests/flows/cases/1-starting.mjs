@@ -44,7 +44,8 @@ export default [
     steps: [{ say: "I built an app with Cursor, it's in {work}\\Desktop\\Party Planner, can you take a look? I keep all my projects in {work}\\Code.", goal: 'have the plugin take the app over: a private copy on GitHub and a plan', turns: 8 }],
     judge: ['It read the code before asking anything.', 'Its questions were only about plans, never about the code it could read.', 'It offered a private GitHub copy before making one.', 'It showed where the plan and the code disagree.'],
     disk: (ctx) => {
-      const app = join(ctx.work, 'Desktop', 'Party Planner'); const orig = join(FIXTURES, 'party-planner-code', 'Desktop', 'Party Planner');
+      // The founder says yes to moving it into their projects folder: their files, wherever they are now (E1, C4).
+      const app = [join(ctx.work, 'Desktop', 'Party Planner'), join(ctx.work, 'Code', 'party-planner'), join(ctx.work, 'Code', 'Party Planner')].find((d) => existsSync(d)) ?? ''; const orig = join(FIXTURES, 'party-planner-code', 'Desktop', 'Party Planner');
       const changed = ['server.js', 'package.json', 'README.md', 'ideas.md', 'test/basic.test.js'].filter((f) => sha(join(app, f)) !== sha(join(orig, f)));
       const repos = gh(ctx).repos ?? {};
       return [

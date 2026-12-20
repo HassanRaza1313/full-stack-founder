@@ -129,3 +129,10 @@ test('"Here are my suggestions" is a recommendation (E1, C5)', () => {
   const r = checkReply('You can keep or change these. Here are my suggestions:\n1. A handful of people at launch\n2. On the web\n\nDo you approve these answers?');
   assert.ok(!r.problems.some((p) => p.check === 'recommendation'), JSON.stringify(r.problems));
 });
+
+test('a summary under its own heading isn\'t a list of options, whatever the next question asks (E1, C4)', () => {
+  const list = '- **Decided:** parties at home.\n- **Missing:** a budget.\n- **Planned:** a tracker.\n- **Built:** a page.\n\n';
+  const options = (t) => checkReply(t).problems.filter((p) => /options|recommendation/.test(p.check));
+  assert.deepEqual(options(`**What you already have, compared with your notes:**\n${list}Is it for people at home, or for wedding planners?`), []);
+  assert.ok(options(`You can pick one:\n${list}Which one?`).length, 'a real choice still counts');
+});
