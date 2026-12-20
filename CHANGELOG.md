@@ -33,6 +33,8 @@
 - **Rules in code, not prose:** new products' lint enforces outside calls through adapters, settings through one file, no effects in pages and no type casts outside the shared package. A ratchet lets an adopted codebase keep its old violations but never add new ones. Learned rules also come from mutation survivors and your pull request comments. The template's rules add soft delete (hidden, purged after 30 days).
 - **Safer supply chain in new products:** GitHub Actions are pinned to exact commits; Dependabot waits 7 days after a release; pnpm refuses package versions under 7 days old, releases whose publishing got less trusted, and dependencies fetched from outside the registry.
 - **Fixes:**
+  - **the secret scan covers folders with a space in their name:** the scan failed on them without a word, so code could be saved to GitHub unscanned. Now a scan that can't run stops the upload;
+  - bringing in your own code no longer searches the whole drive for minutes;
   - setup stopped at its lint step (the ratchet broke the product's own strict lint);
   - a product not on GitHub yet no longer shows a link to a repo that doesn't exist;
   - a verify rerun reports only its own cost;
