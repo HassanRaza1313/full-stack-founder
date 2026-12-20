@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.12)
+## 0.12.0 · 2026-12-21
 
 - **Plain words for you:**
   - Every build ends with what's new (each story in a few words), how to try it, and whether the change **can be undone** with one click or **can't easily be undone** (it changes saved data, payments or deletes data).
