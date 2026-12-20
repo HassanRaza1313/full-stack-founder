@@ -302,7 +302,7 @@ test('stage cards are short and point at their briefs; the briefs exist and are 
   // C10: the design's time and cost come before the first pick, and the close shows the re-shoot after the fixes as
   // links named by what they show (the critique's shots predate the fixes; raw paths read as clutter).
   const design = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
-  assert.match(design.split('\n1.')[0], /costs\.md/, 'step 0 says the time and cost');
+  assert.match(design.split('\n1.')[0], /about 20 minutes[\s\S]*usage\.mjs" start design/, 'step 0 says the time and their usage, never tokens');
   assert.match(design.split('**Close:**')[1], /design\/after/, 'the close shows the re-shoot');
   assert.match(design, /Show images only as their `link`s/, 'named links, made by the scripts (shotLink)');
   for (const [stage, briefs] of Object.entries({ design: ['look', 'contract', 'screens', 'critique'], build: ['skeleton', 'ticket', 'review'], verify: ['qa', 'security'] })) {
@@ -381,6 +381,23 @@ test('done.mjs build: a short-path change needs no threat model, and a build who
   assert.match(readFileSync(join(plugin, 'skills', 'spec', 'SKILL.md'), 'utf8'), /a fix to how saved data is read or written counts/i, 'a saved-data fix is never the short way');
 });
 
+test('a build promises a preview link only when the pull request has one (F1: the product was not online)', async () => {
+  const { tryItLine } = await import('../plugin/scripts/lib.mjs');
+  const pr = 'https://github.com/o/r/pull/9';
+  assert.match(tryItLine(pr, '{"statusCheckRollup":[{"name":"check"},{"name":"gitleaks"}],"comments":[]}'), /ask me to start it/);
+  assert.match(tryItLine(pr, '{"statusCheckRollup":[{"context":"Vercel"}]}'), /pull\/9 and its preview link/);
+  assert.match(tryItLine(undefined), /ask me to start it/);
+});
+
+test('a long failing log keeps the line that says what failed, not only its end (F1)', async () => {
+  const { tail } = await import('../plugin/scripts/lib.mjs');
+  const log = ['> next build', "Module not found: Can't resolve 'zod'", ...Array.from({ length: 60 }, (_, i) => `    at trace ${i}`)].join('\n');
+  const out = tail(log, 20);
+  assert.match(out, /^Module not found: Can't resolve 'zod'\n…\n/);
+  assert.match(out, /trace 59$/);
+  assert.equal(tail('one\ntwo', 20), 'one\ntwo', 'a short log stays as it is');
+});
+
 test('a screenshot comes as a ready link, named by what it shows, even in a folder with a space (E1, C10: founders got long paths)', async () => {
   const { shotLink } = await import('../plugin/scripts/lib.mjs');
   const cwd = join(sandbox().root, 'Product Catalog', 'app');
@@ -388,7 +405,7 @@ test('a screenshot comes as a ready link, named by what it shows, even in a fold
   assert.match(shotLink('Home', join(cwd, '..', 'other', 'x.png'), cwd), /^\[Home\]\([^ ]*Product%20Catalog\/other\/x\.png\)$/);
   const card = readFileSync(join(plugin, 'skills', 'design', 'SKILL.md'), 'utf8');
   assert.match(card, /their `link`s/);
-  assert.match(card, /never edits the app/);
+  assert.match(card, /never [^.]*edits the app/);
 });
 
 test('state.mjs: a new next step replaces the old one everywhere a session reads it (E1, C11: "spec it" after the build)', () => {

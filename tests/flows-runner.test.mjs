@@ -53,6 +53,21 @@ test('runner: a usage limit stops the run by default, unrecorded; --resume carri
   assert.equal(s.ledger().cases.t1.turns.length, 1);
 });
 
+test('runner: a folder the founder makes while the run is stopped is not the case\'s; one that appears during a turn stops it, and stays where it is (E1, C10)', () => {
+  const s = setup([{ limit: true }, { reply: 'All set.', session: 's2' }]);
+  const watch = join(s.root, 'watch'); mkdirSync(watch); s.env.FLOW_WATCH = watch;
+  s.run();
+  mkdirSync(join(watch, 'Projects'));
+  s.run('--resume');
+  assert.doesNotMatch(s.ledger().cases.t1.result, /never breach/);
+
+  const b = setup([{ mkdir: 'escaped-app', reply: 'All set.', session: 's3' }]);
+  const real = join(b.root, 'watch'); mkdirSync(real); b.env.FLOW_WATCH = real;
+  b.run();
+  assert.match(b.ledger().cases.t1.result, /never breach/);
+  assert.ok(existsSync(join(real, 'escaped-app')), 'reported, never moved');
+});
+
 test('runner: a call with no answer stops the run instead of hanging (E1, C2 waited 5 hours)', () => {
   const s = setup([{ hang: true }]);
   const r = spawnSync('node', [runner, ...s.args], { env: { ...s.env, FLOW_CALL_MAX_MIN: '0.02' }, encoding: 'utf8', timeout: 60_000 });
@@ -79,8 +94,9 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   // The record may be read mid-write: a half-written file is just "not yet".
   const turns = () => { try { return JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length; } catch { return 0; } };
   for (let i = 0; i < 400 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
-  child.kill('SIGKILL');
+  // The whole tree first: once its parent is gone, the stand-in that never answers would stay behind.
   if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
+  child.kill('SIGKILL');
   assert.equal(s.ledger().cases.t1.turns.length, 1);
   const r = s.run('--resume');
   assert.equal(r.status, 0, r.stdout + r.stderr);

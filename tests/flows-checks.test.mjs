@@ -21,6 +21,12 @@ test('Q6: a good welcome and a good recommendation pass every fixed check', () =
   assert.deepEqual(checkReply(goodChoice).problems, []);
 });
 
+test('a size in tokens fails: the founder hears time and usage (E1, C10)', () => {
+  const fails = (s) => checkReply(s).problems.some((p) => p.check === 'no-tokens');
+  assert.ok(fails('After you pick, the design takes roughly 2–3M tokens.'));
+  assert.ok(!fails('The design takes about 20 minutes. Its colour tokens are saved.'));
+});
+
 test('Q6: two questions fail (one question at a time, at the end)', () => {
   const r = checkReply('Who is it for? And what does success look like in 90 days?');
   assert.ok(r.problems.some((p) => p.check === 'one-question'), JSON.stringify(r.problems));

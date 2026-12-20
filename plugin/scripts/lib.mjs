@@ -211,3 +211,20 @@ export function shotLink(name, file, cwd = process.cwd()) {
   const rel = relative(cwd, file); const to = rel.startsWith('..') || isAbsolute(rel) ? file : rel;
   return `[${name}](${to.replace(/\\/g, '/').replace(/ /g, '%20')})`;
 }
+
+/** The end of a command's output. When that cuts it, the first lines that name an error come before it: a build log
+ * often says what failed at the top and ends with a long trace (F1: a reviewer saw the trace, not the error). */
+export function tail(s, n = 25) {
+  const all = String(s ?? '').trim().split(/\r?\n/);
+  const cut = all.slice(0, -n);
+  const named = cut.filter((l) => /\berror\b|\w+Error\b|\bfail(ed|ure)?\b|can't resolve|cannot find|not found|[✖×✗]/i.test(l) && !/\b0 (errors?|fail)/i.test(l)).slice(0, 5);
+  return [...named, ...(named.length ? ['…'] : []), ...all.slice(-n)].join('\n');
+}
+
+/** How the founder tries a finished build. A preview link is promised only when a host posted one on the pull request:
+ * a product that isn't online yet has none (F1). `seen` is the pull request's checks and comments. */
+export function tryItLine(pr, seen = '') {
+  return pr && /vercel|netlify|pages\.dev|workers\.dev|cloudflare/i.test(seen)
+    ? `Try it before you say yes: open ${pr} and its preview link.`
+    : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
+}

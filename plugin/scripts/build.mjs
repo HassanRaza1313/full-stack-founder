@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, parseArgs, plainStory, productDir } from './lib.mjs';
+import { fail, parseArgs, plainStory, productDir, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -44,7 +44,6 @@ const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); 
 const save = (l) => { mkdirSync(b, { recursive: true }); writeFileSync(ledgerFile, `${JSON.stringify(l, null, 1)}\n`); };
 const now = () => new Date().toISOString();
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const tail = (s, n = 25) => String(s ?? '').trim().split(/\r?\n/).slice(-n).join('\n');
 /** A shell line in a folder: exit code and output. */
 const sh = (line, cwd = dir, env = {}) => {
   const r = spawnSync(line, { cwd, shell: true, encoding: 'utf8', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', ...env }, timeout: 25 * 60_000, maxBuffer: 64 * 1024 * 1024 });
@@ -648,7 +647,7 @@ const onYes = L.pr ? `gh pr merge ${L.pr} --merge` : `git switch ${L.main ?? 'ma
 // For the founder: what people can now do (the spec's stories), and how to see it before saying yes. The technical
 // detail stays in the report, under "For the curious".
 const whatsNew = storyLines(L.spec);
-const tryIt = L.pr ? `Try it before you say yes: open ${L.pr} and its preview link.` : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
+const tryIt = tryItLine(L.pr, L.pr ? sh(`gh pr view ${L.pr} --json statusCheckRollup,comments`).out : '');
 writeReport(L, { ci, tests, mutation, undo, doors, whatsNew, tryIt });
 reply({ step: 'done', pr: L.pr ?? '', ci, tests, mutation, reviews: L.reviews, fixRounds: L.fixRounds ?? 0,
   whatsNew, tryIt, where, undoable: !doors.length, undo, ask, onYes, report: '.artifacts/build/report.md', usage: usage.end('build', mainDir).say, say: 'Built and reviewed. Every check passed.' });

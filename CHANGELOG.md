@@ -11,6 +11,9 @@
 - **Checks when they're worth it:** it offers a check when your product's own history calls for one (never checked, before the first time online, or a risky change since the last one). At release it recommends a full or a quick check, and says why.
 - **Styles first:** design shows 3 styles drawn on your product, the best fit first, then live sites in the style you pick.
 - **Fewer wrong turns:** a really unclear request is confirmed in one line before anything starts; a clear one just starts. A spec's questions come together (at most 8), each with a recommendation, and one "yes" takes them all.
+- **Design says about 20 minutes and your usage** before the first pick, never a token count.
+- **A failed check keeps the line that says what failed,** not only the end of a long log, so the fix starts from the cause.
+- **A preview link is mentioned only when there is one:** a product that isn't online yet is started for you instead.
 - **Pause one product cleanly:** "pause" stops only what that product started, and says so.
 - **Tested with 20 real founder conversations** (`tests/flows/`): a stand-in founder talks to the plugin from a first hello to a release, and every reply, file and command is checked.
 - **Small changes go fast:** a one-screen change skips the spec interview and the threat model: one story, one ticket. In testing, a one-line change took about 10 minutes from words to a reviewed build.

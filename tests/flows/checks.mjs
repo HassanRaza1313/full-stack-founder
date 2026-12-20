@@ -73,6 +73,10 @@ export function checkReply(reply) {
   const visible = (l) => l.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, 'URL');
   body.slice(0, -1).forEach((l) => { const m = visible(l).match(PATH); if (m) add('paths', m[0].trim()); });
 
+  // A job's size is said as time and usage, never tokens (E1, C10: "roughly 2–3M tokens").
+  const tokens = text.match(/\d[\d.,–-]*\s?[kM]?\s+tokens\b/i);
+  if (tokens) add('no-tokens', tokens[0]);
+
   // The writing standard (voice.mjs).
   // The writing standard: reported, not failing (a model's sentence lengths drift; the judge's plain-words point fails
   // a reply that's really hard to read). Decided 2026-12-15, flow case C1.
