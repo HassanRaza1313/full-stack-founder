@@ -99,3 +99,10 @@ if (a.includes('whoami')) console.log('You are logged in, associated with the em
   const r = spawnSync('node', [script('deploy.mjs'), 'check', '--dir', repo, '--host', 'cloudflare'], { env: s.env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr); assert.deepEqual(json(r).settings.missing, ['STRIPE_SECRET_KEY']);
 });
+
+test('the upstream check takes the newest version tag, never a stray one ("bw" was offered as an update)', async () => {
+  const { newestVersion } = await import('../plugin/scripts/lib.mjs');
+  assert.equal(newestVersion('a\trefs/tags/bw\nb\trefs/tags/v2.14.64\nc\trefs/tags/v2.14.9'), 'v2.14.64');
+  assert.equal(newestVersion('a\trefs/tags/bw'), null); assert.equal(newestVersion(''), null);
+  assert.equal(newestVersion('a\trefs/tags/skill-v3.2.1'), 'skill-v3.2.1');
+});
