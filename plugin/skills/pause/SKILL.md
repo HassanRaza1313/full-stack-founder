@@ -11,7 +11,7 @@ Quick, with no questions unless something's wrong.
 **Target:** the current product repo, or the one named. If there's no product, just run step 4.
 
 1. **Finish safely.** Let the current small step finish, or leave it as it is. Start nothing new.
-2. **Save the work:**
+2. **Save the work.** With changes to save and a GitHub copy, say it first, in one line: "I'll save your work to your private GitHub copy and stop <product>." If that copy is public (`gh repo view --json visibility`), others would see unfinished work: ask, and wait for their yes; without it, keep the commit on this computer.
    - Run `git status`. If it's clean, skip to step 3.
    - **Never commit to `main`.** If on `main`, branch to `wip/<date>-<topic>` first.
    - Leave out anything that looks like a secret or personal data (`.env*`, keys, lead lists), and say so.
@@ -24,5 +24,5 @@ Quick, with no questions unless something's wrong.
    - open questions
 
    Commit and push it in the repo that holds it (the workspace, for products whose knowledge lives there).
-4. **Stop everything of this product:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/session.mjs" down --dir <repo>`. It stops its services, leftover dev processes, and a build or check still running (each carries on from where it stopped). Docker and WSL stop too, unless another product or other work still runs in Docker. Pausing to switch to another product: then start that one (`session.mjs up --dir <its repo>`) and show its next step.
+4. **Stop everything of this product:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/session.mjs" down --dir <repo>`. It stops its services, leftover dev processes, and a build or check still running (each carries on from where it stopped). Docker and WSL stop too, unless another product or other work still runs in Docker. Pausing to switch to another product: say what stopped ("nothing was running" counts), then start that one (`session.mjs up --dir <its repo>`) and show its next step.
 5. **Close,** in plain words (the branch and commit are in `STATE.md`, not here): "Paused <product>. Your work is saved (backed up on GitHub, or only on this computer). Stopped: <its services, or nothing was running>. Next time, say **<the next step>**." Add the free disk space only when it's under 10 GB.

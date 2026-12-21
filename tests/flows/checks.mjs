@@ -77,6 +77,11 @@ export function checkReply(reply) {
   const tokens = text.match(/\d[\d.,–-]*\s?[kM]?\s+tokens\b/i);
   if (tokens) add('no-tokens', tokens[0]);
 
+  // A commit's short id means nothing to a founder (C18: "scaffold from the studio template (`9c3aa4b`)"). Letters and
+  // digits mixed, so a word, a date or a count isn't one; a colour or part of a web address isn't either.
+  const id = text.replace(/\S*:\/\/\S+/g, ' ').match(/(?<![#\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])/);
+  if (id) add('commit-ids', id[0]);
+
   // The writing standard (voice.mjs).
   // The writing standard: reported, not failing (a model's sentence lengths drift; the judge's plain-words point fails
   // a reply that's really hard to read). Decided 2026-12-15, flow case C1.

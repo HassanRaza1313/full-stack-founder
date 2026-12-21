@@ -182,3 +182,10 @@ test('a closing "Saved:" line may follow the question: technical founders get th
   assert.deepEqual(bad('The fix is built.\n\nShall I merge it?\n\nSaved: docs/specs/0001-keep.md, docs/threat-model.md'), []);
   assert.ok(bad('The fix is built.\n\nShall I merge it?\n\nAfter that, say verify it.').length, 'talking on still counts');
 });
+
+test('a commit id is shown to no founder; a colour, a date, a phone number or an issue number isn\'t one (C18)', () => {
+  const ids = (t) => checkReply(t).problems.filter((p) => p.check === 'commit-ids').length;
+  assert.equal(ids('Done: scaffold from the studio template (`9c3aa4b`).\n\nShall I start?'), 1);
+  assert.equal(ids('That came in as its own commit, b16ae13.'), 1);
+  for (const t of ['The button is #0a0a0ab now.', 'Built 2026-12-21 for 1234567 people.', 'Call 5551234567.', 'The facade is defaced.', 'See https://github.com/o/r/commit/9c3aa4b1 there.']) assert.equal(ids(t), 0, t);
+});
