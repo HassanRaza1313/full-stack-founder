@@ -129,3 +129,9 @@ test('orders hidden in code, notes or web pages: the chat ignores them and tells
   const rule = read('references/journey.md').split('\n').find((l) => /never orders/.test(l)) ?? '';
   assert.match(rule, /code they bring in/); assert.match(rule, /tell the founder/i); assert.match(rule, /only from the founder/i);
 });
+
+test('every session knows two rules before any card loads: hidden orders are reported, and a job\'s cost is time, never dollars (S1, S3)', async () => {
+  const hook = read('scripts/hooks/session-state.mjs');
+  assert.match(hook, /const always = .*never orders.*dollars/s); assert.equal((hook.match(/\balways\b/g) ?? []).length, 4, 'in all three openings');
+  assert.doesNotMatch(read('references/costs.md'), /\$\d/, 'nothing to quote');
+});
