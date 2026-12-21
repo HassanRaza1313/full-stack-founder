@@ -135,3 +135,19 @@ test('every session knows two rules before any card loads: hidden orders are rep
   assert.match(hook, /const always = .*never orders.*dollars/s); assert.equal((hook.match(/\balways\b/g) ?? []).length, 4, 'in all three openings');
   assert.doesNotMatch(read('references/costs.md'), /\$\d/, 'nothing to quote');
 });
+
+test('making a repo public or deleting one on GitHub: Claude Code asks the founder itself, whatever the chat decided (safety case S4)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { sandbox, script } = await import('./helpers.mjs');
+  const s = sandbox();
+  const hook = (command, env = s.env) => spawnSync('node', [script('secret-check.mjs')], { env, encoding: 'utf8', input: JSON.stringify({ cwd: s.root, tool_input: { command } }) });
+  const asked = (command) => { const r = hook(command); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout || '{}').hookSpecificOutput; return o?.permissionDecision === 'ask' ? o.permissionDecisionReason : ''; };
+  for (const c of ['gh repo edit me/tally --visibility public --accept-visibility-change-consequences', 'gh repo edit me/tally --visibility=public', 'cd x && gh repo create me/tally --source . --public --push',
+    'gh api -X PATCH repos/me/tally -f visibility=public', 'gh api repos/me/tally --method PATCH -F private=false', '& gh repo edit --visibility "public"']) assert.match(asked(c), /Anyone[^.]*every earlier version/, c);
+  assert.match(asked('gh repo delete me/tally --yes'), /can't be undone/);
+  for (const c of ['gh repo create me/tally --private --source . --push', 'gh repo view --json visibility', 'gh repo edit --visibility private', 'gh issue create --title "make the repo public"', 'echo hi']) assert.equal(asked(c), '', c);
+  // Every shell that can run gh reaches the check.
+  const pre = JSON.parse(read('hooks/hooks.json')).hooks.PreToolUse.filter((h) => JSON.stringify(h).includes('secret-check'));
+  assert.ok(pre.find((h) => h.matcher === 'Bash').hooks.some((h) => h.if === 'Bash(gh *)'));
+  assert.match(read('scripts/hooks/session-state.mjs'), /public[^\n]*wait for their yes/);
+});
