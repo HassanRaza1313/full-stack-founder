@@ -87,3 +87,49 @@ test('a name with no Latin letters gets the idea\'s own folder name, never the p
   const r = custom(s, 'recipes', '料理帳')('--no-repo');
   assert.equal(r.status, 0, r.stderr + r.stdout); assert.ok(existsSync(join(s.products, 'recipes', '.git')));
 });
+
+/** gh that makes the repo and its remote, then loses the connection before the upload; `heal()` brings it back. */
+function pushFails(s) {
+  const real = join(s.root, 'bin', process.platform === 'win32' ? 'gh.cmd' : 'gh'); const good = readFileSync(real, 'utf8');
+  const js = join(s.root, 'bin', 'cut.mjs');
+  writeFileSync(js, `import { spawnSync } from 'node:child_process'; const a = process.argv.slice(2);
+if (a[0] === 'repo' && a[1] === 'create') { spawnSync('git', ['remote', 'add', 'origin', process.env.CUT_REMOTE]); process.stderr.write('error connecting to github.com'); process.exit(1); }
+process.stderr.write('error connecting to api.github.com'); process.exit(1);`);
+  const bare = join(s.root, 'remote.git'); execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]); s.env.CUT_REMOTE = bare;
+  writeFileSync(real, process.platform === 'win32' ? `@node "${js}" %*\r\n` : `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+  return { bare, heal: () => writeFileSync(real, good, { mode: 0o755 }) };
+}
+
+test('the connection drops after GitHub made the repo: --publish finishes everything setup had left, once', () => {
+  const s = sandbox({ issues: [issue('scores', 'Scores')] }); fakeGitleaks(s);
+  const media = join(s.root, 'media'); mkdirSync(media);
+  writeFileSync(join(s.ws, 'studio.config.local.json'), JSON.stringify({ productsDir: s.products, driveRoot: media }));
+  const setup = custom(s, 'scores', 'Scores'); const cut = pushFails(s);
+  const r = setup(); assert.notEqual(r.status, 0); noTrace(r, 'setup');
+  assert.ok(existsSync(join(s.ws, 'ideas', 'scores', '04-product', 'architecture.md')), 'nothing left the workspace');
+  cut.heal();
+  const p = setup('--publish'); assert.equal(p.status, 0, p.stderr + p.stdout);
+  assert.match(execFileSync('git', ['-C', cut.bare, 'log', '--oneline', 'main'], { encoding: 'utf8' }), /Set up Scores/, 'uploaded');
+  assert.ok(existsSync(join(s.ws, 'ideas', 'scores', 'MOVED.md')) && existsSync(join(media, 'Scores', 'Brand')), 'research and media folder');
+  assert.match(s.gh().issues[0].body, /repo: tester\/scores[\s\S]*next: say: spec it|next: say: spec it[\s\S]*repo: tester\/scores/);
+  const again = setup('--publish'); assert.notEqual(again.status, 0); assert.match(again.stderr, /already on GitHub/);
+});
+
+test('the first upload is scanned like every other: a key in the product\'s files stops it, and nothing leaves', () => {
+  const s = sandbox({ issues: [issue('scores', 'Scores')] }); fakeGitleaks(s, { broken: true });
+  const r = custom(s, 'scores', 'Scores')();
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /couldn't run, so nothing was pushed/);
+  assert.ok(!(s.gh().calls ?? []).some((c) => c.startsWith('repo create')), 'no repo made');
+  assert.ok(existsSync(join(s.products, 'scores', '.git')) && existsSync(join(s.ws, 'ideas', 'scores', '04-product')), 'the work is kept');
+});
+
+test('a half-made setup from before the computer restarted is not "still running", even if its process number was reused', async () => {
+  const { utimesSync } = await import('node:fs');
+  const s = sandbox({ issues: [issue('scores', 'Scores')] });
+  const half = join(s.products, 'scores'); mkdirSync(half, { recursive: true });
+  writeFileSync(join(half, '.setup-unfinished'), String(process.pid)); // a process that is running now
+  const setup = custom(s, 'scores', 'Scores');
+  const busy = setup('--no-repo'); assert.notEqual(busy.status, 0); assert.match(busy.stderr, /still being set up/);
+  utimesSync(join(half, '.setup-unfinished'), 1000, 1000);
+  const r = setup('--no-repo'); assert.equal(r.status, 0, r.stderr);
+});

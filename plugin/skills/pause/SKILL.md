@@ -23,6 +23,6 @@ Quick, with no questions unless something's wrong.
    - the one next step
    - open questions
 
-   Commit and push it in the repo that holds it (the workspace, for products whose knowledge lives there).
+   Commit and push it in the repo that holds it (the workspace, for products whose knowledge lives there). If they said no to the public copy in step 2, commit but don't push here either: this push would take that work along.
 4. **Stop everything of this product:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/session.mjs" down --dir <repo>`. It stops its services, leftover dev processes, and a build or check still running (each carries on from where it stopped). Docker and WSL stop too, unless another product or other work still runs in Docker. Pausing to switch to another product: say what stopped ("nothing was running" counts), then start that one (`session.mjs up --dir <its repo>`) and show its next step.
 5. **Close,** in plain words (the branch and commit are in `STATE.md`, not here): "Paused <product>. Your work is saved (backed up on GitHub, or only on this computer). Stopped: <its services, or nothing was running>. Next time, say **<the next step>**." Add the free disk space only when it's under 10 GB.

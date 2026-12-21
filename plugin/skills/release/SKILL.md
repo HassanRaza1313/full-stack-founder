@@ -23,7 +23,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Find the knowledge folder 
 4. **Production** (only after the first deploy, `skills/deploy/SKILL.md`; for products not on the template's stack (Next.js on Cloudflare Workers or Vercel, with Supabase), follow the deploy notes in the engineering rules instead). Stop at the first failure:
    1. Back up the database.
    2. `pnpm exec supabase db push --remote --dry-run` lists the changes to saved data: step 3's yes must have named them. Then `pnpm exec supabase db push --remote --yes` (expand only; without `--remote` it changes the database on this computer, not the live one; older versions of the tool say `--linked`).
-   3. Deploy to production: build and deploy as `${CLAUDE_PLUGIN_ROOT}/references/cloudflare.md` says (Cloudflare), or promote the Vercel deployment.
+   3. Deploy to production: build and deploy as `${CLAUDE_PLUGIN_ROOT}/references/cloudflare.md` says (Cloudflare), or on Vercel `<vercelCommand> deploy --prod --yes --env APP_VERSION=<the commit's short id>`, with the `vercelCommand` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.mjs" check --dir . --host vercel`.
    4. Check `/api/health` and run the smoke suite.
    5. Create the Sentry release.
 

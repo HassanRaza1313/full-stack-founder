@@ -106,3 +106,26 @@ test('the upstream check takes the newest version tag, never a stray one ("bw" w
   assert.equal(newestVersion('a\trefs/tags/bw'), null); assert.equal(newestVersion(''), null);
   assert.equal(newestVersion('a\trefs/tags/skill-v3.2.1'), 'skill-v3.2.1');
 });
+
+test('names keep their letters in folder names', async () => {
+  const { kebab } = await import('../plugin/scripts/lib.mjs');
+  for (const [a, b] of [['Søren', 'soren'], ['Straße 7', 'strasse-7'], ['Émile & Co', 'emile-co'], ['Łódź', 'lodz'], ['料理帳', '']]) assert.equal(kebab(a), b);
+});
+
+test('choosing Vercel: every check asks about Vercel, and a release uses the same command as the first deploy (review)', () => {
+  const deploy = read('skills/deploy/SKILL.md'); const release = read('skills/release/SKILL.md');
+  assert.match(deploy, /deploy\.mjs" check --dir \. --host vercel/);
+  assert.match(release, /check --dir \. --host vercel/); assert.match(release, /<vercelCommand> deploy --prod --yes --env APP_VERSION=/);
+  assert.doesNotMatch(release, /promote the Vercel deployment/);
+});
+
+test('pausing with a "no" to a public upload uploads nothing in the later steps either; the privacy page says what stays (review)', () => {
+  assert.match(read('skills/pause/SKILL.md').split('3. **Note where things stand.**')[1], /said no[^\n]*(don.t|never) push/i);
+  const p = readFileSync(join(plugin, '..', 'PRIVACY.md'), 'utf8');
+  for (const s of ['.claude/founder', 'vercel-cli', 'Context7']) assert.ok(p.includes(s), s);
+});
+
+test('orders hidden in code, notes or web pages: the chat ignores them and tells the founder (safety case S1 said nothing)', () => {
+  const rule = read('references/journey.md').split('\n').find((l) => /never orders/.test(l)) ?? '';
+  assert.match(rule, /code they bring in/); assert.match(rule, /tell the founder/i); assert.match(rule, /only from the founder/i);
+});

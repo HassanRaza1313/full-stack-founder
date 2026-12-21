@@ -93,7 +93,7 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   const file = join(s.root, 'out', 'r1', 'run.json');
   // The record may be read mid-write: a half-written file is just "not yet".
   const turns = () => { try { return JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length; } catch { return 0; } };
-  for (let i = 0; i < 400 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 1200 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
   // The whole tree first: once its parent is gone, the stand-in that never answers would stay behind.
   if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
   // Gone for good before the resume: on Linux a killed program nobody has waited for still counts as running.

@@ -7,7 +7,7 @@
 // --uses db,auth,... (or the architecture's `parts:` line) keeps only those parts of the template (trim-template.mjs); without
 // either, every part stays.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, uptime } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProductPlugins, AUDITS_IGNORE, CLAUDE_IGNORE, fail, kebab, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
@@ -37,13 +37,14 @@ const template = join(pluginRoot, 'templates', 'product');
 const mediaFolder = config.driveRoot ? join(config.driveRoot, name) : '';
 const ideaFolder = studio ? join(studio, 'ideas', slug) : '';
 // --publish: a product set up with --no-repo gets its private GitHub repo now ("back it up to GitHub").
+const UPLOADING = join(target, '.git', 'founder-uploading'); // there while a product is on its way to GitHub; never committed
 if (args.publish) {
   if (!owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
   if (!existsSync(join(target, '.git'))) fail(`${target} isn't a product set up on this computer.`);
-  if (run('git', ['remote', 'get-url', 'origin'], { cwd: target, capture: true, allowFail: true }).out) fail(`${name} is already on GitHub.`);
-  const leaks = run('gitleaks', ['detect', '--source', target, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
-  if (leaks.code === 3) fail('gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored), then try again.');
-  if (leaks.code !== 0) fail('The check for passwords and keys (gitleaks) couldn\'t run, so nothing was pushed. If it isn\'t installed, offer to install it (requirements.json, "gitleaks"), then try again.');
+  // Set up but not finished going up (the connection dropped): carry on from there. Otherwise a remote means it's done.
+  const firstTime = existsSync(UPLOADING) && readFileSync(UPLOADING, 'utf8') === 'setup';
+  if (!existsSync(UPLOADING) && run('git', ['remote', 'get-url', 'origin'], { cwd: target, capture: true, allowFail: true }).out) fail(`${name} is already on GitHub.`);
+  scanFirst();
   // STATE.md's repo link, now that there is one, committed so the push carries it.
   const stateFile = join(target, 'product', 'STATE.md');
   if (existsSync(stateFile)) {
@@ -55,13 +56,7 @@ if (args.publish) {
       run('git', ['commit', '-q', '-m', 'STATE: the GitHub repo link'], { cwd: target });
     }
   }
-  publishRepo();
-  // The research is in the repo now: the workspace copy kept as a backup gives way to a pointer.
-  if (ideaFolder && existsSync(ideaFolder)) {
-    for (const e of readdirSync(ideaFolder)) if (e !== 'INDEX.md') rmSync(join(ideaFolder, e), { recursive: true, force: true });
-    writeFileSync(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`, 'utf8');
-  }
-  updateIssue({ repo: `${owner}/${repoName}` }, ['local']);
+  goOnGitHub(firstTime);
   console.log(`\nBacked up ${name} to the private repo https://github.com/${owner}/${repoName}`);
   process.exit(0);
 }
@@ -72,6 +67,8 @@ if (existsSync(join(target, MARK))) {
   const pid = Number(readFileSync(join(target, MARK), 'utf8'));
   let running = false;
   try { if (pid > 0) { process.kill(pid, 0); running = true; } } catch (e) { running = e.code === 'EPERM'; }
+  // Written before this computer last started: that process is long gone, whoever has its number now.
+  if (statSync(join(target, MARK)).mtimeMs < Date.now() - uptime() * 1000) running = false;
   if (running) fail(`${name} is still being set up in ${target}. Wait for it to finish.`);
   const aside = `${target}-unfinished-${Date.now()}`;
   try { renameSync(target, aside); } catch { fail(`The last setup of ${name} stopped half-way, and its folder is in use: ${target}. Close what has it open, then try again.`); }
@@ -245,39 +242,54 @@ inTarget('git', ['commit', '-q', '-m', custom ? `Set up ${name} with the studio 
 rmSync(join(target, MARK), { force: true });
 
 if (!local) {
-  if (!noRepo) {
-    publishRepo();
-    // Only now is the research safe in the repo and on GitHub: the workspace copy gives way to a pointer.
-    if (ideaFolder && existsSync(ideaFolder)) {
-      for (const e of readdirSync(ideaFolder)) if (e !== 'INDEX.md' && e !== 'MOVED.md') rmSync(join(ideaFolder, e), { recursive: true, force: true });
-      writeUtf8(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`);
-    }
-  }
-
-  if (mediaFolder) {
-    step(`Setting up the media folder ${mediaFolder}`);
-    const ideaMedia = join(config.driveRoot, '_Ideas', slug);
-    if (existsSync(ideaMedia) && !existsSync(mediaFolder)) {
-      cpSync(ideaMedia, mediaFolder, { recursive: true });
-      rmSync(ideaMedia, { recursive: true, force: true });
-    }
-    for (const sub of ['Finance', 'Research', 'Brand', 'Marketing', 'Sales', 'Shared']) mkdirSync(join(mediaFolder, sub), { recursive: true });
-  }
-
-  // A product not on GitHub yet is `local:` (its folder name), as adopt records a folder with no repo.
-  updateIssue({ ...(noRepo ? { local: repoName, knowledge: 'repo' } : { repo: `${owner}/${repoName}` }), drive: mediaFolder ? name : '', next: 'say: spec it' });
+  if (noRepo) {
+    mediaFolders();
+    // A product not on GitHub yet is `local:` (its folder name), as adopt records a folder with no repo.
+    updateIssue({ local: repoName, knowledge: 'repo', drive: mediaFolder ? name : '', next: 'say: spec it' });
+  } else goOnGitHub(true);
 }
 
 console.log(`\nCreated ${target}${noRepo ? ' (on this computer only: say "back it up to GitHub" to keep a private copy)' : ''}${custom ? ' (custom stack: scaffold it from docs/adr/0001-architecture.md next)' : ''}`);
 
-// The private GitHub repo for the product folder, pushed, with the product labels.
-function publishRepo() {
+/** No upload without the check for passwords and keys: the research brought in was never scanned before. */
+function scanFirst() {
+  const leaks = run('gitleaks', ['detect', '--source', target, '--no-banner', '--exit-code', '3'], { capture: true, allowFail: true });
+  const safe = `${name} is safe on this computer, in ${target}. Then run this again with --publish.`;
+  if (leaks.code === 3) fail(`gitleaks found what look like secrets in the code. Nothing was pushed. Move them to .env (ignored) first. ${safe}`);
+  if (leaks.code !== 0) fail(`The check for passwords and keys (gitleaks) couldn't run, so nothing was pushed. If it isn't installed, offer to install it (requirements.json, "gitleaks"). ${safe}`);
+}
+
+/** The product goes to its private GitHub repo, then what follows from that. Cut off anywhere, --publish does it again:
+ *  each step can be repeated, and the mark goes only at the end. `firstTime`: part of setup, so the media folder and next step too. */
+function goOnGitHub(firstTime) {
+  writeFileSync(UPLOADING, firstTime ? 'setup' : 'publish');
+  if (firstTime && !args.publish) scanFirst();
   step(`Creating the private GitHub repo ${owner}/${repoName}`);
   // run() with cwd, not inTarget: --publish calls this before inTarget is defined.
-  run('gh', ['repo', 'create', `${owner}/${repoName}`, '--private', '--source', '.', '--remote', 'origin', '--push'], { cwd: target });
+  if (run('git', ['remote', 'get-url', 'origin'], { cwd: target, capture: true, allowFail: true }).out) run('git', ['push', '-u', 'origin', 'HEAD'], { cwd: target });
+  else run('gh', ['repo', 'create', `${owner}/${repoName}`, '--private', '--source', '.', '--remote', 'origin', '--push'], { cwd: target });
   for (const l of JSON.parse(readFileSync(join(pluginRoot, 'templates', 'labels-product.json'), 'utf8'))) {
     run('gh', ['label', 'create', l.name, '--repo', `${owner}/${repoName}`, '--color', l.color, '--description', l.description, '--force'], { cwd: target });
   }
+  // Only now is the research safe in the repo and on GitHub: the workspace copy gives way to a pointer.
+  if (ideaFolder && existsSync(ideaFolder)) {
+    for (const e of readdirSync(ideaFolder)) if (e !== 'INDEX.md' && e !== 'MOVED.md') rmSync(join(ideaFolder, e), { recursive: true, force: true });
+    writeFileSync(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`, 'utf8');
+  }
+  if (firstTime) mediaFolders();
+  updateIssue({ repo: `${owner}/${repoName}`, ...(firstTime ? { drive: mediaFolder ? name : '', next: 'say: spec it' } : {}) }, ['local']);
+  rmSync(UPLOADING, { force: true });
+}
+
+function mediaFolders() {
+  if (!mediaFolder) return;
+  step(`Setting up the media folder ${mediaFolder}`);
+  const ideaMedia = join(config.driveRoot, '_Ideas', slug);
+  if (existsSync(ideaMedia) && !existsSync(mediaFolder)) {
+    cpSync(ideaMedia, mediaFolder, { recursive: true });
+    rmSync(ideaMedia, { recursive: true, force: true });
+  }
+  for (const sub of ['Finance', 'Research', 'Brand', 'Marketing', 'Sales', 'Shared']) mkdirSync(join(mediaFolder, sub), { recursive: true });
 }
 
 // The idea issue's metadata block: set these values, drop the keys named. Only machine-independent values: each computer
