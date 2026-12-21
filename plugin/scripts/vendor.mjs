@@ -160,8 +160,9 @@ async function check() {
     broken += gone.length;
     // Pinned to a commit (no version tags): did any skill we carry change since we copied it?
     const touched = tag || e.ref ? [] : (await Promise.all(Object.entries(e.skills).map(async ([n, s]) => {
-      const r = await fetch(`https://api.github.com/repos/${e.repo}/commits?per_page=1&since=${e.synced}T23:59:59Z&path=${encodeURIComponent(s.path)}`, { headers });
-      return r.ok && (await r.json()).length ? n : '';
+      const last = async (at) => { const r = await fetch(`https://api.github.com/repos/${e.repo}/commits?per_page=1&sha=${at}&path=${encodeURIComponent(s.path)}`, { headers }); return r.ok ? (await r.json())[0]?.sha : ''; };
+      const [ours, theirs] = await Promise.all([last(e.sha), last('HEAD')]);
+      return ours && theirs && ours !== theirs ? n : '';
     }))).filter(Boolean);
     const newer = touched.length ? `changed since the pin: ${touched.join(', ')}` : tag && tag !== e.ref ? `newer version ${tag} (pinned ${e.ref ?? e.sha.slice(0, 7)})` : '';
     if (gone.length || newer) lines.push(`- **${slug}** (${e.repo}): ${[newer, ...gone].filter(Boolean).join('; ')}`);

@@ -259,16 +259,16 @@
       "skills": {
         "animate": {
           "path": "skills/animate",
-          "hash": "288e7ec6db8608c7"
+          "hash": "8ff19a27a6e0e42f"
         },
         "review-animations": {
           "path": "skills/review-animations",
-          "hash": "4c744243b79313f7"
+          "hash": "0106e03ce14d4b25"
         }
       },
-      "sha": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "sha": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
       "license": "MIT",
-      "synced": "2026-12-07"
+      "synced": "2026-12-22"
     },
     "threejs": {
       "repo": "CloudAI-X/threejs-skills",
@@ -276,16 +276,16 @@
       "skills": {
         "threejs-shaders": {
           "path": "skills/threejs-shaders",
-          "hash": "b96096fd6082ae6a"
+          "hash": "c692f60354068aee"
         },
         "threejs-react-three-fiber": {
           "path": "skills/threejs-react-three-fiber",
-          "hash": "5d515b8234ebe175"
+          "hash": "0457ee1bdb1ddd5b"
         }
       },
-      "sha": "0e181866f095b5f06d005133876e926515390d95",
+      "sha": "208aaaf983468db1eb9d110ad3cb53afbd0039eb",
       "license": "MIT",
-      "synced": "2026-12-07"
+      "synced": "2026-12-22"
     }
   },
   "external": {
