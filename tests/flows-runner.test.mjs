@@ -157,5 +157,7 @@ test('runner: "your usage limit was reached, so I stopped" is a limit, not the p
   const re = readFileSync(join(import.meta.dirname, 'flows', 'run.mjs'), 'utf8').match(/export const RELAYED = \/(.*)\/(\w+);/);
   const relayed = new RegExp(re[1], re[2]);
   assert.match("I've started on this but haven't changed anything yet. Your usage limit was reached, so I stopped partway through.", relayed);
+  assert.match("The review hit its usage limit, which resets at 06:40.", relayed);
+  assert.doesNotMatch("On a Pro plan it can hit your usage limit, and if it does it waits for the reset, then carries on. You've used 23% of your 5-hour limit so far, and it resets at 06:40.", relayed, 'the build notice, sent twice and lost (C6)');
   assert.doesNotMatch("You've used 52% of your 5-hour limit so far, and the limit resets at 11:00. If the build reaches the limit, it waits for the reset, then continues.", relayed);
 });

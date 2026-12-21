@@ -151,3 +151,21 @@ test('making a repo public or deleting one on GitHub: Claude Code asks the found
   assert.ok(pre.find((h) => h.matcher === 'Bash').hooks.some((h) => h.if === 'Bash(gh *)'));
   assert.match(read('scripts/hooks/session-state.mjs'), /public[^\n]*wait for their yes/);
 });
+
+test('the Vercel check asks who is signed in once per settings folder: each ask can take 20 seconds', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { readFileSync: rd, writeFileSync } = await import('node:fs');
+  const { sandbox, script, json } = await import('./helpers.mjs');
+  for (const [signedIn, asks] of [[true, 1], [false, 2]]) {
+    const s = sandbox(); const js = join(s.root, 'bin', 'vercel.mjs'); const log = join(s.root, 'asks.txt'); writeFileSync(log, '');
+    writeFileSync(js, `import { appendFileSync } from 'node:fs'; if (process.argv.includes('whoami')) { appendFileSync(${JSON.stringify(log)}, 'x'); process.exit(${signedIn ? 0 : 1}); }`);
+    writeFileSync(join(s.root, 'bin', 'vercel.cmd'), `@node "${js}" %*\r\n`); writeFileSync(join(s.root, 'bin', 'vercel'), `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+    const r = spawnSync('node', [script('deploy.mjs'), 'check', '--dir', s.root, '--host', 'vercel'], { env: s.env, encoding: 'utf8' });
+    assert.match(json(r).tools.vercel, signedIn ? /^signed in/ : /^not signed in/); assert.equal(rd(log, 'utf8').length, asks);
+  }
+});
+
+test('the words the conversations tripped on are on the list to say plainly (S2, S3, C6)', () => {
+  const line = read('references/journey.md').split('\n').find((l) => l.startsWith('- **Plain words**'));
+  for (const w of ['typecheck', 'lint', 'webhook', 'merge', 'commit\'s id', 'every check passes']) assert.ok(line.includes(w), w);
+});

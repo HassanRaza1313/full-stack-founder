@@ -78,7 +78,7 @@ if (!isMain) {
   const node = { version: process.version, needs: needs || 'any', ok: meetsNode(needs, process.version) };
   const vercel = host === 'vercel' ? vercelTool() : '';
   const tools = {
-    vercel: host === 'vercel' ? (sh(`${vercel} whoami`).ok ? 'signed in' : sh('vercel --version').ok ? `not signed in: \`${vercel} login\`` : 'not installed: `npm i -g vercel`') : 'not needed',
+    vercel: host === 'vercel' ? (vercel === 'vercel' || sh(`${vercel} whoami`).ok ? 'signed in' : sh('vercel --version').ok ? `not signed in: \`${vercel} login\`` : 'not installed: `npm i -g vercel`') : 'not needed',
     wrangler: host === 'cloudflare' ? (!node.ok ? `Node.js ${process.version} is too old for Cloudflare's tool (needs ${needs}): the founder updates Node.js first, with its installer from nodejs.org` : sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
     supabase: existsSync(join(dir, 'supabase')) ? (sh(`${productBin(dir, 'supabase')} projects list`).ok ? 'signed in' : 'not signed in: the founder runs `pnpm exec supabase login`') : 'not needed',
   };
