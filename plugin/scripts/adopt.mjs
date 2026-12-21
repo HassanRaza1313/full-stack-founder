@@ -239,7 +239,7 @@ const issues = JSON.parse(run('gh', ['issue', 'list', '-R', config.studioRepo, '
 const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const keys = [slug, repo, folderName].filter(Boolean).map(esc).join('|');
 const existing = issues.find((i) => i.state === 'OPEN' && new RegExp(`^(slug|repo|local):\\s*(${keys})\\s*$`, 'mi').test(i.body)) ?? issues.find((i) => new RegExp(`^(slug|repo|local):\\s*(${keys})\\s*$`, 'mi').test(i.body));
-const bodyFile = join(tmpdir(), `studio-adopt-${slug}.md`);
+const bodyFile = join(tmpdir(), `studio-adopt-${slug}-${process.pid}.md`);
 let number;
 if (existing) {
   let body = existing.body.includes('<!-- studio') ? existing.body : `${existing.body}\n\n<!-- studio\n-->`;

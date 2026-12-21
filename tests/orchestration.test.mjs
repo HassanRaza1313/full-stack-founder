@@ -190,7 +190,9 @@ test('session-state hook: a product session gets its state, an opening choice an
   utimesSync(join(products, 'pack', 'product', 'STATE.md'), new Date(), new Date());
   assert.match(ctx(plain), /1\. \*\*Carry on with Pack\*\*: the outside-test prerequisites in HANDOFF\.md \(recommended\)/);
   // Cheap: a few hundred tokens, and quick.
-  assert.ok(c.length < 1200, `${c.length} characters`);
+  // The folder's path isn't ours to shorten, and it's longer on some computers: measured without it.
+  const ours = c.replaceAll(s.root.replaceAll('\\', '/'), '');
+  assert.ok(ours.length < 1150, `${ours.length} characters`);
   const t0 = Date.now(); ctx(plain); assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
   // No workspace products and not a product: silent, as before.
   const bare = sandbox();

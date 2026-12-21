@@ -305,7 +305,7 @@ function updateIssue(values, drop = []) {
     const re = new RegExp(`^${k}:.*$`, 'm');
     body = re.test(body) ? body.replace(re, `${k}: ${v}`) : body.replace(/^-->/m, `${k}: ${v}\n-->`);
   }
-  const bodyFile = join(tmpdir(), `studio-issue-${issue.number}.md`);
+  const bodyFile = join(tmpdir(), `studio-issue-${issue.number}-${process.pid}.md`);
   writeFileSync(bodyFile, body, 'utf8');
   // The stage label stays as it is: spec sets status:specced and build sets status:building, in that order.
   run('gh', ['issue', 'edit', String(issue.number), '--repo', config.studioRepo, '--body-file', bodyFile]);

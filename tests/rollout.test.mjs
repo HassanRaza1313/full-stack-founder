@@ -169,3 +169,17 @@ test('the words the conversations tripped on are on the list to say plainly (S2,
   const line = read('references/journey.md').split('\n').find((l) => l.startsWith('- **Plain words**'));
   for (const w of ['typecheck', 'lint', 'webhook', 'merge', 'commit\'s id', 'every check passes']) assert.ok(line.includes(w), w);
 });
+
+test('two products saving to GitHub at once never share a temporary file: every name is this process\'s own (failed on GitHub\'s Windows check)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const files = readdirSync(join(plugin, 'scripts'), { recursive: true }).map(String).filter((f) => f.endsWith('.mjs'));
+  const uses = files.flatMap((f) => read(join('scripts', f)).split('\n').filter((l) => /join\(tmpdir\(\)/.test(l)).map((l) => [f, l.trim()]));
+  assert.ok(uses.length > 4);
+  for (const [f, l] of uses) assert.match(l, /process\.pid|mkdtempSync/, `${f}: ${l}`);
+});
+
+test('a build ends with one thing to do: the question first, the next step only after the answer; a rule\'s set-up says its time (C8, C9)', () => {
+  const card = read('skills/build/SKILL.md');
+  assert.match(card, /Last, the one question: `ask`[^\n]*The next step[^\n]*only after their answer/);
+  assert.match(card, /Each yes: say "about 5 minutes"/);
+});
