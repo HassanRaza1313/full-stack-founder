@@ -194,6 +194,9 @@ export function lintSkipsClaude(dir) {
   writeFileSync(file, `${JSON.stringify(b, null, 2)}\n`);
   run('pnpm', ['exec', 'biome', 'format', '--write', 'biome.json'], { cwd: dir, capture: true, allowFail: true }); // its own style
 }
+/** A name as a folder and GitHub name: "Émile's Café" is emile-s-cafe. Empty when it has no Latin letters or digits. */
+export const kebab = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

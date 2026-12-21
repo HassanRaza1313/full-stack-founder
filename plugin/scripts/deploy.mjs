@@ -6,6 +6,7 @@
 //   node deploy.mjs smoke --url https://<production address>
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fail, parseArgs, productBin, productDir } from './lib.mjs';
 
@@ -13,7 +14,13 @@ const args = parseArgs();
 const [cmd] = args._;
 const dir = resolve(args.dir ?? '.');
 const read = (p) => { try { return readFileSync(p, 'utf8'); } catch { return ''; } };
-const sh = (line) => { const r = spawnSync(line, { cwd: dir, shell: true, encoding: 'utf8', timeout: 60_000 }); return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }; };
+const sh = (line, cwd = dir) => { const r = spawnSync(line, { cwd, shell: true, encoding: 'utf8', timeout: 60_000 }); return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }; };
+
+/** How to call Vercel's tool here. In the Claude desktop app on Windows it can't save in its usual folder ("EXDEV", live
+ *  test 2026-12-22), so a sign-in made from the chat keeps its settings in ~/.vercel-cli. A sign-in made before is used. */
+export function vercelTool(ok = (line) => sh(line).ok) {
+  return ok('vercel whoami') ? 'vercel' : `vercel --global-config "${join(homedir(), '.vercel-cli').replace(/\\/g, '/')}"`;
+}
 
 /** Setting names the product needs in production: .env.example's names, without the local-only ones. */
 export function neededNames(envExample) {
@@ -69,8 +76,9 @@ if (!isMain) {
   const toolPkg = [join(dir, 'node_modules', 'wrangler', 'package.json'), join(dir, 'apps', 'web', 'node_modules', 'wrangler', 'package.json')].map(read).find(Boolean);
   const needs = host === 'cloudflare' && toolPkg ? (JSON.parse(toolPkg).engines?.node ?? '') : '';
   const node = { version: process.version, needs: needs || 'any', ok: meetsNode(needs, process.version) };
+  const vercel = host === 'vercel' ? vercelTool() : '';
   const tools = {
-    vercel: host === 'vercel' ? (sh('vercel whoami').ok ? 'signed in' : sh('vercel --version').ok ? 'not signed in: the founder runs `vercel login`' : 'not installed: `npm i -g vercel`') : 'not needed',
+    vercel: host === 'vercel' ? (sh(`${vercel} whoami`).ok ? 'signed in' : sh('vercel --version').ok ? `not signed in: \`${vercel} login\`` : 'not installed: `npm i -g vercel`') : 'not needed',
     wrangler: host === 'cloudflare' ? (!node.ok ? `Node.js ${process.version} is too old for Cloudflare's tool (needs ${needs}): the founder updates Node.js first, with its installer from nodejs.org` : sh('npx --yes wrangler whoami').out.match(/associated with the email|You are logged in/i) ? 'signed in' : 'not signed in: the founder runs `npx wrangler login`') : 'not needed',
     supabase: existsSync(join(dir, 'supabase')) ? (sh(`${productBin(dir, 'supabase')} projects list`).ok ? 'signed in' : 'not signed in: the founder runs `pnpm exec supabase login`') : 'not needed',
   };
@@ -80,19 +88,24 @@ if (!isMain) {
   const web = existsSync(join(dir, 'apps', 'web', 'package.json')) ? 'apps/web/' : '';
   const buildFile = `${web}.env.production.local`;
   // Vercel builds on its own computers with its own settings; for Cloudflare this computer builds. APP_VERSION comes with each deploy.
-  const names = host === 'cloudflare' ? all.filter((n) => !n.startsWith('NEXT_PUBLIC_') && n !== 'APP_VERSION') : all;
+  const names = host === 'cloudflare' ? all.filter((n) => !n.startsWith('NEXT_PUBLIC_') && n !== 'APP_VERSION') : all.filter((n) => n !== 'APP_VERSION');
   const buildSettings = host === 'cloudflare' ? { file: buildFile, ...buildValues(read(join(dir, buildFile)), all) } : undefined;
   let listing = '';
-  if (host === 'vercel' && tools.vercel === 'signed in') listing = sh('vercel env ls production').out;
-  if (host === 'cloudflare' && tools.wrangler === 'signed in') listing = sh('npx --yes wrangler secret list').out;
+  if (host === 'vercel' && tools.vercel === 'signed in') listing = sh(`${vercel} env ls production`).out;
+  if (host === 'cloudflare' && tools.wrangler === 'signed in') {
+    // From the app's folder: wrangler reads the app's name in its wrangler.jsonc there. Before the first deploy it has no app to list.
+    const at = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].some((f) => existsSync(join(dir, web, f))) ? join(dir, web) : dir;
+    const r = sh('npx --yes wrangler secret list', at);
+    if (r.ok) listing = r.out;
+  }
   const set = listing ? presentIn(listing, names) : [];
   const linked = existsSync(join(dir, 'supabase', '.temp', 'project-ref'));
   const verifyDir = [join(knowledge, 'audits'), join(dir, 'audits')].find((d) => existsSync(d));
   const lastVerify = verifyDir ? spawnSync('git', ['log', '-1', '--format=%cs', '--', verifyDir], { cwd: dir, encoding: 'utf8' }).stdout.trim() : '';
   console.log(JSON.stringify({
     ok: true, host, custom, parts, decided: /^Status:\s*accepted/m.test(adr),
-    node, tools, database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `pnpm exec supabase link --project-ref <ref>`') : 'none',
-    settings: { needed: names.length, set: listing ? set.length : 'unknown until signed in', missing: listing ? names.filter((n) => !set.includes(n)) : names },
+    node, tools, ...(vercel ? { vercelCommand: vercel } : {}), database: existsSync(join(dir, 'supabase')) ? (linked ? 'linked to a project' : 'not linked: `pnpm exec supabase link --project-ref <ref>`') : 'none',
+    settings: { needed: names.length, set: listing ? set.length : 'unknown until signed in and, on Cloudflare, deployed once', missing: listing ? names.filter((n) => !set.includes(n)) : names },
     ...(buildSettings ? { buildSettings } : {}),
     lastVerify: lastVerify || 'never',
   }, null, 1));

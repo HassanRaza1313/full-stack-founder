@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
+import { kebab, fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -449,7 +449,7 @@ if (!L || L.phase === 'done') {
   const file = args.spec ? basename(args.spec).replace(/\.md$/i, '').replace(/^\d+-/, '') : '';
   const named = file ? (file.toLowerCase() === 'spec' ? basename(dirname(resolve(dir, args.spec))) : file) : '';
   // A branch name git and the shell both take, whatever the file is called.
-  const name = named.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `build-${new Date().toISOString().slice(0, 10)}`;
+  const name = kebab(named) || `build-${new Date().toISOString().slice(0, 10)}`;
   const branch = current && ![main, 'main', 'master'].includes(current) ? current : `build/${name}`;
   if (branch !== current) sh(`git switch -c ${quote(branch)}`);
   if (git('branch --show-current') !== branch) fail(`Couldn't make the build branch ${branch} (does it exist already?). Switch to it, or to a new branch, and run next again.`);

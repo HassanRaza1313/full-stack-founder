@@ -166,6 +166,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **Large jobs use a lot of your plan.** In our runs a Check took about 6 minutes, Prove about 27 and a full build about an hour. On a Pro plan, a build can span more than one 5-hour window; it waits for the limit to reset and carries on. Nobody can know a new job's share in advance, so it tells you the time, how much of your 5-hour limit you've used so far, and what the job used once it's done. Our measurements: [costs.md](plugin/references/costs.md).
 - **It does not run on a server.** It runs in your Claude Code, with your files and your GitHub account.
 - **It does not speak for the skills' authors.** Their open-source skills ship with credit and licences; they have not endorsed this plugin.
+- **It does not release phone apps yet.** It can plan and build one, but putting it in the App Store or Google Play is up to you.
 - **Going live is guided, not automatic.** You create the accounts, pay for hosting and paste every key; Stripe goes live only on your word. The attack scan and a local database need Docker on your computer; it's asked for only when your product needs it.
 
 ## Testing
@@ -180,6 +181,12 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - Built on open-source skills by ferdinandobons (startup-design), Jake Schincariol (founder-board), Matt Pocock, Corey Haines, Paul Bakaus (Impeccable), Meng To, Cloudflare, GreenSock, HeyGen, Anthropic and others.
 - Pinned, unmodified copies ship with their original licences in [`plugin/vendor/`](plugin/vendor/). See [CREDITS.md](CREDITS.md).
 - To use a skill outside Full Stack Founder, install the original from its author.
+
+## Security and privacy
+
+- **Privacy:** no server, no analytics, nothing collected. [What goes where](PRIVACY.md).
+- **A security problem:** report it privately, as [the security page](SECURITY.md) says.
+- **Something went wrong:** [open an issue](https://github.com/HassanRaza1313/full-stack-founder/issues/new/choose).
 
 ## License
 

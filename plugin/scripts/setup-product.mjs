@@ -6,11 +6,11 @@
 // keeps only the studio's habits (docs, CI checks, product/ knowledge); the architect then scaffolds the chosen stack.
 // --uses db,auth,... (or the architecture's `parts:` line) keeps only those parts of the template (trim-template.mjs); without
 // either, every part stays.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addProductPlugins, AUDITS_IGNORE, CLAUDE_IGNORE, fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
+import { addProductPlugins, AUDITS_IGNORE, CLAUDE_IGNORE, fail, kebab, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
 import { PARTS, resolveUses, trim } from './trim-template.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,9 +25,13 @@ const config = loadConfig(studio);
 // The GitHub owner: the config's, else the workspace repo's owner, else whoever gh is signed in as.
 const owner = config.githubOwner || config.studioRepo?.split('/')[0]
   || (local ? '' : run('gh', ['api', 'user', '--jq', '.login'], { capture: true, allowFail: true }).out);
-const repoName = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const parent = args.out ?? config.productsDir;
 if (!parent) fail('No products folder. Say "set everything up", or pass --out <folder>.');
+// A name in another script (日本) has nothing for a folder name: the slug stands in. Until 0.12.0 accented letters were
+// dropped (Émile was mile): --publish still finds a product set up that way.
+const before013 = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const newName = kebab(name) || slug;
+const repoName = args.publish && before013 && !existsSync(join(resolve(parent), newName)) && existsSync(join(resolve(parent), before013)) ? before013 : newName;
 const target = join(resolve(parent), repoName);
 const template = join(pluginRoot, 'templates', 'product');
 const mediaFolder = config.driveRoot ? join(config.driveRoot, name) : '';
@@ -61,6 +65,18 @@ if (args.publish) {
   console.log(`\nBacked up ${name} to the private repo https://github.com/${owner}/${repoName}`);
   process.exit(0);
 }
+// A setup cut off half-way (closed, power cut) left its mark, holding its process id: that folder is kept beside, and
+// this run starts over. A folder without the mark is someone's: never touched.
+const MARK = '.setup-unfinished';
+if (existsSync(join(target, MARK))) {
+  const pid = Number(readFileSync(join(target, MARK), 'utf8'));
+  let running = false;
+  try { if (pid > 0) { process.kill(pid, 0); running = true; } } catch (e) { running = e.code === 'EPERM'; }
+  if (running) fail(`${name} is still being set up in ${target}. Wait for it to finish.`);
+  const aside = `${target}-unfinished-${Date.now()}`;
+  try { renameSync(target, aside); } catch { fail(`The last setup of ${name} stopped half-way, and its folder is in use: ${target}. Close what has it open, then try again.`); }
+  console.log(`The last setup of ${name} stopped half-way. Starting over; the half-made folder is kept as ${aside}.`);
+}
 if (existsSync(target)) fail(`${target} already exists. Pick another name or remove it first.`);
 // --no-repo: everything on this computer for now; the research is copied (the workspace keeps it, backed up) until --publish.
 const noRepo = Boolean(args['no-repo']);
@@ -90,6 +106,7 @@ const writeUtf8 = (p, text) => writeFileSync(p, text, 'utf8');
 // --- Scaffold -----------------------------------------------------------------
 step(`Scaffolding ${target}${custom ? ' (custom stack: the studio files only)' : ''}`);
 mkdirSync(target, { recursive: true });
+writeFileSync(join(target, MARK), String(process.pid));
 if (!custom) {
   mkdirSync(join(target, 'apps'), { recursive: true }); // create-next-app needs an existing, writable parent
   // A pinned version: npx reuses its cache instead of fetching "latest" every time, and every product starts on the
@@ -205,9 +222,7 @@ if (!local && ideaFolder && existsSync(ideaFolder)) {
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(src, dest, { recursive: true });
     rmSync(join(dest, '.gitkeep'), { force: true });
-    if (!noRepo) rmSync(src, { recursive: true, force: true });
   }
-  if (!noRepo) writeUtf8(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`);
 }
 // How it's built becomes the first decision record for a custom stack (the template brings its own).
 const movedArchitecture = join(target, 'product', 'discovery', '04-product', 'architecture.md');
@@ -225,11 +240,19 @@ if (!plugins.ok) console.warn(`Note: the design tool wasn't added (${plugins.why
 
 step('First commit');
 inTarget('git', ['init', '-q', '-b', 'main']);
-inTarget('git', ['add', '-A']);
+inTarget('git', ['add', '-A', '--', '.', `:!${MARK}`]);
 inTarget('git', ['commit', '-q', '-m', custom ? `Set up ${name} with the studio files (custom stack)` : `Scaffold ${name} from the studio template`]);
+rmSync(join(target, MARK), { force: true });
 
 if (!local) {
-  if (!noRepo) publishRepo();
+  if (!noRepo) {
+    publishRepo();
+    // Only now is the research safe in the repo and on GitHub: the workspace copy gives way to a pointer.
+    if (ideaFolder && existsSync(ideaFolder)) {
+      for (const e of readdirSync(ideaFolder)) if (e !== 'INDEX.md' && e !== 'MOVED.md') rmSync(join(ideaFolder, e), { recursive: true, force: true });
+      writeUtf8(join(ideaFolder, 'MOVED.md'), `# Moved\n\nThis idea's research now lives in https://github.com/${owner}/${repoName} under product/.\n`);
+    }
+  }
 
   if (mediaFolder) {
     step(`Setting up the media folder ${mediaFolder}`);

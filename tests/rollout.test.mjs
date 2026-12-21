@@ -24,3 +24,78 @@ test('the first questions offer at most 3 choices (C18)', () => {
   assert.ok(q.split(',').length <= 3, q);
   assert.match(q, /not sure/i);
 });
+
+test('an outsider finds how to report a problem or a security hole, and what data goes where', () => {
+  const root = join(plugin, '..');
+  const page = (f) => readFileSync(join(root, f), 'utf8');
+  assert.match(page('SECURITY.md'), /Report a vulnerability/);
+  assert.match(page('SECURITY.md'), /never[^\n]*(public issue|key)/i);
+  const privacy = page('PRIVACY.md');
+  for (const s of ['no server', 'Anthropic', 'GitHub', 'updateCheck']) assert.ok(privacy.includes(s), s);
+  assert.match(page('.github/ISSUE_TEMPLATE/bug.yml'), /keys, passwords/i);
+  for (const f of ['SECURITY.md', 'PRIVACY.md']) assert.ok(page('README.md').includes(`](${f})`), `README links ${f}`);
+});
+
+test('the plugin\'s own GitHub checks run pinned actions, as the products it makes do', () => {
+  for (const f of ['check', 'evals', 'upstream']) for (const m of readFileSync(join(plugin, '..', '.github', 'workflows', `${f}.yml`), 'utf8').matchAll(/uses:\s*(\S+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, `${f}: ${m[1]}`);
+});
+
+test('README says what it can\'t do yet: phone-app releases, and how far a Pro plan goes', () => {
+  const limits = readFileSync(join(plugin, '..', 'README.md'), 'utf8').split('## Limitations')[1].split('\n## ')[0];
+  assert.match(limits, /phone app/i);
+  assert.match(limits, /Pro plan/);
+});
+
+test('a release or first deploy changes the live database, not the one on this computer (live test: `db push` alone now means local)', () => {
+  for (const f of ['skills/deploy/SKILL.md', 'skills/release/SKILL.md']) {
+    const card = read(f);
+    assert.match(card, /supabase db push --remote/, f);
+    assert.match(card, /db push --remote --dry-run/, `${f}: the yes names the changes it lists`);
+    assert.match(card, /--yes/, `${f}: Supabase's tool wants the founder's yes passed on`);
+    assert.doesNotMatch(card, /supabase db push(?! --remote)/, f);
+  }
+  assert.match(read('templates/product/package.json'), /"db:push": "supabase db push --remote"/);
+});
+
+test('Vercel\'s tool keeps its settings where the Windows desktop app can save them (live test: "EXDEV" at sign-in)', () => {
+  const card = read('skills/deploy/SKILL.md');
+  assert.match(card, /--global-config/);
+  assert.doesNotMatch(read('scripts/deploy.mjs'), /sh\('vercel (whoami|env)/, 'every call goes through the one that sets the folder');
+});
+
+test('adding a domain on Cloudflare keeps the free address working, so links already shared don\'t break (live test)', () => {
+  const line = read('references/cloudflare.md').split('\n').find((l) => l.startsWith('**Their own domain:**'));
+  assert.match(line, /"workers_dev": true/);
+});
+
+test('a brand-new Supabase account: the deploy card has the founder make an organization first, and sign in from a terminal (live test)', () => {
+  const card = read('skills/deploy/SKILL.md');
+  assert.match(card, /organization/i);
+  assert.match(card, /supabase login` in (their own|a) terminal/);
+});
+
+test('a first Vercel deploy: the project is made and pointed at apps/web before settings and going live (live test: "No Output Directory")', () => {
+  const card = read('skills/deploy/SKILL.md');
+  const at = card.indexOf('**Vercel, the first time:**');
+  assert.ok(at > 0 && at < card.indexOf('**Go live**'));
+  assert.match(card, /<vercelCommand> link --yes/);
+  assert.match(card, /project update <name> --framework nextjs --root-directory apps\/web/);
+  assert.match(card, /deploy --prod --yes --env APP_VERSION=/);
+  assert.match(read('scripts/deploy.mjs'), /filter\(\(n\) => n !== 'APP_VERSION'\)|n !== 'APP_VERSION'[^\n]*: all\.filter/, 'the version comes with the deploy on both hosts');
+});
+
+test('the check finds the private settings already on Cloudflare: it asks from the app\'s folder, where its name is (live test)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const { sandbox, script, json } = await import('./helpers.mjs');
+  const s = sandbox(); const repo = join(s.root, 'app'); const web = join(repo, 'apps', 'web'); mkdirSync(web, { recursive: true });
+  writeFileSync(join(repo, '.env.example'), 'SENTRY_DSN=\nSTRIPE_SECRET_KEY=\n'); writeFileSync(join(repo, 'package.json'), '{}');
+  writeFileSync(join(web, 'package.json'), '{"devDependencies":{"wrangler":"4"}}'); writeFileSync(join(web, 'wrangler.jsonc'), '{"name":"app"}');
+  // A stand-in wrangler that, like the real one, only knows the app where its wrangler.jsonc is.
+  const npx = join(s.root, 'bin', 'npx.mjs');
+  writeFileSync(npx, `import { existsSync } from 'node:fs'; const a = process.argv.join(' ');
+if (a.includes('whoami')) console.log('You are logged in, associated with the email t@t'); else if (a.includes('secret list')) { if (!existsSync('wrangler.jsonc')) { console.error('Required Worker name missing'); process.exit(1); } console.log('[{"name":"SENTRY_DSN"}]'); }`);
+  writeFileSync(join(s.root, 'bin', 'npx.cmd'), `@node "${npx}" %*\r\n`); writeFileSync(join(s.root, 'bin', 'npx'), `#!/bin/sh\nexec node "${npx}" "$@"\n`, { mode: 0o755 });
+  const r = spawnSync('node', [script('deploy.mjs'), 'check', '--dir', repo, '--host', 'cloudflare'], { env: s.env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); assert.deepEqual(json(r).settings.missing, ['STRIPE_SECRET_KEY']);
+});

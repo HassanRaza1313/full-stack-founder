@@ -12,6 +12,6 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > packages/shared/src/database.types.ts",
-    "db:push": "supabase db push"
+    "db:push": "supabase db push --remote"
   }
 }
