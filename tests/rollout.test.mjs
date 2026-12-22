@@ -207,3 +207,35 @@ test('a small clear feature goes straight to its write-up; "pause this, work on 
   const ceo = read('skills/ceo/SKILL.md');
   assert.match(ceo, /"Pause X, let's work on Y"[^\n]*skills\/pause\/SKILL\.md[^\n]*what was saved and what stopped[^\n]*skills\/resume\/SKILL\.md[^\n]*wait/);
 });
+
+test('nothing in a product may stop programs by name: the founder\'s other work runs on Node too (C11 closed every Node program on the computer)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { gitRepo, sandbox, script } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'tiny-tally'), { 'product/STATE.md': 'stage: building\n', 'product/services.json': '{}' });
+  const other = gitRepo(join(s.root, 'notes'), { 'a.md': 'x' });
+  const hook = (command, cwd = repo) => spawnSync('node', [script('secret-check.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd, tool_input: { command } }) });
+  const stops = ['Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force; Get-Content a', 'Stop-Process -Name node -Force', 'gps node,chrome | kill', 'Get-Process -Name node | ForEach-Object { Stop-Process -Id $_.Id }',
+    'taskkill /F /IM node.exe', 'taskkill //IM node.exe //F', 'cd x && pkill node', 'pkill -f next', 'killall node', "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ForEach-Object { Stop-Process -Id $_.ProcessId }", 'wmic process where name="node.exe" delete'];
+  for (const c of stops) { const r = hook(c); assert.equal(r.status, 2, c); assert.match(r.stderr, /only what you started/i, c); }
+  const fine = ['Stop-Process -Id $srv.Id -Force', 'taskkill /PID 123 /T /F', 'pkill -P 123', 'pkill -f /work/tiny-tally/node_modules/.bin/next', 'Get-Process node | Select-Object Id', 'kill 123', 'echo "killall is banned"; ls',
+    "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'tiny-tally' } | ForEach-Object { Stop-Process -Id $_.ProcessId }"];
+  for (const c of fine) assert.equal(hook(c).status, 0, c);
+  assert.equal(hook('killall node', other).status, 0, 'outside a product it is not ours to judge');
+  const bash = JSON.parse(read('hooks/hooks.json')).hooks.PreToolUse.find((h) => h.matcher === 'Bash').hooks.map((h) => h.if);
+  for (const c of ['taskkill', 'pkill', 'killall', 'powershell', 'wmic']) assert.ok(bash.includes(`Bash(${c} *)`), c);
+  // The agents run on their own: they get the same hook, from the same copy of the plugin, and the rule itself.
+  assert.match(read('scripts/headless.mjs'), /'--plugin-dir', quote\(plugin\)/);
+  for (const a of ['builder', 'architect']) assert.match(read(`agents/${a}.md`), /Stop only what you started, by its process id/);
+});
+
+test('a full check can\'t start in silence: the first call starts nothing and hands over what to tell the founder (C11, twice)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { gitRepo, sandbox, script, json } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'app'), { 'product/STATE.md': 'stage: building\n', 'product/services.json': '{"commands":{}}' });
+  const r = json(spawnSync('node', [script('verify-run.mjs'), '--dir', repo], { env: s.env, encoding: 'utf8' }));
+  assert.equal(r.started, false); assert.match(r.say, /about 12 minutes/); assert.match(r.next, /--told/);
+  const { existsSync } = await import('node:fs'); assert.ok(!existsSync(join(repo, '.artifacts')), 'nothing started');
+  assert.match(read('skills/verify/SKILL.md'), /starts nothing[^\n]*`say`[^\n]*--told/);
+});

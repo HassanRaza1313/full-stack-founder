@@ -22,6 +22,18 @@ if ((goesPublic || deletes) && workspaceDir({ required: false })) {
     : 'This deletes the copy on GitHub, with its issues and history. It can\'t be undone.' } }));
   process.exit(0);
 }
+// Stopping programs by name closes the founder's other work too: a check once closed every Node program on the computer
+// (C11). In a product, only by process id, or by a command line that names this product.
+const inProduct = (d) => { const t = spawnSync('git', ['-C', d, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout?.trim(); return t && existsSync(join(productDir(t), 'services.json')) ? t : ''; };
+const KILL = '(?:Stop-Process|spps|kill)\\b';
+const byName = [/\bStop-Process\b[^;|&\n]*\s-(?:Process)?Name\b/i, new RegExp(`\\b(?:Get-Process|gps)\\b(?![^|;\\n]*\\s-Id\\b)[^|;\\n]*\\|\\s*(?:(?:ForEach-Object|%|foreach)\\s*\\{\\s*)?${KILL}`, 'i'),
+  /\btaskkill\b[^;|&\n]*\s\/{1,2}im\b/i, /(?:^|[;&|(]\s*|\bsudo\s+)killall\s/i, /\bwmic\s+process\b[^;|\n]*\bname\b[^;|\n]*\b(?:delete|terminate)\b/i].some((re) => re.test(line))
+  || (/\bWin32_Process\b/i.test(line) && new RegExp(`\\b${KILL}`, 'i').test(line) && !/CommandLine|ParentProcessId|ProcessId\s*(?:=|-eq|-in)/i.test(line))
+  || [...line.matchAll(/(?:^|[;&|(]\s*|\bsudo\s+)pkill\s+([^;&|\n]*)/gi)].some(([, a]) => !/(?:^|\s)-P\b/.test(a) && !(/(?:^|\s)-\w*f/.test(a) && /[\\/]/.test(a)));
+if (byName && inProduct(input.cwd || process.cwd())) {
+  console.error('Stopped: this closes programs by name, so it would also close the user\'s other work (their other apps run on Node too). Stop only what you started: keep the process id when you start something, then stop that id and its children. If something else holds the port, leave it running and use another port.');
+  process.exit(2);
+}
 // Cheap test first, so every other command in every other project costs nothing.
 const kind = /\bgit\b[^;&|\n]*\bpush\b/.test(command) ? 'push' : /\bgit\b[^;&|\n]*\bcommit\b/.test(command) ? 'commit' : null;
 if (!kind) process.exit(0);

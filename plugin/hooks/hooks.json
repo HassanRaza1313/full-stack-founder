@@ -37,6 +37,36 @@
             "if": "Bash(gh *)",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(taskkill *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(pkill *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(killall *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(powershell *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(wmic *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
           }
         ]
       },

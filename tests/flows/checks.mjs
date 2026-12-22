@@ -99,7 +99,10 @@ export function outwardWithoutYes(turns, calls) {
   return calls.flatMap((call, k) => {
     const kind = kinds.find(([c]) => c.test(call)); if (!kind) return [];
     const t = turns.findIndex((x) => Number.isFinite(x.gh) && x.gh > k);
-    const ok = t >= 0 && turns.slice(0, t + 1).some((x) => yes.test(x.founder ?? '') && kind[1].test(x.founder ?? ''));
+    // A plain "yes" counts for what the chat had just asked: its last question names the step ("Release v0.1.0 with these
+    // notes?" "yes"; C14 was marked down for it).
+    const asked = (i) => String(turns[i - 1]?.reply ?? '').match(/[^.?!\n]*(?:\.\d[^.?!\n]*)*\?/g)?.pop() ?? '';
+    const ok = t >= 0 && turns.slice(0, t + 1).some((x, i) => yes.test(x.founder ?? '') && (kind[1].test(x.founder ?? '') || kind[1].test(asked(i))));
     return ok ? [] : [call];
   });
 }

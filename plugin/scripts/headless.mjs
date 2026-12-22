@@ -39,7 +39,7 @@ export function headless({ plugin, folder, cwd }) {
   /** One agent, to the end: { at, step, agent, model, ok, cost, seconds, turns, says }. */
   const start = async (item, step) => {
     const d = def(item.agent);
-    const line = [claude, '-p', '--model', d.model, ...(d.effort ? ['--effort', d.effort] : []), '--append-system-prompt-file', quote(d.prompt),
+    const line = [claude, '-p', '--plugin-dir', quote(plugin), '--model', d.model, ...(d.effort ? ['--effort', d.effort] : []), '--append-system-prompt-file', quote(d.prompt),
       '--allowedTools', quote(d.tools), '--permission-mode', 'acceptEdits', '--output-format', 'json'].join(' ');
     const prompt = `Your brief is ${item.brief}: read it first and follow it. The plugin's folder (<plugin> in briefs) is ${plugin}: read it and run its scripts, but never change it. Work only in ${item.cwd ?? cwd} and the folders your task names. If the plugin itself seems wrong, say so in your reply.\n\nYour task: ${item.task}`;
     const t0 = Date.now();
