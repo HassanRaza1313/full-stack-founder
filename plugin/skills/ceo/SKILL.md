@@ -54,6 +54,7 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
    | "Build it anyway" on a checked or proven idea | Record it as their call (`decisions/<date>-your-call.md`), then playbook `idea-to-launch` from step 4 |
    | An idea or product taken all the way ("build it", "take it to launch") | playbook `idea-to-launch`, from its current stage |
    | A feature, change or fix on an existing product | playbook `feature` |
+   | "Pause X, let's work on Y" | Both, in order: X with `skills/pause/SKILL.md`, saying what was saved and what stopped in a line; then Y with `skills/resume/SKILL.md`: its next step and time, and wait for their yes |
    | To know if customers want it, or will pay | playbook `customer-test` |
    | Money: margins, pricing, runway, "can this make money?" | playbook `finance-check` |
    | Customers and revenue ("sell it", "get users") | playbook `first-customers` |

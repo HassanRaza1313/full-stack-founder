@@ -201,3 +201,9 @@ test('a yes to a backup or a check is never the yes to a release (C14); a clear 
   assert.match(read('skills/release/SKILL.md'), /A yes to a check, the labels or a backup isn't that yes/);
   assert.match(read('skills/ceo/SKILL.md'), /adding a clear feature[^.]*asks nothing[^.]*the write-up/i);
 });
+
+test('a small clear feature goes straight to its write-up; "pause this, work on that" does both and starts nothing long (C17b, C18)', () => {
+  assert.match(read('playbooks/feature.md'), /\*\*Small and clear\*\*[^\n]*straight to step 3/);
+  const ceo = read('skills/ceo/SKILL.md');
+  assert.match(ceo, /"Pause X, let's work on Y"[^\n]*skills\/pause\/SKILL\.md[^\n]*what was saved and what stopped[^\n]*skills\/resume\/SKILL\.md[^\n]*wait/);
+});
