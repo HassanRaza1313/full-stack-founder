@@ -185,7 +185,7 @@ test('session-state hook: a product session gets its state, an opening choice an
   const plain = gitRepo(join(s.root, 'notes'), { 'a.md': 'x' });
   c = ctx(plain);
   assert.match(c, /most recent first: Rota Meals, Pack\./);
-  assert.match(c, /1\. \*\*Carry on with Rota Meals\*\*: verify it, about 12 minutes \(recommended\)\n2\. \*\*Another project\*\* \(1 more; list them only if picked\)\n3\. \*\*Something new/);
+  assert.match(c, /1\. \*\*Carry on with Rota Meals\*\*: verify it \(every screen, speed, security\), about 12 minutes \(recommended\)\n2\. \*\*Another project\*\* \(1 more; list them only if picked\)\n3\. \*\*Something new/);
   // A long next step shows only its first step.
   utimesSync(join(products, 'pack', 'product', 'STATE.md'), new Date(), new Date());
   assert.match(ctx(plain), /1\. \*\*Carry on with Pack\*\*: the outside-test prerequisites in HANDOFF\.md \(recommended\)/);

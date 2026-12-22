@@ -29,6 +29,7 @@ const n = state && existsSync(state) ? Number(readFileSync(state, 'utf8')) : 0;
 if (state) writeFileSync(state, String(n + 1));
 const step = JSON.parse(readFileSync(process.env.FAKECHAT_SCRIPT, 'utf8'))[n] ?? { reply: 'All set.' };
 log(`chat ${n} ${resume ? `resume=${resume}` : 'new'} :: ${prompt.slice(0, 40)}`);
+if (step.crash) process.exit(1);
 if (step.limit) { console.log('Claude usage limit reached. Your limit will reset at 5pm.'); process.exit(1); }
 if (step.mkdir) mkdirSync(`${process.env.FLOW_WATCH}/${step.mkdir}`);
 if (step.hang) setInterval(() => {}, 1000);

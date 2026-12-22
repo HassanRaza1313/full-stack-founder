@@ -81,6 +81,8 @@ async function claude(argv, input, cwd, env = process.env) {
     // say the same words again.
     const relayed = argv.includes('--plugin-dir') && RELAYED.test(String(text ?? ''));
     const limited = ((r.code !== 0 || j?.is_error || !j) && LIMIT.test(text)) || relayed;
+    // Killed half-way (a power cut takes the chat first, this runner a moment later): no answer, so no turn.
+    if (!limited && !j && r.code !== 0) throw new Error(`A call ended without an answer: stopped (the turn isn't recorded). Run again with --resume. ${String(text).trim().slice(-200)}`);
     if (!limited) return { ok: r.code === 0 && j && !j.is_error, text: String(text ?? ''), session: j?.session_id ?? '', cost: j?.total_cost_usd ?? 0 };
     if (Date.now() >= until) throw new Error(`Usage limit reached: stopped (the turn isn't recorded). Run again with --resume once it resets.`);
     say(`Usage limit: waiting, checking every ${Math.round(WAIT_MS / 60_000) || '<1'} min…`);

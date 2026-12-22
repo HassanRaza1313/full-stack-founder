@@ -21,7 +21,7 @@ const nameOf = (repo) => read(join(repo, 'README.md')).match(/^#\s+(.+)$/m)?.[1]
 const firstStep = (next) => { const one = next.split(/,\s*then\b|;\s|\.\s/)[0].trim(); return one.length > 70 ? `${one.slice(0, 70).replace(/\s+\S*$/, '')}…` : one; };
 // The founder picks a job from this list, so its time is on it: said later, the chat skipped it five times out of five (C11).
 const TIMES = { 'verify it': 12, 'build it': 30, 'design it': 20 };
-const timed = (step) => { const m = TIMES[step.replace(/[*"]/g, '').toLowerCase()]; return m ? `${step}, about ${m} minutes` : step; };
+const timed = (step) => { const m = TIMES[step.replace(/[*"]/g, '').toLowerCase()]; return m ? `${step}${m === 12 ? ' (every screen, speed, security)' : ''}, about ${m} minutes` : step; };
 const say = (lines) => { console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.filter(Boolean).join('\n').slice(0, 2000) } })); process.exit(0); };
 
 /** Every product on this computer with a knowledge folder: { name, repo, next, at }, the most recently worked on first. */
@@ -50,7 +50,7 @@ function tip(next) {
   const pick = fresh.find((t) => t.when && new RegExp(t.when, 'i').test(next)) ?? fresh.find((t) => !t.when);
   if (!pick) return '';
   writeState('tips.json', { shown: [...shown, pick.id] });
-  return `One tip for this session: say it once, in one line, at a natural pause (after a step finishes); never as the opening, and not while something is failing: ${pick.tip}`;
+  return `One tip for this session: say it once, briefly, at a natural pause (a step just done), never first or while something fails: ${pick.tip}`;
 }
 
 // Known before any card loads: a quick answer (reading a file they point at, naming a job's size) keeps these too.

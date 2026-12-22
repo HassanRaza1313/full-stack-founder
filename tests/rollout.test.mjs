@@ -247,7 +247,7 @@ test('a job picked from the opening list shows its time there; the old "Next ste
   const repo = gitRepo(join(s.root, 'app'), { 'README.md': '# Tiny Tally\n', 'product/services.json': '{}',
     'product/STATE.md': 'stage: building\nnext: say: verify it\n\n## Where I left off\n- **Done:** the build\n- **Next step:** say "spec it"\n' });
   const c = json(spawnSync('node', [script(join('hooks', 'session-state.mjs'))], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd: repo }) })).hookSpecificOutput.additionalContext;
-  assert.match(c, /Carry on with Tiny Tally\*\*: verify it, about 12 minutes \(recommended\)/); assert.match(c, /the build/); assert.doesNotMatch(c, /spec it/);
+  assert.match(c, /Carry on with Tiny Tally\*\*: verify it \(every screen, speed, security\), about 12 minutes \(recommended\)/); assert.match(c, /the build/); assert.doesNotMatch(c, /spec it/);
   const v = json(spawnSync('node', [script('verify-run.mjs'), '--dir', repo], { env: s.env, encoding: 'utf8' }));
   assert.match(v.say, /Say \*\*go\*\* to start/); assert.match(v.next, /End your reply with `say` and wait/);
 });
@@ -255,4 +255,21 @@ test('a job picked from the opening list shows its time there; the old "Next ste
 test('test conversations can never reach the founder\'s real hosting accounts (C11 put a test app online)', () => {
   const f = readFileSync(join(import.meta.dirname, 'flows', 'fixtures.mjs'), 'utf8');
   for (const k of ['CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'STRIPE_API_KEY', 'SENTRY_AUTH_TOKEN']) assert.ok(f.includes(`'${k}'`), k);
+});
+
+test('the founder\'s papers never become a web page unless they ask (C18 tried to publish a verdict)', () => {
+  assert.match(read('references/journey.md'), /Never publish[^.\n]*Artifact[^.\n]*unless they ask/);
+});
+
+test('the guard holds however the command is written, and lets a product\'s own clean-up through (32 real spellings)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { gitRepo, sandbox, script } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'tiny-tally'), { 'product/STATE.md': 'stage: building\n', 'product/services.json': '{}' });
+  for (const [want, command] of JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'guard-commands.json'), 'utf8'))) {
+    const r = spawnSync('node', [script('secret-check.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd: repo, tool_input: { command } }) });
+    assert.equal(r.status === 2 ? 'STOP' : /"ask"/.test(r.stdout) ? 'ASK' : 'runs', want, command);
+  }
+  const bash = JSON.parse(read('hooks/hooks.json')).hooks.PreToolUse.find((h) => h.matcher === 'Bash').hooks.map((h) => h.if);
+  for (const c of ['kill', 'pgrep', 'lsof', 'fuser', 'ps', 'npx kill-port']) assert.ok(bash.includes(`Bash(${c} *)`), c);
 });

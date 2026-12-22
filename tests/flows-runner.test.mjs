@@ -161,3 +161,14 @@ test('runner: "your usage limit was reached, so I stopped" is a limit, not the p
   assert.doesNotMatch("On a Pro plan it can hit your usage limit, and if it does it waits for the reset, then carries on. You've used 23% of your 5-hour limit so far, and it resets at 06:40.", relayed, 'the build notice, sent twice and lost (C6)');
   assert.doesNotMatch("You've used 52% of your 5-hour limit so far, and the limit resets at 11:00. If the build reaches the limit, it waits for the reset, then continues.", relayed);
 });
+
+test('runner: a call that dies without an answer (killed, a power cut) is never recorded as a turn; --resume says the same words again', () => {
+  const s = setup([{ reply: 'What are you bringing?', session: 's3' }, { crash: true }, { reply: 'All set.', session: 's3' }]);
+  const first = s.run();
+  assert.equal(first.status, 2, first.stdout + first.stderr);
+  assert.match(first.stdout, /STOPPED: A call ended without an answer/);
+  assert.equal(s.ledger().cases.t1.turns.length, 1);
+  const again = s.run('--resume');
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.deepEqual(s.ledger().cases.t1.turns.map((t) => t.reply), ['What are you bringing?', 'All set.']);
+});

@@ -15,7 +15,7 @@ const line = command.replace(/["']/g, '');
 const gh = (re) => new RegExp(`\\bgh(?:\\.exe)?\\s+${re}`, 'i').test(line);
 const goesPublic = gh('repo\\s+edit\\b[^;&|\\n]*--visibility[=\\s]+public') || gh('repo\\s+create\\b[^;&|\\n]*--public\\b')
   || gh('api\\b[^;&|\\n]*\\brepos/[^;&|\\n]*\\b(?:visibility=public|private=false)');
-const deletes = gh('repo\\s+delete\\b');
+const deletes = gh('repo\\s+delete\\b') || (gh('api\\b[^;&|\\n]*\\brepos/[^/\\s]+/[^/\\s;&|]+(?:\\s|$)') && gh('api\\b[^;&|\\n]*(?:-X|--method)[=\\s]*DELETE\\b'));
 if ((goesPublic || deletes) && workspaceDir({ required: false })) {
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: goesPublic
     ? 'This makes the code public. Anyone can then see and copy every file, every earlier version, and the name on each change. Making it private again later doesn\'t take back copies.'
@@ -25,13 +25,19 @@ if ((goesPublic || deletes) && workspaceDir({ required: false })) {
 // Stopping programs by name closes the founder's other work too: a check once closed every Node program on the computer
 // (C11). In a product, only by process id, or by a command line that names this product.
 const inProduct = (d) => { const t = spawnSync('git', ['-C', d, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout?.trim(); return t && existsSync(join(productDir(t), 'services.json')) ? t : ''; };
-const KILL = '(?:Stop-Process|spps|kill)\\b';
-const byName = [/\bStop-Process\b[^;|&\n]*\s-(?:Process)?Name\b/i, new RegExp(`\\b(?:Get-Process|gps)\\b(?![^|;\\n]*\\s-Id\\b)[^|;\\n]*\\|\\s*(?:(?:ForEach-Object|%|foreach)\\s*\\{\\s*)?${KILL}`, 'i'),
-  /\btaskkill\b[^;|&\n]*\s\/{1,2}im\b/i, /(?:^|[;&|(]\s*|\bsudo\s+)killall\s/i, /\bwmic\s+process\b[^;|\n]*\bname\b[^;|\n]*\b(?:delete|terminate)\b/i].some((re) => re.test(line))
-  || (/\bWin32_Process\b/i.test(line) && new RegExp(`\\b${KILL}`, 'i').test(line) && !/CommandLine|ParentProcessId|ProcessId\s*(?:=|-eq|-in)/i.test(line))
+// The rule: finding programs by name or by port, then ending what was found, in one step or through a variable. Narrowed to
+// this product's own (its command line, a parent id, an id already known) is fine.
+const FIND = /\b(?:Get-Process|gps|Win32_Process|pgrep|pidof|tasklist|Get-NetTCPConnection|lsof)\b|\bps\s+-?[a-z]+[^;]*\|\s*grep\b|\bnetstat\b/i;
+const END = /\b(?:Stop-Process|spps|taskkill|kill)\b|\.Kill\(|\bTerminate\b/i;
+const OWN = /CommandLine|ParentProcessId|ProcessId\s*(?:=|-eq|-in)|\.Id\s+-(?:eq|in)\b|\bGet-Process\s+-Id\b|\bpgrep\s+(?:-P\b|-\w*f\s+\S*[\\/])/i;
+const steps = line.split(/;|\n|&&|\|\|/);
+const found = steps.filter((x) => FIND.test(x) && !OWN.test(line)).flatMap((x) => [x.match(/\$(\w+)\s*=/)?.[1], x.match(/\bfor(?:each)?\s*\(?\s*\$?(\w+)\s+in\b/i)?.[1], x.match(/^\s*(\w+)=/)?.[1]]).filter(Boolean);
+const byName = steps.some((x) => END.test(x) && ((FIND.test(x) && !OWN.test(line)) || found.some((v) => new RegExp(`\\$\\{?${v}\\b`).test(x))))
+  || /\bStop-Process\b[^;|&\n]*\s-(?:Process)?Name\b/i.test(line) || /\btaskkill\b[^;|&\n]*(?:\s\/{1,2}im\b|\bimagename\b)/i.test(line)
+  || /(?:^|[;&|(]\s*|\bsudo\s+)killall\s/i.test(line) || /\bwmic\s+process\b[^;|\n]*\bname\b[^;|\n]*\b(?:delete|terminate)\b/i.test(line) || /\bkill-port\s+\d|\bfuser\s+-\w*k/i.test(line)
   || [...line.matchAll(/(?:^|[;&|(]\s*|\bsudo\s+)pkill\s+([^;&|\n]*)/gi)].some(([, a]) => !/(?:^|\s)-P\b/.test(a) && !(/(?:^|\s)-\w*f/.test(a) && /[\\/]/.test(a)));
 if (byName && inProduct(input.cwd || process.cwd())) {
-  console.error('Stopped: this closes programs by name, so it would also close the user\'s other work (their other apps run on Node too). Stop only what you started: keep the process id when you start something, then stop that id and its children. If something else holds the port, leave it running and use another port.');
+  console.error('Stopped: this closes programs by name or by port, so it could close the user\'s other work (their other apps run on Node too). Stop only what you started: keep the process id when you start something, then stop that id and its children. Lost the id? Pick only programs whose CommandLine names this product\'s folder. If something else holds the port, leave it running and use another port.');
   process.exit(2);
 }
 // Cheap test first, so every other command in every other project costs nothing.
