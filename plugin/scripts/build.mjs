@@ -416,7 +416,7 @@ if (cmd === 'first-run') {
   const phase = (() => { try { return JSON.parse(read(ledgerFile)).phase; } catch { return ''; } })();
   // Stopped partway (a power cut): it goes on from there, so the whole build's time would be wrong (C15).
   const time = phase && phase !== 'done' ? 'Carrying on where it stopped. A whole build takes about 30 minutes, so this takes less.' : 'About 30 minutes.';
-  reply({ first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
+  reply({ do: earlier ? 'Say `say` to the founder now, before the next command.' : 'Say `say` to the founder now, then wait for their go before the next command.', first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',
     '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',

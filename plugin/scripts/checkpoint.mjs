@@ -75,4 +75,10 @@ if (moment === 'release') {
   else { recommend = 'none'; why = neverChecked ? 'Nothing is built yet to check.' : `No check is due: ${summary}.`; }
 }
 for (const c of Object.values(cost)) c.say = `about ${c.minutes} minutes (${/^measured/.test(c.source) ? c.source : 'an estimate'})`;
-console.log(JSON.stringify({ moment, recommend, why, since: { lastFull: lastDate, commits, features, lines, risky, skipped, summary }, cost, ...(moment === 'verify' ? {} : { usage: soFar() }) }, null, 1));
+// Handed over ready to say: with the time only in the card, the chat started a 12-minute check without a word (C11).
+const online = /github\.com/.test(spawnSync('git', ['-C', dir, 'remote', '-v'], { encoding: 'utf8' }).stdout ?? '');
+const sayFirst = moment !== 'verify' || recommend === 'none' ? undefined : [
+  `Checking ${recommend === 'full' ? 'the whole app' : 'what changed since the last check'}: it tries every main screen like a customer would, then looks at speed, accessibility and security.`,
+  `It takes ${recommend === 'full' ? cost.full.say : `less than a full check (${cost.full.say})`}.`, soFar(),
+  online ? 'What it finds goes on your list on GitHub.' : 'Your app isn\'t on GitHub, so what it finds will stay on this computer.'].filter(Boolean).join(' ');
+console.log(JSON.stringify({ ...(sayFirst ? { do: 'Say `sayFirst` to the founder now, before you start the check.', sayFirst } : {}), moment, recommend, why, since: { lastFull: lastDate, commits, features, lines, risky, skipped, summary }, cost, ...(moment === 'verify' ? {} : { usage: soFar() }) }, null, 1));

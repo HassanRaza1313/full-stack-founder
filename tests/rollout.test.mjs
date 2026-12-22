@@ -183,3 +183,21 @@ test('a build ends with one thing to do: the question first, the next step only 
   assert.match(card, /Last, the one question: `ask`[^\n]*The next step[^\n]*only after their answer/);
   assert.match(card, /Each yes: say "about 5 minutes"/);
 });
+
+test('before a slow step, the script itself hands the chat the sentence to say: what it covers, its time, what goes out (C11, C15)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { gitRepo, sandbox, script, json } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'app'), { 'product/STATE.md': 'stage: building\nnext: say: verify it\n', 'product/services.json': '{}', 'a.ts': 'x' });
+  const run = (f, ...a) => json(spawnSync('node', [script(f), ...a, '--dir', repo], { env: s.env, encoding: 'utf8' }));
+  const v = run('checkpoint.mjs', 'verify');
+  assert.match(v.sayFirst, /about \d+ minutes/); assert.match(v.sayFirst, /tries every main screen/); assert.match(v.sayFirst, /isn't on GitHub[^.]*stay on this computer/);
+  spawnSync('git', ['-C', repo, 'remote', 'add', 'origin', 'https://github.com/tester/app.git']);
+  assert.match(run('checkpoint.mjs', 'verify').sayFirst, /list on GitHub/);
+  assert.match(run('build.mjs', 'first-run').do, /say `say` to the founder[^.]*before/i);
+});
+
+test('a yes to a backup or a check is never the yes to a release (C14); a clear feature starts without "run it all?" (C17b)', () => {
+  assert.match(read('skills/release/SKILL.md'), /A yes to a check, the labels or a backup isn't that yes/);
+  assert.match(read('skills/ceo/SKILL.md'), /adding a clear feature[^.]*asks nothing[^.]*the write-up/i);
+});
