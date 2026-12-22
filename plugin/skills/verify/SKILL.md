@@ -12,7 +12,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build --product .`.
 
 **Worth it?** `checkpoint.mjs verify --dir .`. `none`, and no "full check" asked: its `why` and time (`cost.full.say`), then **leave it for now** (recommended: `state.mjs set check-skipped=<date>`) or **do it anyway**. Else go on. `changes`: check the changes.
 
-**Headless first:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-run.mjs" --dir .` (`--full` on "full check" or `full`) starts nothing: say its `say`, then run it again with `--told`, in the background. It does steps 0–2 and 4 and replies once: say its `scope` and `why` in one line, then step 3 if it applies, and 5 on. No `claude` CLI: steps 0–4 here.
+**Headless first:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-run.mjs" --dir .` (`--full` on "full check" or `full`) starts nothing: follow its `next`, then `--told`, in the background. It does steps 0–2 and 4 and replies once: say its `scope` and `why` in one line, then step 3 if it applies, and 5 on. No `claude` CLI: steps 0–4 here.
 0. **Scope:** `verify-run.mjs scope --dir .`; scripts always run in full.
 1. **Every scripted check, one call:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/verify.mjs" --dir .`. Read a log only for a failed step. Garbled text: a P2 per file; a high or critical dependency issue: a P1.
 2. **Who sees what** (with a Supabase database): `pnpm exec supabase test db` runs `supabase/tests/access.test.sql`. Any failure is a P1.

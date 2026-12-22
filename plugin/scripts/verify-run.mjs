@@ -46,8 +46,8 @@ if (args._[0] === 'scope') { console.log(JSON.stringify(s, null, 1)); process.ex
 if (!args.told && !args.only) {
   const c = spawnSync(process.execPath, [join(plugin, 'scripts', 'checkpoint.mjs'), 'verify', '--dir', dir], { encoding: 'utf8' });
   let say = ''; try { const j = JSON.parse(c.stdout); if ((j.recommend === 'full') === (s.scope === 'full')) say = j.sayFirst ?? ''; } catch { /* the plain words below */ }
-  console.log(JSON.stringify({ started: false, say: say || 'Checking the app: it tries every main screen like a customer would, then looks at speed, accessibility and security. It takes about 12 minutes (an estimate).',
-    next: 'Nothing has started. Say `say` to the founder in the chat now, then run the same command again with --told.' }, null, 1));
+  console.log(JSON.stringify({ started: false, say: `${say || 'Checking the app: it tries every main screen like a customer would, then looks at speed, accessibility and security. It takes about 12 minutes (an estimate).'}\n\nSay **go** to start.`,
+    next: 'Nothing has started. End your reply with `say` and wait; on their go, run the same command again with --told. Only if they already chose this check knowing its time (from a list that showed it, or in a release): run it with --told now.' }, null, 1));
   process.exit(0);
 }
 

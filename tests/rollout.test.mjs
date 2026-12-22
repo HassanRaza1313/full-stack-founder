@@ -237,5 +237,22 @@ test('a full check can\'t start in silence: the first call starts nothing and ha
   const r = json(spawnSync('node', [script('verify-run.mjs'), '--dir', repo], { env: s.env, encoding: 'utf8' }));
   assert.equal(r.started, false); assert.match(r.say, /about 12 minutes/); assert.match(r.next, /--told/);
   const { existsSync } = await import('node:fs'); assert.ok(!existsSync(join(repo, '.artifacts')), 'nothing started');
-  assert.match(read('skills/verify/SKILL.md'), /starts nothing[^\n]*`say`[^\n]*--told/);
+  assert.match(read('skills/verify/SKILL.md'), /starts nothing[^\n]*`next`[^\n]*--told/);
+});
+
+test('a job picked from the opening list shows its time there; the old "Next step" note never contradicts the current one (C11)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { gitRepo, sandbox, script, json } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'app'), { 'README.md': '# Tiny Tally\n', 'product/services.json': '{}',
+    'product/STATE.md': 'stage: building\nnext: say: verify it\n\n## Where I left off\n- **Done:** the build\n- **Next step:** say "spec it"\n' });
+  const c = json(spawnSync('node', [script(join('hooks', 'session-state.mjs'))], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd: repo }) })).hookSpecificOutput.additionalContext;
+  assert.match(c, /Carry on with Tiny Tally\*\*: verify it, about 12 minutes \(recommended\)/); assert.match(c, /the build/); assert.doesNotMatch(c, /spec it/);
+  const v = json(spawnSync('node', [script('verify-run.mjs'), '--dir', repo], { env: s.env, encoding: 'utf8' }));
+  assert.match(v.say, /Say \*\*go\*\* to start/); assert.match(v.next, /End your reply with `say` and wait/);
+});
+
+test('test conversations can never reach the founder\'s real hosting accounts (C11 put a test app online)', () => {
+  const f = readFileSync(join(import.meta.dirname, 'flows', 'fixtures.mjs'), 'utf8');
+  for (const k of ['CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'STRIPE_API_KEY', 'SENTRY_AUTH_TOKEN']) assert.ok(f.includes(`'${k}'`), k);
 });
