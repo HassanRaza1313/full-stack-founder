@@ -187,7 +187,7 @@ test('build.mjs run: starts each agent headless on its own model, logs what it c
   assert.deepEqual(o.spent, { opus: { agents: 2, minutes: 2 } }, 'time, never dollars: the chat repeats them (E1, C8)');
   const runs = readFileSync(log, 'utf8').trim().split('\n');
   assert.equal(runs.length, 2);
-  assert.match(runs[0], /^-p --model opus --effort high --append-system-prompt-file .*architect\.prompt\.md/);
+  assert.match(runs[0], /^-p --plugin-dir .*plugin --model opus --effort high --append-system-prompt-file .*architect\.prompt\.md/);
 });
 
 test('build.mjs run: an agent stopped by a usage limit runs again after the wait, not counted as a failed try', () => {

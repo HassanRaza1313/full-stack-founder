@@ -18,7 +18,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, parse, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
+import { kebab, fail, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = parseArgs();
@@ -41,7 +41,7 @@ if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) fail(usage);
 const info = repo ? JSON.parse(run('gh', ['repo', 'view', repo, '--json', 'name,description,visibility,defaultBranchRef,primaryLanguage,homepageUrl,isArchived'], { capture: true }).out) : null;
 // The code's folder in the products folder is named like its repo, so every computer finds it from the catalog. A folder
 // with no repo gets the slug ("Party Planner" -> party-planner), which is also its repo name if one is created.
-const toSlug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const toSlug = kebab;
 const slug = args.slug ?? toSlug(info?.name ?? basename(given));
 const folderName = info?.name ?? slug;
 const label = info?.name ?? basename(given);
@@ -239,7 +239,7 @@ const issues = JSON.parse(run('gh', ['issue', 'list', '-R', config.studioRepo, '
 const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const keys = [slug, repo, folderName].filter(Boolean).map(esc).join('|');
 const existing = issues.find((i) => i.state === 'OPEN' && new RegExp(`^(slug|repo|local):\\s*(${keys})\\s*$`, 'mi').test(i.body)) ?? issues.find((i) => new RegExp(`^(slug|repo|local):\\s*(${keys})\\s*$`, 'mi').test(i.body));
-const bodyFile = join(tmpdir(), `studio-adopt-${slug}.md`);
+const bodyFile = join(tmpdir(), `studio-adopt-${slug}-${process.pid}.md`);
 let number;
 if (existing) {
   let body = existing.body.includes('<!-- studio') ? existing.body : `${existing.body}\n\n<!-- studio\n-->`;

@@ -16,7 +16,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `build`. Usually off
    ```
    node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-product.mjs" --slug <slug> --name "<Product Name>"
    ```
-   If it fails, report the step and stop. Never delete half-made work without asking.
+   Cut off before it finished (closed, power cut): the same command starts over and keeps the half-made folder beside it; tell the founder where. It stopped while saving to GitHub, or the check for passwords stopped it: the product is safe on this computer; fix what it names, then run it with `--publish`, which finishes everything that was left. Never delete half-made work without asking.
 3. **Finish in the new repo:**
    0. **Custom stack only:** one `builder` scaffolds the stack (the ADR already decided it; after two failed tries, `architect` takes over) from `docs/adr/0001-architecture.md` (its **Scaffold** section, with each part's official starter), then fills `product/services.json` (`services`, `commands`, `paths`), adds a CI workflow that runs its check and tests, and rewrites the stack-specific parts of `CLAUDE.md` and `docs/engineering.md` for it. Tests pass before the first commit. Then carry straight on with 1 to 8 below: they're part of setup, not a separate step.
    1. **Brief:** the `product-marketing` skill, on `product/plan.md` (and `product/discovery/` only for what the plan links) → `.agents/product-marketing.md`.

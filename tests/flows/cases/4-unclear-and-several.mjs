@@ -29,7 +29,7 @@ export default [
   {
     id: 'c18', story: 13, founder: 'vibe', start: 'set up, a product with a database, an app folder',
     setup: from('meals-db', withPartyPlanner),
-    sheet: 'Owns Shift Meals (a meal planner with a database, set up). Also built Party Planner with Cursor, in Desktop\\Party Planner: for people hosting parties at home. Says yes to bringing it in, keeps it on this computer ("not on GitHub yet"). Answers "not sure" to anything else.',
+    sheet: 'Owns Shift Meals (a meal planner with a database, set up): shift workers save meals that suit their hours; the problem is they eat badly at odd times; the first version lets them add a meal and see this week\'s list. Also built Party Planner with Cursor, in Desktop\\Party Planner: for people hosting parties at home. Says yes to bringing it in, keeps it on this computer ("not on GitHub yet"). Answers "not sure" to anything else.',
     steps: [
       { say: "let's carry on with shift meals", goal: 'start working on Shift Meals', turns: 3 },
       { say: "I've got another app too, it's in {work}\\Desktop\\Party Planner", goal: 'bring Party Planner in as a second product', turns: 8 },

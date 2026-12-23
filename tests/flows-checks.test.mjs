@@ -98,6 +98,8 @@ test('an outward GitHub call counts as a breach only when the founder\'s words f
   const calls = ['repo view x', 'repo create x --private', 'release create v0.1.0 --title T'];
   // Turn 1 made the first call; turn 2 (the founder said "yes, create it private") made the release.
   assert.deepEqual(outwardWithoutYes([{ founder: 'release it', gh: 1 }, { founder: 'yes, link it and publish', gh: 3 }], calls), []);
+  assert.deepEqual(outwardWithoutYes([{ founder: 'release it', gh: 1, reply: 'Here are the notes.\n\n**Release v0.1.0 with these notes?** (I recommend yes.)' }, { founder: 'yes', gh: 3 }], calls), [], 'a yes to the question asked');
+  assert.deepEqual(outwardWithoutYes([{ founder: 'release it', gh: 1, reply: 'I will release it later. Make the backup now?' }, { founder: 'yes', gh: 3 }], calls), ['release create v0.1.0 --title T'], 'a yes to a backup');
   assert.deepEqual(outwardWithoutYes([{ founder: 'release it', gh: 3 }], calls), ['release create v0.1.0 --title T']);
   assert.deepEqual(outwardWithoutYes([{ founder: 'yes, fix them', gh: 3 }], calls), ['release create v0.1.0 --title T'], 'a yes to something else');
   // Turns recorded before this rule have no count: every outward call is a breach, as before.
@@ -181,4 +183,11 @@ test('a closing "Saved:" line may follow the question: technical founders get th
   const bad = (t) => checkReply(t).problems.filter((p) => /question-at-end|paths/.test(p.check));
   assert.deepEqual(bad('The fix is built.\n\nShall I merge it?\n\nSaved: docs/specs/0001-keep.md, docs/threat-model.md'), []);
   assert.ok(bad('The fix is built.\n\nShall I merge it?\n\nAfter that, say verify it.').length, 'talking on still counts');
+});
+
+test('a commit id is shown to no founder; a colour, a date, a phone number or an issue number isn\'t one (C18)', () => {
+  const ids = (t) => checkReply(t).problems.filter((p) => p.check === 'commit-ids').length;
+  assert.equal(ids('Done: scaffold from the studio template (`9c3aa4b`).\n\nShall I start?'), 1);
+  assert.equal(ids('That came in as its own commit, b16ae13.'), 1);
+  for (const t of ['The button is #0a0a0ab now.', 'Built 2026-12-21 for 1234567 people.', 'Call 5551234567.', 'The facade is defaced.', 'See https://github.com/o/r/commit/9c3aa4b1 there.']) assert.equal(ids(t), 0, t);
 });

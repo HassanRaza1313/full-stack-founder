@@ -2,7 +2,8 @@
 // Verify, headless, like the build runner: decides the scope, runs every scripted check (verify.mjs) and the
 // who-sees-what test, then starts the QA (builder) and security (architect) agents at once with claude -p, waits for
 // both (waiting out usage limits), and replies once, in JSON. The chat keeps only that reply.
-//   node verify-run.mjs [--dir .] [--full] [--wait-hours 6] [--only|--skip <steps>, passed to verify.mjs]
+//   node verify-run.mjs [--dir .] [--full]   → { started: false, say, next }: what to tell the founder first
+//   node verify-run.mjs --told [--dir .] [--full] [--wait-hours 6] [--only|--skip <steps>, passed to verify.mjs]
 //   → { scope, base, scripts: { ok, failed }, access, agents: [{ agent, ok, says }], reports, spent }
 //   node verify-run.mjs scope [--dir .] [--full]   → { scope, base, why } only
 import { spawnSync } from 'node:child_process';
@@ -39,6 +40,16 @@ function scope() {
 
 const s = scope();
 if (args._[0] === 'scope') { console.log(JSON.stringify(s, null, 1)); process.exit(0); }
+
+// A check that takes minutes never starts in silence: twice the chat skipped the card's "say the time first" (C11). So
+// the first call starts nothing and hands over the words; a narrow re-run (--only) is quick and just runs.
+if (!args.told && !args.only) {
+  const c = spawnSync(process.execPath, [join(plugin, 'scripts', 'checkpoint.mjs'), 'verify', '--dir', dir], { encoding: 'utf8' });
+  let say = ''; try { const j = JSON.parse(c.stdout); if ((j.recommend === 'full') === (s.scope === 'full')) say = j.sayFirst ?? ''; } catch { /* the plain words below */ }
+  console.log(JSON.stringify({ started: false, say: `${say || 'Checking the app: it tries every main screen like a customer would, then looks at speed, accessibility and security. It takes about 12 minutes (an estimate).'}\n\nSay **go** to start.`,
+    next: 'Nothing has started. End your reply with `say` and wait; on their go, run the same command again with --told. Only if they already chose this check knowing its time (from a list that showed it, or in a release): run it with --told now.' }, null, 1));
+  process.exit(0);
+}
 
 const folder = join(dir, '.artifacts', date, 'verify-run');
 mkdirSync(folder, { recursive: true });

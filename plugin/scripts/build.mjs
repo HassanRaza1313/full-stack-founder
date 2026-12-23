@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { headless } from './headless.mjs';
-import { fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
+import { kebab, fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -44,6 +44,16 @@ const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); 
 const save = (l) => { mkdirSync(b, { recursive: true }); writeFileSync(ledgerFile, `${JSON.stringify(l, null, 1)}\n`); };
 const now = () => new Date().toISOString();
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// Windows refuses to move what another program has open (a report in an editor, a virus scanner): try for 3 seconds, then say so.
+function move(from, to) {
+  for (let i = 0; ; i++) {
+    try { return renameSync(from, to); } catch (e) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      if (i >= 30) fail(`Couldn't move ${from} aside: another program has something in it open (an editor, a terminal, a file window). Close it, then run this again.`);
+      sleep(100);
+    }
+  }
+}
 /** A shell line in a folder: exit code and output. */
 const sh = (line, cwd = dir, env = {}) => {
   const r = spawnSync(line, { cwd, shell: true, encoding: 'utf8', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', ...env }, timeout: 25 * 60_000, maxBuffer: 64 * 1024 * 1024 });
@@ -325,7 +335,7 @@ async function checkPending(L) {
       // A builder that found the ticket itself wrong hands it straight to the architect: another builder try can't fix it.
       const handBack = join(b, `needs-architect-${item.id}.md`);
       const said = read(handBack).trim();
-      if (said) renameSync(handBack, `${handBack}.${t.tries}`);
+      if (said) move(handBack, `${handBack}.${t.tries}`);
       const why = problems.length ? said : ''; // work that passed is green, whatever the note says
       if (why) problems.push(`The builder stopped: "needs architect". ${why}`);
       if (problems.length) Object.assign(t, { status: 'open', feedback: problems.join('\n\n').slice(0, 3000), escalate: t.tries >= ROUNDS || Boolean(why), w: item.w });
@@ -416,7 +426,7 @@ if (cmd === 'first-run') {
   const phase = (() => { try { return JSON.parse(read(ledgerFile)).phase; } catch { return ''; } })();
   // Stopped partway (a power cut): it goes on from there, so the whole build's time would be wrong (C15).
   const time = phase && phase !== 'done' ? 'Carrying on where it stopped. A whole build takes about 30 minutes, so this takes less.' : 'About 30 minutes.';
-  reply({ first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
+  reply({ do: earlier ? 'Say `say` to the founder now, before the next command.' : 'Say `say` to the founder now, then wait for their go before the next command.', first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
     'Before your first build, three things to know:',
     '- It takes about 20–40 minutes. You can leave it running.',
     '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',
@@ -442,14 +452,14 @@ if (!existsSync(join(dir, '.git'))) fail(`${dir} isn't a git repo.`);
 let L = (() => { try { return JSON.parse(read(ledgerFile)); } catch { return null; } })();
 if (!L || L.phase === 'done') {
   // A new build: last build's files move aside, then a branch of its own and the commit the review diffs from.
-  if (L) renameSync(b, `${b}-${L.finished?.slice(0, 19).replace(/[:T]/g, '-') ?? Date.now()}`);
+  if (L) move(b, `${b}-${L.finished?.slice(0, 19).replace(/[:T]/g, '-') ?? Date.now()}`);
   const current = git('branch --show-current');
   const main = git('symbolic-ref --short refs/remotes/origin/HEAD').replace(/^origin\//, '') || 'main';
   // Named after the feature: docs/specs/0001-reset-a-tally.md → reset-a-tally; features/reset/spec.md → reset.
   const file = args.spec ? basename(args.spec).replace(/\.md$/i, '').replace(/^\d+-/, '') : '';
   const named = file ? (file.toLowerCase() === 'spec' ? basename(dirname(resolve(dir, args.spec))) : file) : '';
   // A branch name git and the shell both take, whatever the file is called.
-  const name = named.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `build-${new Date().toISOString().slice(0, 10)}`;
+  const name = kebab(named) || `build-${new Date().toISOString().slice(0, 10)}`;
   const branch = current && ![main, 'main', 'master'].includes(current) ? current : `build/${name}`;
   if (branch !== current) sh(`git switch -c ${quote(branch)}`);
   if (git('branch --show-current') !== branch) fail(`Couldn't make the build branch ${branch} (does it exist already?). Switch to it, or to a new branch, and run next again.`);

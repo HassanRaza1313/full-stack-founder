@@ -15,6 +15,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { newestVersion } from './lib.mjs';
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const vendorDir = join(pluginRoot, 'vendor');
@@ -64,7 +65,7 @@ function locate(paths, name, hint) {
 
 function newestTag(repo) {
   const out = git(['ls-remote', '--tags', '--refs', '--sort=-v:refname', `https://github.com/${repo}`]);
-  return out ? out.split('\n')[0].split('refs/tags/')[1] : null;
+  return newestVersion(out ?? '');
 }
 
 function sync(slug) {
@@ -157,7 +158,13 @@ async function check() {
       return moved ? `${n} moved to ${moved.replace('/SKILL.md', '')}` : `${n} removed`;
     });
     broken += gone.length;
-    const newer = tag && tag !== e.ref ? `newer version ${tag} (pinned ${e.ref ?? e.sha.slice(0, 7)})` : '';
+    // Pinned to a commit (no version tags): did any skill we carry change since we copied it?
+    const touched = tag || e.ref ? [] : (await Promise.all(Object.entries(e.skills).map(async ([n, s]) => {
+      const last = async (at) => { const r = await fetch(`https://api.github.com/repos/${e.repo}/commits?per_page=1&sha=${at}&path=${encodeURIComponent(s.path)}`, { headers }); return r.ok ? (await r.json())[0]?.sha : ''; };
+      const [ours, theirs] = await Promise.all([last(e.sha), last('HEAD')]);
+      return ours && theirs && ours !== theirs ? n : '';
+    }))).filter(Boolean);
+    const newer = touched.length ? `changed since the pin: ${touched.join(', ')}` : tag && tag !== e.ref ? `newer version ${tag} (pinned ${e.ref ?? e.sha.slice(0, 7)})` : '';
     if (gone.length || newer) lines.push(`- **${slug}** (${e.repo}): ${[newer, ...gone].filter(Boolean).join('; ')}`);
   }
   console.log(lines.length ? `## Upstream changes since the pins\n\n${lines.join('\n')}\n\nNext: \`vendor.mjs sync <repo> --latest\`, run the evals, release if nothing regressed.` : 'All pins are current; every pinned skill still exists upstream.');

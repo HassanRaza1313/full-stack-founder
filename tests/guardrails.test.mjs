@@ -155,7 +155,7 @@ test('verify-run.mjs: picks the scope by verify\'s rules, runs the scripts, then
   const git = (...a) => spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
   put('product/services.json', '{"commands":{}}'); put('.gitignore', '.artifacts/\n'); put('src/a.ts', 'export const a = 1;\n');
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'start');
-  const run = (...a) => spawnSync('node', [script('verify-run.mjs'), ...a, '--dir', dir], { encoding: 'utf8', env: { ...env, FOUNDER_CLAUDE: `node "${dir}-claude.mjs"` } });
+  const run = (...a) => spawnSync('node', [script('verify-run.mjs'), ...a, '--told', '--dir', dir], { encoding: 'utf8', env: { ...env, FOUNDER_CLAUDE: `node "${dir}-claude.mjs"` } });
   const scope = () => JSON.parse(run('scope').stdout);
   assert.deepEqual(scope(), { scope: 'full', base: '', why: 'the first full check' });
   const today = new Date().toLocaleDateString('en-CA');

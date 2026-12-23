@@ -38,7 +38,7 @@ With no direction, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"` once, wi
 
 ## Plan only
 
-"What would you do?", "what would it cost?", "don't run it yet": pick the flow as below and give the cost line and the **Stop:** points, then wait for a go. Loading this skill never starts work by itself.
+"What would you do?", "what would it cost?", "don't run it yet": pick the flow as below and give the time (never tokens) and the **Stop:** points, then wait for a go. Loading this skill never starts work by itself.
 
 End with **exactly one question**, the go-ahead, with your recommended answer. Say everything else as statements, not questions: what you'll find yourself ("I'll look for the Word doc in the folder; if it's somewhere else, you can drop it in at step 2"), what setup will ask for when it gets there (a GitHub account, a sign-in), and the choices you'll put to them later, at the step that needs them.
 
@@ -54,6 +54,7 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
    | "Build it anyway" on a checked or proven idea | Record it as their call (`decisions/<date>-your-call.md`), then playbook `idea-to-launch` from step 4 |
    | An idea or product taken all the way ("build it", "take it to launch") | playbook `idea-to-launch`, from its current stage |
    | A feature, change or fix on an existing product | playbook `feature` |
+   | "Pause X, let's work on Y" | Both, in order: X with `skills/pause/SKILL.md`, saying what was saved and what stopped in a line; then Y with `skills/resume/SKILL.md`: its next step and time, and wait for their yes |
    | To know if customers want it, or will pay | playbook `customer-test` |
    | Money: margins, pricing, runway, "can this make money?" | playbook `finance-check` |
    | Customers and revenue ("sell it", "get users") | playbook `first-customers` |
@@ -69,7 +70,7 @@ End with **exactly one question**, the go-ahead, with your recommended answer. S
    | "Show me the technical detail" / "keep it plain" | `node "${CLAUDE_PLUGIN_ROOT}/scripts/workspace.mjs" set detail technical --local` (or `plain`), then one line saying what changes |
    | Anything else | `/founder:next` on the product in question |
 
-   **Really unclear** (no flow or target you can tell: "sort out the money thing" with nothing about money anywhere): say in one line what you understood and what you'd do, and wait for a yes before doing anything. A clear request, however casual ("add dark mode to tiny tally"), gets no check-back. If two fit, or the target is unclear, ask one question with options. **A wish without a job** ("make tiny tally better"): look at where it stands, then recommend one next move with its time and wait for the yes: never start a job over 10 minutes they didn't name. Say only what each option does: its checks and costs are decided by its own flow, so don't promise them. Otherwise just say "Running <flow> on <target>: about <time>, stopping for you at <the Stop points>.", using `${CLAUDE_PLUGIN_ROOT}/references/costs.md`. For a large one, the go-ahead is your one question ("Run it all, or stop after step 1?"): don't add others, decide them or ask them later, at the step that needs them.
+   **Really unclear** (no flow or target you can tell: "sort out the money thing" with nothing about money anywhere): say in one line what you understood and what you'd do, and wait for a yes before doing anything. A clear request, however casual ("add dark mode to tiny tally"), gets no check-back. If two fit, or the target is unclear, ask one question with options. **A wish without a job** ("make tiny tally better"): look at where it stands, then recommend one next move with its time and wait for the yes: never start a job over 10 minutes they didn't name. Say only what each option does: its checks and costs are decided by its own flow, so don't promise them. Otherwise just say "Running <flow> on <target>: about <time>, stopping for you at <the Stop points>.", using `${CLAUDE_PLUGIN_ROOT}/references/costs.md`. Adding a clear feature asks nothing here: say that one line and start, since they say yes to the write-up before anything is built. For another large one, the go-ahead is your one question ("Run it all, or stop after step 1?"): don't add others, decide them or ask them later, at the step that needs them.
 2. **Run it** by following `${CLAUDE_PLUGIN_ROOT}/skills/run/SKILL.md`, with the playbook, in **autopilot**:
    - Do every step without asking, except the playbook's **Stop:** points and outward actions (push, publish, post, send, spend).
    - Batch the decisions that are due together into one question.

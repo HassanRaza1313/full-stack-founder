@@ -88,7 +88,7 @@ const docker = !has('docker') ? 'none' : spawnSync('docker info', { shell: true,
 const whyNot = {
   ratchet: 'no lint ratchet (.biome/ratchet.mjs)', gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
   advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
-  zap: !commands.url ? 'no web address (commands.url) to scan' : docker === 'off' ? 'Docker is installed but not running: open it, then verify.mjs --only zap' : docker === 'none' ? 'Docker isn\'t installed (the attack scan needs it)' : `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap`,
+  zap: !commands.url ? 'no web address (commands.url) to scan' : docker === 'off' ? 'Docker is installed but not running (say "Docker, a free app the attack scan runs in"): open it, then verify.mjs --only zap' : docker === 'none' ? 'Docker isn\'t installed (say "Docker, a free app the attack scan runs in")' : `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap`,
 };
 
 const results = [];

@@ -29,7 +29,7 @@ const runName = args.run ?? new Date().toISOString().slice(0, 10);
 const runDir = join(process.env.FLOW_OUT ?? resolve(repo, '..', '_smoke', 'flows'), runName);
 const ledgerFile = join(runDir, 'run.json');
 const CLAUDE = process.env.FLOW_CLAUDE || 'claude';
-export const RELAYED = /\b(hit|reached) (its|your|the account's) [\w -]*limit\b.{0,200}\b(reset|resets)\b|\busage limit (was|has been) reached\b/is;
+export const RELAYED = /(?<!\b(?:can|could|may|might|would|will|to|if it|if you) )\b(hit|reached) (its|your|the account's) [\w -]*limit\b.{0,200}\b(reset|resets)\b|\busage limit (was|has been) reached\b/is;
 const WAIT_MS = Number(process.env.FLOW_LIMIT_WAIT_MS ?? 15 * 60_000);
 // A usage limit stops the run by default (the founder restarts it with --resume); FLOW_LIMIT_MAX_HOURS waits instead.
 const WAIT_MAX_MS = Number(process.env.FLOW_LIMIT_MAX_HOURS ?? 0) * 3600_000;
@@ -41,7 +41,16 @@ const say = (line) => console.log(`${now().slice(11, 16)} ${line}`);
 // --- The record of the run: saved after every turn, so nothing done is ever redone -------------------------------
 mkdirSync(runDir, { recursive: true });
 const L = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, 'utf8')) : { run: runName, started: now(), cases: {} };
-function save() { const tmp = `${ledgerFile}.tmp`; writeFileSync(tmp, JSON.stringify(L, null, 1)); renameSync(tmp, ledgerFile); }
+function save() {
+  const tmp = `${ledgerFile}.tmp`; writeFileSync(tmp, JSON.stringify(L, null, 1));
+  // Windows refuses to replace a file while anything reads it (--status, a test, a virus scanner): try again for up to 5 s.
+  for (let i = 0; ; i++) {
+    try { renameSync(tmp, ledgerFile); return; } catch (e) {
+      if (i >= 100 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+}
 
 // One runner per run: a second copy (the Startup file and the autopilot both resuming after a reboot) exits at once.
 const pidFile = join(runDir, 'runner.pid');
@@ -81,6 +90,8 @@ async function claude(argv, input, cwd, env = process.env) {
     // say the same words again.
     const relayed = argv.includes('--plugin-dir') && RELAYED.test(String(text ?? ''));
     const limited = ((r.code !== 0 || j?.is_error || !j) && LIMIT.test(text)) || relayed;
+    // Killed half-way (a power cut takes the chat first, this runner a moment later): no answer, so no turn.
+    if (!limited && !j && r.code !== 0) throw new Error(`A call ended without an answer: stopped (the turn isn't recorded). Run again with --resume. ${String(text).trim().slice(-200)}`);
     if (!limited) return { ok: r.code === 0 && j && !j.is_error, text: String(text ?? ''), session: j?.session_id ?? '', cost: j?.total_cost_usd ?? 0 };
     if (Date.now() >= until) throw new Error(`Usage limit reached: stopped (the turn isn't recorded). Run again with --resume once it resets.`);
     say(`Usage limit: waiting, checking every ${Math.round(WAIT_MS / 60_000) || '<1'} min…`);

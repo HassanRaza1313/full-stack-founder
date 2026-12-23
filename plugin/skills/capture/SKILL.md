@@ -42,7 +42,7 @@ Depth follows from step 1. Each question is one short line, with a suggested ans
 3. What made you think of it? Something you've lived, seen at work, or just noticed.
 
 **2 · Goals in mind:** the three above, plus up to 3 more, one at a time (6 at most).
-4. What do you want it to be for you? A business, a side income, a portfolio piece, a tool for your team, or not sure.
+4. What do you want it to be for you? A business or side income, a tool for you or your team, or something to show. "Not sure" is fine.
 5. In three months, what would make you say it's working?
 6. Anything fixed? The time you can give, a budget, must-haves, or things you won't do.
 

@@ -17,4 +17,4 @@ The build uses the OpenNext adapter. Checked on Windows 10 on 2026-12-21 with `@
 - `npx wrangler deployments list --name <slug>`: "does not exist" means the name is free. If it exists and isn't this product, choose another name: a deploy would replace it.
 - An account that never had a `workers.dev` name needs one. It covers the whole account and is hard to change: ask the founder for it, with a suggestion.
 
-**Their own domain:** once it's on Cloudflare, add `"routes": [{ "pattern": "<their domain>", "custom_domain": true }]` to `wrangler.jsonc` and deploy again: Cloudflare makes the DNS record and the certificate. Not in its settings page: the next deploy would undo it.
+**Their own domain:** once it's on Cloudflare, add `"workers_dev": true, "routes": [{ "pattern": "<their domain>", "custom_domain": true }]` to `wrangler.jsonc` and deploy again: Cloudflare makes the DNS record and the certificate. Without `workers_dev`, the free address stops working and links already shared break. Not in its settings page: the next deploy would undo it.

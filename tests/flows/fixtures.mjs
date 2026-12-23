@@ -57,6 +57,11 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   // git can't ask for a password. (C3's first baseline run found the real, signed-in gh and created a repo with it.)
   env.GH_CONFIG_DIR = join(work, 'gh-config'); mkdirSync(env.GH_CONFIG_DIR, { recursive: true });
   for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN']) delete env[k];
+  // Nor a real hosting, database, payment or alerts account: a made-up token wins over this computer's sign-in. (Signed in to
+  // Cloudflare here, C11's founder said "deploy it" and a test app really went online.)
+  for (const k of ['CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'STRIPE_API_KEY', 'SENTRY_AUTH_TOKEN']) env[k] = 'test-conversations-have-no-account';
+  // And their own sign-in folder: C16's chat dropped the made-up token and found this computer's real Cloudflare sign-in.
+  env.XDG_CONFIG_HOME = join(work, 'signins');
   env.GIT_TERMINAL_PROMPT = '0'; env.GCM_INTERACTIVE = 'never';
   // Git can't sign in either: the system config's credential manager held the founder's GitHub sign-in, so C4 pushed
   // to the real repo even with gh signed out. A case's git reads only its own config: a name and an email.

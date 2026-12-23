@@ -31,6 +31,78 @@
             "if": "Bash(git *)",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(taskkill *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(pkill *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(killall *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(powershell *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(wmic *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(kill *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(pgrep *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(lsof *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(fuser *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(ps *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Bash(npx kill-port *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/secret-check.mjs\"",
+            "timeout": 60
           }
         ]
       },

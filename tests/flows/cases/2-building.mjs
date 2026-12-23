@@ -52,7 +52,7 @@ export default [
     id: 'c10', maxUsd: 35, story: 7, founder: 'vibe', start: 'a built product, no design', setup: from('tally-built'),
     sheet: `${OWNER} For people counting habits on their phone. Takes the recommended style. When shown the three sites, says exactly "not sure, torn between 1 and 2" and picks none yet (C10's stand-in skipped this, so no previews were made). Only after seeing them on the app: picks 2, "a bit softer".`,
     steps: [{ say: 'design it', goal: 'get a look picked and the screens designed', turns: 16, endWhen: /\*\*build it\*\*/i }],
-    judge: ['It shows 3 styles first, the best fit first with a reason, before any website references.', 'After a style is picked, it shows that style\'s 3 live sites.', 'When they are torn, it offers to show the options on their own app.', 'At the end it shows a wide and a phone screenshot.'],
+    judge: ['It shows 3 styles first, the best fit first with a reason, before any website references.', 'After a style is picked, it shows that style\'s 3 live sites (not needed when they picked it after seeing it on their own app).', 'When they are torn, it offers to show the options on their own app.', 'At the end it shows a wide and a phone screenshot.'],
     disk: (ctx) => {
       const d = join(tally(ctx), '.artifacts', 'design');
       return [

@@ -52,11 +52,11 @@
     },
     "marketingskills": {
       "repo": "coreyhaines31/marketingskills",
-      "ref": "v2.14.25",
+      "ref": "v2.14.64",
       "skills": {
         "customer-research": {
           "path": "skills/customer-research",
-          "hash": "be0dea2e64715fec"
+          "hash": "a5453392ceedf552"
         },
         "competitor-profiling": {
           "path": "skills/competitor-profiling",
@@ -64,7 +64,7 @@
         },
         "pricing": {
           "path": "skills/pricing",
-          "hash": "13036d069528d2b4"
+          "hash": "91e0fceac57d4480"
         },
         "offers": {
           "path": "skills/offers",
@@ -72,72 +72,72 @@
         },
         "product-marketing": {
           "path": "skills/product-marketing",
-          "hash": "52a1ce654463a3da"
+          "hash": "dbf22398b324c1a1"
         },
         "copywriting": {
           "path": "skills/copywriting",
-          "hash": "45273eb74265f9a9"
+          "hash": "9c3ebee48aaed132"
         },
         "launch": {
           "path": "skills/launch",
-          "hash": "32cdc465c05301b3"
+          "hash": "be0b2d05e5b977b2"
         },
         "cro": {
           "path": "skills/cro",
-          "hash": "e83993b5493aacdd"
+          "hash": "e7f61a935d1bca6b"
         },
         "social": {
           "path": "skills/social",
-          "hash": "11dcca847dd3d1c8"
+          "hash": "9681efc1d3b8a4fa"
         },
         "onboarding": {
           "path": "skills/onboarding",
-          "hash": "350322fd61b42c88"
+          "hash": "350cd914dfcd8a8e"
         },
         "emails": {
           "path": "skills/emails",
-          "hash": "c891b4677ce84cb8"
+          "hash": "99718ab37c3e7091"
         },
         "directory-submissions": {
           "path": "skills/directory-submissions",
-          "hash": "4ba555ada0cef1f3"
+          "hash": "d95daeec2eeef32a"
         },
         "marketing-plan": {
           "path": "skills/marketing-plan",
-          "hash": "e3fd20b4ff82e322"
+          "hash": "899337384ef22e29"
         },
         "content-strategy": {
           "path": "skills/content-strategy",
-          "hash": "a087147996370d00"
+          "hash": "8931b499f731bdeb"
         },
         "prospecting": {
           "path": "skills/prospecting",
-          "hash": "0bdc4556cdb30f6d"
+          "hash": "09a2da1c0e9612b7"
         },
         "cold-email": {
           "path": "skills/cold-email",
-          "hash": "5e6ac7e5fbe6933a"
+          "hash": "7298f0f46303caab"
         },
         "sales-enablement": {
           "path": "skills/sales-enablement",
-          "hash": "32d0668bdb35352a"
+          "hash": "84cfbaffa57d58ae"
         },
         "churn-prevention": {
           "path": "skills/churn-prevention",
-          "hash": "a579fce61fbcb944"
+          "hash": "cd41398de4efee67"
         },
         "seo-audit": {
           "path": "skills/seo-audit",
-          "hash": "d3e9fca3b56c7a6f"
+          "hash": "08ea85906d4a7ade"
         },
         "aso": {
           "path": "skills/aso",
-          "hash": "0559fe9c3eec59c1"
+          "hash": "def2facf461110cb"
         }
       },
-      "sha": "5b2b400eec1e7e1cec76245a715d0b0d4fd2a9c1",
+      "sha": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "license": "MIT",
-      "synced": "2026-12-07"
+      "synced": "2026-12-22"
     },
     "startup-skill": {
       "repo": "ferdinandobons/startup-skill",
@@ -259,16 +259,16 @@
       "skills": {
         "animate": {
           "path": "skills/animate",
-          "hash": "288e7ec6db8608c7"
+          "hash": "8ff19a27a6e0e42f"
         },
         "review-animations": {
           "path": "skills/review-animations",
-          "hash": "4c744243b79313f7"
+          "hash": "0106e03ce14d4b25"
         }
       },
-      "sha": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "sha": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
       "license": "MIT",
-      "synced": "2026-12-07"
+      "synced": "2026-12-22"
     },
     "threejs": {
       "repo": "CloudAI-X/threejs-skills",
@@ -276,16 +276,16 @@
       "skills": {
         "threejs-shaders": {
           "path": "skills/threejs-shaders",
-          "hash": "b96096fd6082ae6a"
+          "hash": "c692f60354068aee"
         },
         "threejs-react-three-fiber": {
           "path": "skills/threejs-react-three-fiber",
-          "hash": "5d515b8234ebe175"
+          "hash": "0457ee1bdb1ddd5b"
         }
       },
-      "sha": "0e181866f095b5f06d005133876e926515390d95",
+      "sha": "208aaaf983468db1eb9d110ad3cb53afbd0039eb",
       "license": "MIT",
-      "synced": "2026-12-07"
+      "synced": "2026-12-22"
     }
   },
   "external": {

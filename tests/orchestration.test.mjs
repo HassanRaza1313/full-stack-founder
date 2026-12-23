@@ -166,8 +166,8 @@ test('session-state hook: a product session gets its state, an opening choice an
   assert.match(c, /next: say: design it/);
   assert.match(c, /\*\*Done:\*\* the spec/);
   // The opening: only when the first message doesn't say what to do; the product first, recommended; at most 4 lines.
-  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, just do that: anything about their products, ideas or code goes through \/founder:ceo/);
-  assert.match(c, /1\. \*\*Carry on with Shop\*\*: design it \(recommended\)\n2\. \*\*Something new:\*\* an idea of yours, or "\*\*find me ideas\*\*"\n3\. \*\*Not sure:\*\*/);
+  assert.match(c, /doesn't say what to do, show this choice\. If it asks for something, do it: anything about their products, ideas or code goes through \/founder:ceo/);
+  assert.match(c, /1\. \*\*Carry on with Shop\*\*: design it, about 20 minutes \(recommended\)\n2\. \*\*Something new:\*\* an idea of yours, or "\*\*find me ideas\*\*"\n3\. \*\*Not sure:\*\*/);
   assert.doesNotMatch(c, /Another project/, 'no other projects, so no such option');
   // One tip, fitting the next step, and never the same one twice.
   assert.match(c, /One tip for this session[^\n]*natural pause[^\n]*\*\*see it on my app\*\*/);
@@ -185,12 +185,14 @@ test('session-state hook: a product session gets its state, an opening choice an
   const plain = gitRepo(join(s.root, 'notes'), { 'a.md': 'x' });
   c = ctx(plain);
   assert.match(c, /most recent first: Rota Meals, Pack\./);
-  assert.match(c, /1\. \*\*Carry on with Rota Meals\*\*: verify it \(recommended\)\n2\. \*\*Another project\*\* \(1 more; list them only if picked\)\n3\. \*\*Something new/);
+  assert.match(c, /1\. \*\*Carry on with Rota Meals\*\*: verify it \(every screen, speed, security\), about 12 minutes \(recommended\)\n2\. \*\*Another project\*\* \(1 more; list them only if picked\)\n3\. \*\*Something new/);
   // A long next step shows only its first step.
   utimesSync(join(products, 'pack', 'product', 'STATE.md'), new Date(), new Date());
   assert.match(ctx(plain), /1\. \*\*Carry on with Pack\*\*: the outside-test prerequisites in HANDOFF\.md \(recommended\)/);
   // Cheap: a few hundred tokens, and quick.
-  assert.ok(c.length < 1200, `${c.length} characters`);
+  // The folder's path isn't ours to shorten, and it's longer on some computers: measured without it.
+  const ours = c.replaceAll(s.root.replaceAll('\\', '/'), '');
+  assert.ok(ours.length < 1150, `${ours.length} characters`);
   const t0 = Date.now(); ctx(plain); assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
   // No workspace products and not a product: silent, as before.
   const bare = sandbox();
@@ -429,6 +431,7 @@ test('state.mjs: a new next step replaces the old one everywhere a session reads
   const r = s.run('state.mjs', ['set', 'next=say: verify it', '--dir', repo]);
   assert.equal(r.status, 0, r.stderr);
   const seen = spawnSync('node', [join(plugin, 'scripts', 'hooks', 'session-state.mjs')], { env: s.env, encoding: 'utf8', input: JSON.stringify({ cwd: repo }) }).stdout;
-  assert.match(seen, /Next step:\*\* say: verify it/);
+  assert.match(readFileSync(join(repo, 'product', 'STATE.md'), 'utf8'), /Next step:\*\* say: verify it/);
+  assert.match(seen, /next: say: verify it/);
   assert.doesNotMatch(seen, /spec it/);
 });

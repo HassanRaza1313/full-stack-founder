@@ -194,6 +194,13 @@ export function lintSkipsClaude(dir) {
   writeFileSync(file, `${JSON.stringify(b, null, 2)}\n`);
   run('pnpm', ['exec', 'biome', 'format', '--write', 'biome.json'], { cwd: dir, capture: true, allowFail: true }); // its own style
 }
+/** The newest version tag in `git ls-remote --tags --sort=-v:refname` output; a tag with no version number doesn't count. */
+export const newestVersion = (out) => out.split('\n').map((l) => l.split('refs/tags/')[1]).find((t) => /\d+\.\d+/.test(t ?? '')) ?? null;
+
+/** A name as a folder and GitHub name: "Émile's Café" is emile-s-cafe. Empty when it has no Latin letters or digits. */
+const PLAIN = { ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' }; // letters that don't come apart
+export const kebab = (s) => s.toLowerCase().replace(/[øßæœłđðþı]/g, (c) => PLAIN[c]).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export const step = (msg) => console.log(`\n-> ${msg}`);
 export function fail(msg) {
   console.error(msg);

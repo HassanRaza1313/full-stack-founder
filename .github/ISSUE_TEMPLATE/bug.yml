@@ -1,0 +1,38 @@
+name: Something went wrong
+description: It stopped, did the wrong thing, or said something you couldn't follow
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Anyone can read this. Please leave out keys, passwords, customers' data and ideas you want to keep private. For a security problem, use **Report a vulnerability** on the Security tab instead.
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What did you want to do?
+      placeholder: I said "check my idea" …
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead?
+      description: Copy the last thing it said, or describe it.
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Your computer
+      options: [Windows, Mac, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: The plugin's version
+      description: Type "claude plugin list" in a terminal. "Not sure" is fine.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use Claude Code?
+      options: [Desktop app, Terminal, VS Code or another editor, Not sure]

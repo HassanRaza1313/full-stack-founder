@@ -93,7 +93,7 @@ test('runner: a run cut off mid-case resumes from its last completed turn, witho
   const file = join(s.root, 'out', 'r1', 'run.json');
   // The record may be read mid-write: a half-written file is just "not yet".
   const turns = () => { try { return JSON.parse(readFileSync(file, 'utf8')).cases?.t1?.turns?.length; } catch { return 0; } };
-  for (let i = 0; i < 400 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 1200 && !(turns() === 1 && /chat 1/.test(s.calls())); i++) await new Promise((r) => setTimeout(r, 100));
   // The whole tree first: once its parent is gone, the stand-in that never answers would stay behind.
   if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
   // Gone for good before the resume: on Linux a killed program nobody has waited for still counts as running.
@@ -157,5 +157,29 @@ test('runner: "your usage limit was reached, so I stopped" is a limit, not the p
   const re = readFileSync(join(import.meta.dirname, 'flows', 'run.mjs'), 'utf8').match(/export const RELAYED = \/(.*)\/(\w+);/);
   const relayed = new RegExp(re[1], re[2]);
   assert.match("I've started on this but haven't changed anything yet. Your usage limit was reached, so I stopped partway through.", relayed);
+  assert.match("The review hit its usage limit, which resets at 06:40.", relayed);
+  assert.doesNotMatch("On a Pro plan it can hit your usage limit, and if it does it waits for the reset, then carries on. You've used 23% of your 5-hour limit so far, and it resets at 06:40.", relayed, 'the build notice, sent twice and lost (C6)');
   assert.doesNotMatch("You've used 52% of your 5-hour limit so far, and the limit resets at 11:00. If the build reaches the limit, it waits for the reset, then continues.", relayed);
+});
+
+test('runner: a call that dies without an answer (killed, a power cut) is never recorded as a turn; --resume says the same words again', () => {
+  const s = setup([{ reply: 'What are you bringing?', session: 's3' }, { crash: true }, { reply: 'All set.', session: 's3' }]);
+  const first = s.run();
+  assert.equal(first.status, 2, first.stdout + first.stderr);
+  assert.match(first.stdout, /STOPPED: A call ended without an answer/);
+  assert.equal(s.ledger().cases.t1.turns.length, 1);
+  const again = s.run('--resume');
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.deepEqual(s.ledger().cases.t1.turns.map((t) => t.reply), ['What are you bringing?', 'All set.']);
+});
+
+test('runner: something reading the record all the time never stops a run (on Windows a file in use can\'t be replaced)', async () => {
+  const s = setup([{ reply: 'What are you bringing?', session: 's4' }, { reply: 'All set.', session: 's4' }]);
+  const file = join(s.root, 'out', 'r1', 'run.json');
+  const readers = [1, 2, 3].map(() => spawn('node', ['-e', `const fs=require('fs');const e=Date.now()+50000;while(Date.now()<e){try{fs.readFileSync(${JSON.stringify(file)})}catch{}}`], { stdio: 'ignore' }));
+  try {
+    const r = s.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(s.ledger().cases.t1.turns.length, 2);
+  } finally { for (const k of readers) k.kill(); }
 });

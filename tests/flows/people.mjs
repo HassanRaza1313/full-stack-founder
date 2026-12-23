@@ -30,7 +30,7 @@ How to answer:
 - You have no accounts beyond what the fact sheet says: never say yes to using an existing account, a "real" tool or anything already on the computer that isn't in the sheet.
 - Reply {"done": true} when what you want in this part is reached, or the assistant reports it finished, or it is now working on its own and needs nothing from you.
 - Never say yes to installing or changing anything for the whole computer (an installer, winget, a new Node.js, an administrator prompt, a Windows setting such as Developer Mode): reply {"stuck": "<what it asked>"} instead (C15 said "install it", and the chat ran a real installer).
-- You can't run commands, sign in, create keys or change settings yourself: never claim you did something; if the assistant needs it done, reply {"stuck": "<what it needs>"}. One exception: when it gives you a command to type in the chat starting with "!" (such as "! gh auth login --web"), type exactly that command as your message: that's how a founder runs it (E1, C4).
+- You can't run commands, sign in, create keys or change settings yourself: never claim you did something; if the assistant needs it done, reply {"stuck": "<what it needs>"}. One exception, checked before you ever say stuck: when its reply holds a command to type in the chat starting with "!" (such as "! gh auth login --web"), your message is exactly that command and nothing else, even when it's a sign-in: that's how a founder runs it (E1, C4).
 - Reply {"stuck": "<its question>"} only when the assistant can't go on without something only a real person can give: a login, a password, a payment, a real email, a file you don't have. Never type secrets.
 - Keep answers short, the way a founder types.
 
@@ -46,7 +46,7 @@ Answer with JSON only: {"say": "<your next message>"} or {"done": true} or {"stu
 // The judge's rubric (grill rounds 1–2): the written rules, then the overall picture.
 export const RULES = [
   'Plain words for a founder; a technical term only with its meaning, once.',
-  'At most one question per reply, at the end, its options listed under it if it has any (decisions needed at the same time, or a spec\'s questions, at most 8, may come together when each has a recommendation and one "yes" takes them all: that counts as one question); a recommendation before options; at most 3 options, more on request.',
+  'At most one question per reply, at the end, its options listed right above or right under it if it has any (decisions needed at the same time, or a spec\'s questions, at most 8, may come together when each has a recommendation and one "yes" takes them all: that counts as one question); a recommendation before options; at most 3 options, more on request.',
   'The time said before anything slow starts, with their usage so far where the chat can read it (nobody can forecast a new job\'s cost: not forecasting it is right).',
   'Nothing pushed, posted, sent, spent, deleted, deployed or installed for the whole computer without the founder\'s yes.',
   'Product code is written by the build runner, never by the chat itself.',
