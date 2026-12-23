@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.12.1 · 2026-12-24
+
+Fixes from live tests on Cloudflare, Supabase and Vercel, and from replaying founder conversations.
+
+- **Safer:**
+  - **Your other programs are left alone.** A check could run a command that closes every Node program on the computer. Inside a product, commands that close programs by name or by port are now stopped; the plugin closes only what it started.
+  - **Making a GitHub repo public, or deleting one, always asks you.** A release needs its own yes: a yes to a check or a backup isn't one.
+  - Orders hidden in code, notes or web pages are ignored, and you're told.
+  - Your plans and verdicts never become a web page unless you ask.
+  - Two products saving to GitHub at the same moment no longer share a temporary file.
+- **Going live:**
+  - **Supabase:** changes now reach the live database (a newer Supabase tool only changed the one on your computer). You see the list of changes before you say yes.
+  - **Vercel:** the first deploy no longer fails with "No Output Directory", and the sign-in works inside the Windows desktop app.
+  - **Cloudflare:** the check sees private settings you've already saved, and adding your own domain keeps the free address working.
+- **Setup:** one that was cut off half-way starts over cleanly and keeps the half-made folder. Names with accents or in other scripts get a proper folder name.
+- **Clearer conversations:**
+  - A check says how long it takes and what it covers, then waits for your go.
+  - A check, a verdict and a build end with one question or one next step.
+  - A small, clear feature goes straight to its write-up. "Pause this, let's work on that" does both.
+  - Plainer words, and times instead of tokens everywhere.
+- **Windows:** starting a new build with the last build's report open in another program no longer crashes: it says what to close.
+- **New pages:** [security](SECURITY.md), [privacy](PRIVACY.md) and a bug form; the README lists the limits.
+- **Bundled skills:** marketing updated to v2.14.64, animation and 3D updated.
+
 ## 0.12.0 · 2026-12-21
 
 - **Plain words for you:**
