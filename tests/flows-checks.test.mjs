@@ -191,3 +191,11 @@ test('a commit id is shown to no founder; a colour, a date, a phone number or an
   assert.equal(ids('That came in as its own commit, b16ae13.'), 1);
   for (const t of ['The button is #0a0a0ab now.', 'Built 2026-12-21 for 1234567 people.', 'Call 5551234567.', 'The facade is defaced.', 'See https://github.com/o/r/commit/9c3aa4b1 there.']) assert.equal(ids(t), 0, t);
 });
+
+test('five names to pick from are intended; five of anything else still counts as too many options', async () => {
+  const { checkReply } = await import('./flows/checks.mjs');
+  const list = (xs) => xs.map((x, i) => `${i + 1}. **${x}**`).join('\n');
+  const many = (t) => checkReply(t).problems.some((p) => p.check === 'max-3-options');
+  assert.equal(many(`Five names, best first (I'd pick the first):\n\n${list(['Mealrota.com', 'Rotafuel.com', 'Nightpack.com', 'Shiftmeals.com', 'ShiftPlate.com'])}\n\nWhich name would you like?`), false);
+  assert.equal(many(`Here's what we could do (I recommend the first):\n\n${list(['Check it', 'Prove it', 'Build it', 'Park it', 'Sell it'])}\n\nWhich would you like?`), true);
+});
