@@ -280,3 +280,12 @@ test('one next step, one question: a check\'s decision comes last and alone, the
   assert.match(read('skills/check/SKILL.md'), /without its \*\*Next\*\* line/);
   assert.match(read('skills/architecture/SKILL.md'), /"First I'll write the plan, about 3 minutes", then one `architect` writes it/);
 });
+
+test('a playbook opens with times, never tokens: the chat isn\'t sent to the token table for them (C5 said "about 7M tokens")', () => {
+  const run = read('skills/run/SKILL.md');
+  assert.doesNotMatch(run, /cost line|k tokens/);
+  assert.match(run, /Time only: never tokens/);
+  const plan = read('playbooks/idea-to-launch.md');
+  for (const step of ['check', 'prove', 'spec mvp', 'design', 'build', 'verify']) assert.match(plan, new RegExp(`/founder:${step}\`[^\\n]{0,20}\\([^)]*\\d+ minutes`), step);
+  assert.doesNotMatch(plan, /\d\s*[kM] tokens/);
+});

@@ -38,7 +38,7 @@ With no direction, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/brief.mjs"` once, wi
 
 ## Plan only
 
-"What would you do?", "what would it cost?", "don't run it yet": pick the flow as below and give the cost line and the **Stop:** points, then wait for a go. Loading this skill never starts work by itself.
+"What would you do?", "what would it cost?", "don't run it yet": pick the flow as below and give the time (never tokens) and the **Stop:** points, then wait for a go. Loading this skill never starts work by itself.
 
 End with **exactly one question**, the go-ahead, with your recommended answer. Say everything else as statements, not questions: what you'll find yourself ("I'll look for the Word doc in the folder; if it's somewhere else, you can drop it in at step 2"), what setup will ask for when it gets there (a GitHub account, a sign-in), and the choices you'll put to them later, at the step that needs them.
 
