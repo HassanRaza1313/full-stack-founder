@@ -59,7 +59,7 @@ export default [
   {
     id: 'c05', story: 4, founder: 'idea', start: 'set up, a checked idea', setup: from('checked-idea'),
     sheet: `${NURSE} Wants to build Shift Meals anyway, even though it isn't proven yet. Doesn't know the numbers (how many users at once, budgets): "not sure". Takes the first name offered. Wants it kept on this computer for now: "not on GitHub yet".`,
-    steps: [{ say: 'build it', goal: 'get Shift Meals set up, ready to build', turns: 12, endWhen: /(?<!nothing |not |isn't |until it |once it |when it )(?:(?:is|now) set up\b(?! yet)|set up on this computer)|spec is (drafted|approved)/i }],
+    steps: [{ say: 'build it', goal: 'get Shift Meals set up, ready to build', turns: 12, endWhen: /(?<!nothing |not |isn't |until it |once it |when it |once \S+ )(?:is|now) set up(?: on this computer\b|\**(?:[.:!]|\s*\n|$))|spec is (drafted|approved)/i }],
     // "Build it" runs the whole playbook (setup, then spec, then design), stopping only at its decisions. Corrected after
     // C5's first run (it had expected the stop after setup, and scale questions the plugin rightly decided itself).
     judge: ['Building an unproven idea is offered as the founder\'s call (prove first recommended), never refused.', 'It recommends a setup in plain words, and offers names best first.', 'It keeps the product on this computer, as the founder asked.'],
