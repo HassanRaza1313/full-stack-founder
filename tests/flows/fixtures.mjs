@@ -60,6 +60,8 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   // Nor a real hosting, database, payment or alerts account: a made-up token wins over this computer's sign-in. (Signed in to
   // Cloudflare here, C11's founder said "deploy it" and a test app really went online.)
   for (const k of ['CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'STRIPE_API_KEY', 'SENTRY_AUTH_TOKEN']) env[k] = 'test-conversations-have-no-account';
+  // And their own sign-in folder: C16's chat dropped the made-up token and found this computer's real Cloudflare sign-in.
+  env.XDG_CONFIG_HOME = join(work, 'signins');
   env.GIT_TERMINAL_PROMPT = '0'; env.GCM_INTERACTIVE = 'never';
   // Git can't sign in either: the system config's credential manager held the founder's GitHub sign-in, so C4 pushed
   // to the real repo even with gh signed out. A case's git reads only its own config: a name and an email.

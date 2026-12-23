@@ -41,7 +41,16 @@ const say = (line) => console.log(`${now().slice(11, 16)} ${line}`);
 // --- The record of the run: saved after every turn, so nothing done is ever redone -------------------------------
 mkdirSync(runDir, { recursive: true });
 const L = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, 'utf8')) : { run: runName, started: now(), cases: {} };
-function save() { const tmp = `${ledgerFile}.tmp`; writeFileSync(tmp, JSON.stringify(L, null, 1)); renameSync(tmp, ledgerFile); }
+function save() {
+  const tmp = `${ledgerFile}.tmp`; writeFileSync(tmp, JSON.stringify(L, null, 1));
+  // Windows refuses to replace a file while anything reads it (--status, a test, a virus scanner): try again for up to 5 s.
+  for (let i = 0; ; i++) {
+    try { renameSync(tmp, ledgerFile); return; } catch (e) {
+      if (i >= 100 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+}
 
 // One runner per run: a second copy (the Startup file and the autopilot both resuming after a reboot) exits at once.
 const pidFile = join(runDir, 'runner.pid');

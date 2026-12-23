@@ -172,3 +172,14 @@ test('runner: a call that dies without an answer (killed, a power cut) is never 
   assert.equal(again.status, 0, again.stdout + again.stderr);
   assert.deepEqual(s.ledger().cases.t1.turns.map((t) => t.reply), ['What are you bringing?', 'All set.']);
 });
+
+test('runner: something reading the record all the time never stops a run (on Windows a file in use can\'t be replaced)', async () => {
+  const s = setup([{ reply: 'What are you bringing?', session: 's4' }, { reply: 'All set.', session: 's4' }]);
+  const file = join(s.root, 'out', 'r1', 'run.json');
+  const readers = [1, 2, 3].map(() => spawn('node', ['-e', `const fs=require('fs');const e=Date.now()+50000;while(Date.now()<e){try{fs.readFileSync(${JSON.stringify(file)})}catch{}}`], { stdio: 'ignore' }));
+  try {
+    const r = s.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(s.ledger().cases.t1.turns.length, 2);
+  } finally { for (const k of readers) k.kill(); }
+});

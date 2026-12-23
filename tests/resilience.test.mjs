@@ -89,3 +89,24 @@ test('the cards: carry on a stopped build, warn before it, stage agents, no repo
   assert.match(read('skills/ceo/SKILL.md'), /back it up to GitHub/);
   assert.match(readFileSync(join(plugin, '..', '.github', 'workflows', 'upstream.yml'), 'utf8'), /moodboard\.mjs check-sites/);
 });
+
+test('a new build with the last one\'s folder open in another program: a plain sentence, not a crash, and it works once closed', { skip: process.platform !== 'win32' && 'only Windows refuses to move an open folder' }, async () => {
+  const { spawn, spawnSync } = await import('node:child_process');
+  const { gitRepo, sandbox, script } = await import('./helpers.mjs');
+  const s = sandbox();
+  const repo = gitRepo(join(s.root, 'open-app'), { 'package.json': '{"name":"open-app","scripts":{"test":"node -e 0"}}', 'spec.md': '# Spec\n' });
+  const b = join(repo, '.artifacts', 'build'); mkdirSync(b, { recursive: true });
+  writeFileSync(join(b, 'run.json'), JSON.stringify({ phase: 'done', finished: '2026-12-01T10:00:00.000Z', suites: {} }));
+  const next = () => { const r = spawnSync('node', [script('build.mjs'), 'next', '--dir', repo, '--no-push', '--spec', 'spec.md'], { encoding: 'utf8', env: s.env }); return r.stdout + r.stderr; };
+  const holder = spawn('node', ['-e', 'console.log("in");setInterval(()=>{},1000)'], { cwd: b, stdio: ['ignore', 'pipe', 'ignore'] });
+  await new Promise((r) => holder.stdout.once('data', r));
+  const gone = new Promise((r) => holder.once('exit', r));
+  try {
+    const out = next();
+    assert.match(out, /another program has something in it open/);
+    assert.doesNotMatch(out, /at renameSync|node:fs/);
+    assert.ok(existsSync(join(b, 'run.json')), 'the last build is still there');
+  } finally { holder.kill(); await gone; }
+  next();
+  assert.ok(existsSync(join(repo, '.artifacts', 'build-2026-12-01-10-00-00')), 'moved aside once nothing holds it');
+});

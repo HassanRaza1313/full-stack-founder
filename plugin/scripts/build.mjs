@@ -44,6 +44,16 @@ const read = (p) => { try { return readFileSync(p, 'utf8').replace(/^﻿/, ''); 
 const save = (l) => { mkdirSync(b, { recursive: true }); writeFileSync(ledgerFile, `${JSON.stringify(l, null, 1)}\n`); };
 const now = () => new Date().toISOString();
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// Windows refuses to move what another program has open (a report in an editor, a virus scanner): try for 3 seconds, then say so.
+function move(from, to) {
+  for (let i = 0; ; i++) {
+    try { return renameSync(from, to); } catch (e) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      if (i >= 30) fail(`Couldn't move ${from} aside: another program has something in it open (an editor, a terminal, a file window). Close it, then run this again.`);
+      sleep(100);
+    }
+  }
+}
 /** A shell line in a folder: exit code and output. */
 const sh = (line, cwd = dir, env = {}) => {
   const r = spawnSync(line, { cwd, shell: true, encoding: 'utf8', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', ...env }, timeout: 25 * 60_000, maxBuffer: 64 * 1024 * 1024 });
@@ -325,7 +335,7 @@ async function checkPending(L) {
       // A builder that found the ticket itself wrong hands it straight to the architect: another builder try can't fix it.
       const handBack = join(b, `needs-architect-${item.id}.md`);
       const said = read(handBack).trim();
-      if (said) renameSync(handBack, `${handBack}.${t.tries}`);
+      if (said) move(handBack, `${handBack}.${t.tries}`);
       const why = problems.length ? said : ''; // work that passed is green, whatever the note says
       if (why) problems.push(`The builder stopped: "needs architect". ${why}`);
       if (problems.length) Object.assign(t, { status: 'open', feedback: problems.join('\n\n').slice(0, 3000), escalate: t.tries >= ROUNDS || Boolean(why), w: item.w });
@@ -442,7 +452,7 @@ if (!existsSync(join(dir, '.git'))) fail(`${dir} isn't a git repo.`);
 let L = (() => { try { return JSON.parse(read(ledgerFile)); } catch { return null; } })();
 if (!L || L.phase === 'done') {
   // A new build: last build's files move aside, then a branch of its own and the commit the review diffs from.
-  if (L) renameSync(b, `${b}-${L.finished?.slice(0, 19).replace(/[:T]/g, '-') ?? Date.now()}`);
+  if (L) move(b, `${b}-${L.finished?.slice(0, 19).replace(/[:T]/g, '-') ?? Date.now()}`);
   const current = git('branch --show-current');
   const main = git('symbolic-ref --short refs/remotes/origin/HEAD').replace(/^origin\//, '') || 'main';
   // Named after the feature: docs/specs/0001-reset-a-tally.md → reset-a-tally; features/reset/spec.md → reset.
