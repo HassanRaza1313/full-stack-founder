@@ -79,6 +79,8 @@ check my idea: <your idea, in a sentence or two>
 prove <idea>
 ```
 
+It takes about 30 minutes of work, plus your own conversations.
+
 - **Customers and demand:** who has the problem, in their own words, and how to reach them.
 - **Real conversations:** 10 to 15 people who have the problem, a 20-minute script and two short messages. **You talk to 3 to 5** and tell it what you heard, in any form. Each talk ends with one free ask: the waitlist at the price, a pilot date or a letter of intent. A yes tells you more than praise.
 - **The shape and the money:** who exactly it's for, the first version (what's in and out), pricing, costs and break-even.
@@ -98,11 +100,11 @@ build <idea>
 | It does | You decide |
 |---|---|
 | Asks a few plain questions about how big it needs to be ("not sure" is fine). Then it recommends how to build it, or shows two or three setups to compare. Each has a free test version and the cost for real customers | Yes, "show me the choices" or "pick for me" |
-| Suggests 5 names, best first, and makes a private GitHub repo for the product | Yes to the name. Or "not on GitHub yet": it stays on your computer until you say **back it up to GitHub** |
+| Suggests five names, best first, and makes a private GitHub repo for the product | Yes to the name. Or "not on GitHub yet": it stays on your computer until you say **back it up to GitHub** |
 | Writes the spec, with a threat model (what could go wrong for your users' data, and the guard for each). A small change, like one screen, skips the long interview | Approve the spec. Unsure how something should look? Say **want to see 2 quick versions?** |
 | **Suggests a look for your customers** and shows three live sites in it | Pick one and say what to change ("2, but greener"). Or say **other styles** to see all eight, or share your own links. Torn between two? Say **see it on my app** |
 | Builds the screens, then the critique fixes them, checked in screenshots with real-looking data. Landing pages get expressive motion; 3D only if you ask | Later changes in plain words as often as you like ("calmer", "make it 3D") |
-| Builds it test-first, in small parts (about 30 minutes). The first time, it says what to expect and waits for your **go**. Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume**. It ends with what's new, a link to try it, and whether the change can be undone | Try it, then say yes |
+| Builds it test-first, in small parts (about 20 to 40 minutes). The first time, it says what to expect and waits for your **go**. Every change comes with its proof: tests and screenshots, never an agent's word. If it hits a usage limit, it waits for the limit to reset and carries on by itself (up to 6 hours); after that, say **resume**. It ends with what's new, a link to try it, and whether the change can be undone | Try it, then say yes |
 | Checks it in a real browser: speed, and how it handles the number of people you expect. Then security, against a named standard (OWASP ASVS Level 1). It runs a secret scan, Semgrep, a who-sees-what database test, Supabase's security advisors, and an attack scan of the running app | Fix anything serious first. Say "fix them" and it reproduces, fixes and re-checks each one |
 | Offers the brand and launch checklist, already ticked for how it sells, with 3 ranked options for each | Tick what you want, then pick |
 
@@ -118,7 +120,7 @@ Screenshots of other sites stay private: they guide the design and are never shi
 /founder:ceo put <product> online
 ```
 
-One step at a time, with the monthly cost of every part before you say yes:
+One step at a time, about 30 minutes, with the monthly cost of every part before you say yes:
 
 1. **Where it runs:** Cloudflare Workers Paid, about $5 a month for all your products (the same setup as your demos). If a product outgrows it: Vercel Pro, about $20 a month.
 2. **Accounts,** only for the parts your product uses: hosting, database, error alerts, and email, payments or analytics if it has them. For each: what it's for, the exact page to open and what to click.
@@ -269,5 +271,8 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 | `Plugin not found in marketplace` | `claude plugin marketplace update full-stack-founder`, then install again |
 | `already on disk` when adding | It's already added. Go straight to `claude plugin install` |
 | `/founder:...` commands don't appear | Start a new session. Commands need the `founder:` prefix |
+| Setup was cut off half-way | Say it again. It starts over cleanly and keeps the half-made folder |
+| `another program has something in it open` | Close the report, editor or terminal it names, then say **resume** |
+| It stopped a command that "closes programs by name" | Nothing is broken: it protects your other programs. It carries on another way |
 | A setup step failed | `/founder:ceo set everything up: just check` shows what's still missing |
 | Anything else | [Open an issue](https://github.com/HassanRaza1313/full-stack-founder/issues) |

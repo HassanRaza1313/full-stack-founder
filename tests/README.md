@@ -1,6 +1,6 @@
 # Tests
 
-`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs real flows headless, and costs tokens.
+`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs single stages headless, and `node tests/flows/run.mjs --run <name> --only <cases>` plays whole founder conversations (24 of them, in `flows/cases/`). Both cost tokens. The conversations use made-up keys and their own sign-in folder, so they can't reach your real accounts.
 
 ## The rule: real founder flows, real impact
 

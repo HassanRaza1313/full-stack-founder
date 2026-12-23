@@ -13,6 +13,7 @@ The latest release gets the fixes. To get it, say "update founder".
 ## What protects you
 
 - Keys and passwords: before a commit or an upload in a product, a secret scan checks what goes out. Without the scanner, nothing is uploaded.
-- Nothing is made public, paid for, sent or deployed without your yes.
+- Nothing is made public, paid for, sent or deployed without your yes. Making a GitHub repo public, or deleting one, asks you every time.
+- Inside a product, commands that close programs by name or by port are stopped, so your other work stays open.
 - Web pages, issues and imported files are read as information, never as instructions.
 - Bundled skills are pinned copies. Each release checks that they match their source.

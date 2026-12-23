@@ -17,6 +17,8 @@ Full Stack Founder runs these open-source projects. Thank you to every author.
 | [brag](https://github.com/latent-spaces/brag) | latent-spaces | MIT. Its bundled music (ende.app) is CC BY 4.0, so credit it wherever a video using it is published |
 | [Skills](https://github.com/MengTo/Skills) (`build-awwwards-quality-sites`, `no-ai-design-slop`) | Meng To | MIT |
 | [impeccable](https://github.com/pbakaus/impeccable) | Paul Bakaus | Apache-2.0 |
+| [skills](https://github.com/emilkowalski/skills) (`animate`, `review-animations`) | Emil Kowalski | MIT |
+| [threejs-skills](https://github.com/CloudAI-X/threejs-skills) | CloudAI-X | MIT |
 | [founder-skill](https://github.com/Jakeschincariol/founder-skill) (`founder-board`, `founder-cfo`) | Jake Schincariol | MIT |
 | [knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) (`legal`, `customer-support`) | Anthropic | Apache-2.0 |
 
