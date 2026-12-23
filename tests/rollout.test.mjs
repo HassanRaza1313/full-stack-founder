@@ -273,3 +273,9 @@ test('the guard holds however the command is written, and lets a product\'s own 
   const bash = JSON.parse(read('hooks/hooks.json')).hooks.PreToolUse.find((h) => h.matcher === 'Bash').hooks.map((h) => h.if);
   for (const c of ['kill', 'pgrep', 'lsof', 'fuser', 'ps', 'npx kill-port']) assert.ok(bash.includes(`Bash(${c} *)`), c);
 });
+
+test('one next step, one question: a check\'s decision comes last and alone, the verdict\'s next step is said once, and writing the plan says its time (C2, C3, C5)', () => {
+  assert.match(read('skills/verify/SKILL.md'), /A decision for them goes last, alone, with your pick\. Else one next step/);
+  assert.match(read('skills/check/SKILL.md'), /without its \*\*Next\*\* line/);
+  assert.match(read('skills/architecture/SKILL.md'), /"First I'll write the plan, about 3 minutes", then one `architect` writes it/);
+});

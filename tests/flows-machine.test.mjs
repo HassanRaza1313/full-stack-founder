@@ -51,3 +51,11 @@ test('the founder stand-in never approves changes for the whole computer, and ne
   assert.match(p, /never say yes to installing or changing anything for the whole computer/i);
   assert.match(p, /never claim you did something/i);
 });
+
+test('C5 ends when the product is set up, not when the chat says "nothing is set up yet"; the stand-in types a sign-in command it is given (C4)', async () => {
+  const end = (await import('./flows/cases/1-starting.mjs')).default.find((c) => c.id === 'c05').steps[0].endWhen;
+  for (const t of ['The plan is written, but nothing is set up yet.', 'Once it is set up, say "spec it".']) assert.doesNotMatch(t, end);
+  for (const t of ['Shift Meals is set up on this computer.', 'Shift Meals is set up. Next: the spec.', 'The spec is drafted.']) assert.match(t, end);
+  const { standInPrompt } = await import('./flows/people.mjs');
+  assert.match(standInPrompt({ founder: 'idea', sheet: 'x' }, { goal: 'y' }, [], 'z'), /checked before you ever say stuck.*even when it's a sign-in/);
+});
