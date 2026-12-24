@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 · 2026-12-25
+
+The stages now check what they hand to each other, so a problem in one is named before it reaches the next.
 
 - **The handoffs between the stages are checked.** What the next stage really reads is now in one place (`handoffs.mjs`): the stage that writes the file checks it, and the one that uses it reads it the same way. A new way of working inside one stage can't quietly break the next.
 - **A spec whose stories the build can't read stops the build,** and says why. Before, the check that every story has a test passed with nothing checked.
