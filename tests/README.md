@@ -1,12 +1,12 @@
 # Tests
 
-`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs single stages headless, and `node tests/flows/run.mjs --run <name> --only <cases>` plays whole founder conversations (24 of them, in `flows/cases/`). Both cost tokens. The conversations use made-up keys and their own sign-in folder, so they can't reach your real accounts.
+`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs single stages headless, and `node tests/flows/run.mjs --run <name> --only <cases>` plays whole founder conversations (24 of them, in `flows/cases/`). Both cost tokens. The conversations use made-up keys and their own sign-in folder, and Cloudflare's sign-in page is switched off for them. Vercel's and Supabase's aren't: watch a replay that goes online there, and click Allow on nothing.
 
 ## What to test after a change
 
 `node tests/what-to-test.mjs` reads what changed since `main` and names the conversations to replay, with why. The stages meet only through files (`plugin/references/stages.md`), so a change inside one stage needs that stage and the handoff to the next one, not the whole plugin.
 
-- **Always:** all the unit tests. They're free, and `handoffs.test.mjs` proves each handoff from a saved sample (`fixtures/handoffs/`).
+- **Always:** all the unit tests. They're free, and `handoffs.test.mjs` walks a founder's path across each handoff: what one stage leaves, and what the next one then tells the founder.
 - **Inside a stage:** its own conversations, and the one that crosses into the next stage.
 - **Shared rules** (`journey.md`, a script most stages use): a short set across the stages.
 - **Where the stages meet** (`handoffs.mjs`): the five conversations that cross from one stage into the next.

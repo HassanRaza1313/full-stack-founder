@@ -131,7 +131,7 @@ One step at a time, about 30 minutes, with the monthly cost of every part before
 7. **Watching it:** error alerts and an uptime check, with the steps.
 8. **Written down:** a one-page runbook (deploy, roll back, restore the database, change a key).
 
-Payments go live only on your word, after your business details are in. Later versions: say "**release it**". A fresh agent re-checks the exact version before it ships.
+Payments go live only on your word, after your business details are in. Later versions: say "**release it**". A fresh agent re-checks the exact version before it ships. If a serious problem is still open, you hear that first, with the choice to fix it.
 
 ---
 

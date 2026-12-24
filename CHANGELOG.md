@@ -10,6 +10,8 @@
 - **A damaged list of posts is never replaced by an empty one:** adding a post stops and says which line to fix.
 - **A version is tagged only when its fresh check passed,** on the code that's released.
 - A confirmed idea isn't asked about again, and a full check counts, however the agent wrote the line. A verdict that would leave a proven idea showing as unproven is caught before it's recorded.
+- Choosing the architecture offers three sizes, not four, with a suggestion first.
+- For contributors: replayed conversations can't open Cloudflare's real sign-in page.
 - For contributors: `node tests/what-to-test.mjs` names the conversations a change needs.
 
 ## 0.12.2 · 2026-12-24
