@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 // Checks that a stage really finished, from the files it must leave behind (references/stages.md), so a step can't
 // be skipped by accident: the chat runs this before closing a stage and does whatever it lists.
-//   node done.mjs plan|architecture|spec|design|build|verify [--dir .] [--spec <spec.md>]
+//   node done.mjs plan|architecture|spec|design|build|verify|release [--dir .] [--spec <spec.md>] [--version <x.y.z>]
 //   (plan, architecture: --dir is the idea's folder or the product repo; spec: needs --spec)
 //   (a build that stopped partway: the build runner, build.mjs next, knows where it carries on)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { problems } from './handoffs.mjs';
-import { fail, parseArgs, productDir } from './lib.mjs';
+import { checkScope, isAppFile, openSerious, problems } from './handoffs.mjs';
+import { fail, parseArgs, productDir, readServices } from './lib.mjs';
 
 const args = parseArgs();
 const [stage] = args._;
 const dir = resolve(args.dir ?? '.');
-if (!['plan', 'architecture', 'spec', 'design', 'build', 'verify'].includes(stage)) fail('Usage: done.mjs plan|architecture|spec|design|build|verify [--dir .] [--spec <spec.md>]');
+if (!['plan', 'architecture', 'spec', 'design', 'build', 'verify', 'release'].includes(stage)) fail('Usage: done.mjs plan|architecture|spec|design|build|verify|release [--dir .] [--spec <spec.md>] [--version <x.y.z>]');
 if (stage === 'spec' && typeof args.spec !== 'string') fail('Which spec? done.mjs spec --dir . --spec <spec.md>');
 const inIdea = stage === 'plan' || stage === 'architecture'; // the idea's folder, before there's a repo
 const knowledge = inIdea ? dir : productDir(dir);
@@ -108,11 +108,29 @@ if (stage === 'verify') {
   need(audits.some((f) => /qa-\d{4}-\d\d-\d\d\.md$/.test(f) && recent(f)), 'a QA summary from this week (audits/qa-<date>.md)', 'verify brief: QA');
   need(audits.some((f) => /security-\d{4}-\d\d-\d\d\.md$/.test(f) && recent(f)), 'a security summary from this week (audits/security-<date>.md)', 'verify brief: security');
   // The attack scan applies to anything with an address to scan.
-  const services = (() => { try { return JSON.parse(read(join(knowledge, 'services.json'))); } catch { return {}; } })();
+  const services = readServices(dir);
+  // What Launch reads next: what the check covered, and how many serious problems are open.
+  const security = audits.filter((f) => /security-\d{4}-\d\d-\d\d\.md$/.test(f)).sort().pop();
+  need(!security || checkScope(read(security)), 'the security summary says what it covered ("scope: full" or "scope: changes")', 'add the line at its top');
+  need(openSerious(read(join(knowledge, 'STATE.md'))) !== null, 'STATE.md says how many serious problems are open ("P1 <n>" in its Security line)', 'verify step 6: state.mjs set "security=<date>: P1 <n> · …"');
   if (services.commands?.url) {
     const last = summaries.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).map((f) => { try { return JSON.parse(read(f)); } catch { return {}; } }).find((j) => j.steps);
     const zap = last?.steps?.find((x) => x.name === 'zap');
     need(Boolean(zap?.ran), "the attack scan of the running app ran (zap in verify.mjs's summary)", 'start Docker and the app, then verify.mjs --only zap');
+  }
+}
+
+// Before a version is tagged: its fresh check passed, and nobody changed the app since.
+if (stage === 'release') {
+  if (typeof args.version !== 'string') fail('Which version? done.mjs release --dir . --version <x.y.z>');
+  const file = [join(knowledge, 'audits'), join(dir, 'audits')].map((a) => join(a, `release-${args.version.replace(/^v/, '')}.md`)).find((f) => existsSync(f));
+  need(Boolean(file), `the fresh check of ${args.version} ran (audits/release-${args.version}.md)`, 'release step 2');
+  if (file) {
+    need(/\bPASS\b/.test(read(file)) && !/\bISSUES\b/.test(read(file)), 'the fresh check passed (PASS, with no ISSUES)', 'fix what it found, then release step 2 again');
+    const run = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' }).stdout.trim();
+    const at = run('log', '-1', '--format=%H', '--', file);
+    const after = at ? run('diff', '--name-only', at, 'HEAD').split(/\r?\n/).filter((f) => f && isAppFile(f)) : [];
+    need(!after.length, `the app is still what the fresh check saw (changed after it: ${after.slice(0, 5).join(', ')})`, 'release step 2 again, on this commit');
   }
 }
 

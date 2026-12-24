@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- **The handoffs from Define to Build are checked.** What the next stage really reads from the plan, the setup, the spec and the design is now in one place (`handoffs.mjs`): the stage that writes the file checks it, and the one that uses it reads it the same way. A new way of working inside one stage can't quietly break the next.
+- **The handoffs between the stages are checked.** What the next stage really reads is now in one place (`handoffs.mjs`): the stage that writes the file checks it, and the one that uses it reads it the same way. A new way of working inside one stage can't quietly break the next.
 - **A spec whose stories the build can't read stops the build,** and says why. Before, the check that every story has a test passed with nothing checked.
 - **A note after the `parts:` line no longer gives a product every part of the template.** A part that doesn't exist is named instead.
+- **"Put it online" and "release it" name a serious problem that's still open,** before anything else. Before, a release could be told that the quick check was enough.
+- **A typo in the product's settings file stops the check.** Before, it turned every check off, and a failing app came out as passing.
+- **A damaged list of posts is never replaced by an empty one:** adding a post stops and says which line to fix.
+- **A version is tagged only when its fresh check passed,** on the code that's released.
+- A confirmed idea isn't asked about again, and a full check counts, however the agent wrote the line. A verdict that would leave a proven idea showing as unproven is caught before it's recorded.
 - For contributors: `node tests/what-to-test.mjs` names the conversations a change needs.
 
 ## 0.12.2 · 2026-12-24

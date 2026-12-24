@@ -215,7 +215,7 @@ test('brief --all: an idea folder reports its verdict', () => {
   assert.deepEqual(idea.verdict, { stage: 'proven', light: 'green', call: 'Worth proving as a profile builder.', score: '7/10' });
 });
 
-const goodVerdict = `---\ntopic: verdict\nstage: checked\nlight: yellow\ncall: Worth proving as a pack plan.\n---\n\n# X · 🟡\n\n**The call:** Real problem; prove the pack plan first.\n\n**What's promising**\n- Common problem ([case for](01-discovery/case-for.md)).\n\n**What's risky**\n- Two apps already exist ([case against](01-discovery/case-against.md)).\n\n**Next:** Say: **prove x**.\n\n<details>${'word '.repeat(400)}</details>\n`;
+const goodVerdict = `---\ntopic: verdict\nstage: checked\nlight: yellow\ncall: Worth proving as a pack plan.\ndate: 2026-12-01\n---\n\n# X · 🟡\n\n**The call:** Real problem; prove the pack plan first.\n\n**What's promising**\n- Common problem ([case for](01-discovery/case-for.md)).\n\n**What's risky**\n- Two apps already exist ([case against](01-discovery/case-against.md)).\n\n**Next:** Say: **prove x**.\n\n<details>${'word '.repeat(400)}</details>\n`;
 
 test('stage --lint: a plain verdict passes; shorthand, missing parts and length are named', () => {
   const s = sandbox();

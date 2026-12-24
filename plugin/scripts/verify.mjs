@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, productBin, productDir } from './lib.mjs';
+import { parseArgs, productBin, readServices } from './lib.mjs';
 
 // Python tools (Semgrep) write files in UTF-8, not the Windows code page, so every reader can parse them.
 process.env.PYTHONUTF8 = '1';
@@ -18,7 +18,7 @@ process.env.PYTHONUTF8 = '1';
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));
-const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
+const services = readServices(dir);
 const commands = services.commands ?? {};
 const date = new Date().toLocaleDateString('en-CA');
 const out = join(dir, '.artifacts', date, 'verify');

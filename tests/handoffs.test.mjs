@@ -63,14 +63,97 @@ test('Define → setup: the parts chosen are the parts used, also with a note af
   assert.match(r.stderr + r.stdout, /Unknown part "chat"/);
 });
 
-test('Validate → Define: the plan sample is one the plan check accepts', () => {
+// From here on: what the founder is told at the next step, after the step before it left its file.
+const save = (dir, msg = 'x') => { spawnSync('git', ['add', '-A'], { cwd: dir }); spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', msg], { cwd: dir }); };
+const put = (dir, f, body) => { mkdirSync(join(dir, f, '..'), { recursive: true }); writeFileSync(join(dir, f), body); };
+const checked = (s, { security, audit = 'scope: full\n\nNothing serious.\n' }) => gitRepo(join(s.products, 'shift-meals'), {
+  '.gitignore': '.artifacts/\n', 'package.json': '{"name":"shift-meals"}', 'app.mjs': 'export const a = 1;\n', 'CHANGELOG.md': '# Changelog\n',
+  'product/services.json': '{"commands":{"check":"node -e 0"}}', 'product/audits/security-2026-12-20.md': audit, 'product/audits/qa-2026-12-20.md': '# QA\n',
+  'product/STATE.md': `stage: building\ngate: none\nnext: say: release it\n\n## Departments\n\n- **Security:** ${security}\n` });
+
+test('Discover → Validate: a founder who said "yes, that\'s right" isn\'t asked about the idea again, however the date was written', () => {
   const s = sandbox();
-  const dir = join(s.root, 'idea'); mkdirSync(dir); writeFileSync(join(dir, 'plan.md'), sample('plan.md'));
-  assert.deepEqual(json(go(s, dir, 'done.mjs', 'plan', '--dir', dir)).missing, []);
+  const idea = join(s.ws, 'ideas', 'shift-meals');
+  const where = () => json(go(s, s.root, 'inventory.mjs', '--idea', 'shift-meals'));
+  for (const line of ['confirmed: 2026-12-01', '**Confirmed:** 2026-12-01', '- **confirmed**: 2026-12-01']) {
+    put(idea, '00-intake/brief.md', `# Shift Meals: your idea, as it stands\n${line}\n**What it is:** a meal planner for night nurses.\n`);
+    assert.equal(where().next, 'check', line);
+  }
+  put(idea, '00-intake/brief.md', '# Shift Meals: your idea, as it stands\n**What it is:** not confirmed: they want to change it.\n');
+  assert.equal(where().next, 'capture', 'still a draft');
 });
 
-test('Define → Build: the design sample has every part the design check asks of DESIGN.md', () => {
-  const p = product(sample('spec.md'), { 'DESIGN.md': sample('DESIGN.md') });
-  const r = json(spawnSync('node', [script('done.mjs'), 'design', '--dir', p.dir], { encoding: 'utf8' }));
-  assert.doesNotMatch(says(r), /DESIGN\.md/);
+test('Validate → Define: a verdict that would leave a proven idea showing as unproven is caught before it\'s recorded', () => {
+  const s = sandbox();
+  const idea = join(s.ws, 'ideas', 'shift-meals');
+  const verdict = (header) => `---\ntopic: verdict\n${header}light: green\ncall: Build it.\n---\n# Shift Meals\n\n**The call:** Build it.\n\n**What's promising**\n- Nurses want it.\n\n**What's risky**\n- Few of them know it.\n\n**Next:** build it.\n`;
+  const lint = () => json(go(s, s.root, 'stage.mjs', '--lint', join(idea, 'verdict.md'))).problems;
+  put(idea, 'verdict.md', verdict(''));
+  assert.match(lint().join('\n'), /stage/);
+  put(idea, 'verdict.md', verdict('stage: proven\ndate: 2026-12-03\n'));
+  assert.match(lint().join('\n'), /score/, 'a proven idea carries its score');
+  put(idea, 'verdict.md', verdict('stage: proven   # after the interviews\nscore: 7/10\ndate: 2026-12-03\n'));
+  assert.deepEqual(lint(), []);
+  assert.equal(json(go(s, s.root, 'inventory.mjs', '--idea', 'shift-meals')).stages.prove, 'done');
+});
+
+test('Build → Verify: a typo in the product\'s settings file stops the check and says so; a failing app never comes out as passing', () => {
+  const s = sandbox();
+  const dir = checked(s, { security: '2026-12-20: P1 0' });
+  put(dir, 'product/services.json', '{"commands":{"check":"node -e process.exit(3)",}}');
+  const r = go(s, dir, 'verify.mjs', '--dir', dir, '--only', 'check');
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /services\.json/);
+  put(dir, 'product/services.json', '{"commands":{"check":"node -e process.exit(3)"}}');
+  assert.deepEqual(json(go(s, dir, 'verify.mjs', '--dir', dir, '--only', 'check')).failed, ['check'], 'fixed, it finds the real problem');
+});
+
+test('Verify → Launch: with a serious problem still open, "put it online" and "release it" say so first; once it\'s fixed, they go on', () => {
+  const s = sandbox();
+  const dir = checked(s, { security: '2026-12-20: P1 1 · P2 3 · ZAP not run (no Docker)', audit: 'scope: full\n\n- [P1] anyone can read every rota\n' });
+  const ask = (step) => json(go(s, dir, 'checkpoint.mjs', step, '--dir', dir));
+  for (const step of ['deploy', 'release']) {
+    assert.equal(ask(step).recommend, 'fix', step);
+    assert.match(ask(step).why, /1 serious problem/, step);
+  }
+  // Fixed the way the check's card says: the count is updated.
+  assert.equal(go(s, dir, 'state.mjs', 'set', 'security=2026-12-21: P1 0 · P2 3 · ZAP not run (no Docker)', '--dir', dir).status, 0);
+  assert.equal(ask('deploy').recommend, 'none');
+  assert.equal(ask('release').recommend, 'quick');
+});
+
+test('Verify → Launch: after a full check, a release isn\'t told the product was never checked because its scope was in bold', () => {
+  const s = sandbox();
+  const dir = checked(s, { security: '2026-12-20: P1 0', audit: '# Security check\n\n**Scope:** full\n' });
+  assert.equal(json(go(s, dir, 'checkpoint.mjs', 'release', '--dir', dir)).recommend, 'quick');
+});
+
+test('Launch: a version is ready to tag only when its fresh check passed, on the code being released', () => {
+  const s = sandbox();
+  const dir = checked(s, { security: '2026-12-20: P1 0' });
+  const ready = () => json(go(s, dir, 'done.mjs', 'release', '--dir', dir, '--version', '0.2.0'));
+  assert.match(says(ready()), /fresh check/);
+  put(dir, 'product/audits/release-0.2.0.md', '# Release 0.2.0\n\n**ISSUES**\n\n- the list no longer saves\n'); save(dir);
+  assert.match(says(ready()), /passed/);
+  put(dir, 'product/audits/release-0.2.0.md', '# Release 0.2.0\n\n**PASS**\n\n- the list saves\n'); save(dir);
+  put(dir, 'CHANGELOG.md', '# Changelog\n\n## 0.2.0\n'); save(dir);
+  assert.deepEqual(ready().missing, [], 'the changelog may change after the check');
+  put(dir, 'app.mjs', 'export const a = 2;\n'); save(dir, 'one more thing');
+  assert.match(says(ready()), /changed after/);
+});
+
+test('Grow: adding a post to a damaged library stops and says so; the posts already in it are still there', () => {
+  const s = sandbox();
+  const dir = checked(s, { security: '2026-12-20: P1 0' });
+  const lib = 'product/marketing/library.json';
+  const old = '[{"id":"2026-12-01-001","channel":"x","title":"Launch post","copy":"post.md","status":"posted","url":"https://example.com/1"},]';
+  put(dir, lib, old); put(dir, 'post.md', 'We are live.\n');
+  const add = () => go(s, dir, 'content.mjs', 'add', '--channel', 'x', '--title', 'New post', '--copy', join(dir, 'post.md'), '--dir', dir);
+  const r = add();
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /library\.json/);
+  assert.equal(readFileSync(join(dir, lib), 'utf8'), old);
+  put(dir, lib, old.replace(',]', ']'));
+  assert.equal(add().status, 0);
+  assert.deepEqual(json(go(s, dir, 'content.mjs', 'list', '--dir', dir)).items?.map((i) => i.title) ?? JSON.parse(readFileSync(join(dir, lib), 'utf8')).map((i) => i.title), ['Launch post', 'New post']);
 });

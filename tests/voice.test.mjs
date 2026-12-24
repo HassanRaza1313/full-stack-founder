@@ -75,7 +75,7 @@ test('script messages the founder sees keep the standard: the first-run notice, 
 
 test('a verdict that breaks the standard fails its lint', () => {
   const f = join(mkdtempSync(join(tmpdir(), 'verdict-')), 'verdict.md');
-  const good = "---\nlight: green\ncall: build it\n---\n# Pitch\n\n**The call:** Build it.\n\n**What's promising**\n\nPeople pay for this now.\n\n**What's risky**\n\nTwo big rivals.\n\n**Next:** Talk to five buyers. Say: prove pitch market.\n";
+  const good = "---\nstage: checked\nlight: green\ncall: build it\ndate: 2026-12-01\n---\n# Pitch\n\n**The call:** Build it.\n\n**What's promising**\n\nPeople pay for this now.\n\n**What's risky**\n\nTwo big rivals.\n\n**Next:** Talk to five buyers. Say: prove pitch market.\n";
   writeFileSync(f, good);
   const lint = () => JSON.parse(spawnSync('node', [script('stage.mjs'), '--lint', f], { encoding: 'utf8' }).stdout).problems;
   assert.deepEqual(lint(), []);

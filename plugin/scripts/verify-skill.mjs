@@ -5,7 +5,7 @@
 //   node verify-skill.mjs [--dir .] [--force] | --dir . --flows .artifacts/build/flows.md | --dir . --features
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { parseArgs, productDir } from './lib.mjs';
+import { parseArgs, readServices } from './lib.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -41,7 +41,7 @@ if (args.features) {
   process.exit(0);
 }
 if (existsSync(file) && !args.force) { console.log(JSON.stringify({ ok: true, file: file.slice(dir.length + 1), written: false, why: 'already there (--force to rewrite)' }, null, 1)); process.exit(0); }
-const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
+const services = readServices(dir);
 const c = services.commands ?? {};
 const name = (() => { try { return readFileSync(join(dir, 'README.md'), 'utf8').match(/^#\s+(.+)$/m)?.[1].trim(); } catch { return null; } })() ?? basename(dir);
 const web = Boolean(c.url);

@@ -6,6 +6,8 @@ import { PARTS } from './trim-template.mjs';
 const header = (text) => text.match(/^\s*---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? text; // an older file without a header: its lines count anywhere
 /** One line of a file's header, without a note after it ("db, auth   # from the answers" → "db, auth"). */
 const field = (text, name) => header(text).match(new RegExp(`^${name}:[ \\t]*(.*)$`, 'im'))?.[1].replace(/(^|\s)#.*$/, '').trim() ?? '';
+/** A line an agent wrote by hand, however it's dressed: "scope: full", "**Scope:** full", "- **scope**: full". */
+const line = (text, name) => text.match(new RegExp(`^[\\s>*_-]*${name}[*_]*:[*_]*[ \\t]*(.+)$`, 'im'))?.[1].trim() ?? '';
 const has = (text, heading) => new RegExp(`^## ${heading}\\b`, 'mi').test(text);
 
 /** The spec's user stories: [{ n: '1', text: '**Tick an item.** As a shopper…' }]. Build traces each number to a test. */
@@ -20,6 +22,21 @@ export function architectureOf(text) {
   return { stack: field(text, 'stack').match(/^(template|custom)\b/)?.[1] ?? '', parts: parts ? parts.split(',').map((p) => p.trim()).filter(Boolean) : null };
 }
 
+/** The date the founder said the brief is right, or '' while it's a draft. */
+export const briefConfirmed = (text) => line(text, 'confirmed').match(/^\d{4}-\d\d-\d\d/)?.[0] ?? '';
+
+/** Where an idea stands, from its verdict's header: { stage, light, score, call, date }, '' for what isn't there. */
+export const verdictOf = (text) => Object.fromEntries(['stage', 'light', 'score', 'call', 'date'].map((k) => [k, header(text) === text ? '' : field(text, k)]));
+
+/** What a security check covered: 'full', 'changes' or '' when it doesn't say. */
+export const checkScope = (audit) => line(audit, 'scope').match(/^(full|changes)/i)?.[1].toLowerCase() ?? '';
+
+/** How many serious problems are still open, from STATE.md's Security line; null when it doesn't say. */
+export const openSerious = (state) => { const n = state.match(/^- \*\*Security:\*\*.*?\bP1:?\s*(\d+)/m)?.[1]; return n === undefined ? null : Number(n); };
+
+/** App code, not notes, tests or lockfiles: a change here is one customers can feel. */
+export const isAppFile = (f) => !/(^|\/)(product|docs|audits|\.artifacts|\.claude)\//.test(f) && !/(\.test|\.spec)\.|lock\.ya?ml$|-lock\.json$|\.md$/.test(f);
+
 const PLAN = ["Who it's for", 'The problem and the promise', 'Why it wins', 'The first version', 'Price and the money', 'Risks', 'Still untested', 'Changed from your idea'];
 
 /** What's missing before the next stage can start from this file: [{ what, do }], empty when it's ready. */
@@ -29,6 +46,16 @@ export const problems = {
     const words = text.replace(/^---[\s\S]*?---/, '').split(/\s+/).filter(Boolean).length;
     if (words > 1000) out.push({ what: `plan.md fits two pages (${words} words, at most about 900)`, do: 'the plan agent: cut it to two pages' });
     if (!/^approved:\s*\d{4}-\d\d-\d\d/m.test(text)) out.push({ what: 'the founder approved the plan (approved: <date>)', do: 'show the plan; on their yes, set approved: <today>' });
+    return out;
+  },
+  verdict(text) {
+    const v = verdictOf(text);
+    const out = [];
+    if (!/^(checked|proven)$/.test(v.stage)) out.push({ what: 'stage: must be checked or proven', do: 'add the line' });
+    if (!/^(green|yellow|red)\b/.test(v.light)) out.push({ what: 'light: must be green, yellow or red', do: 'add the line' });
+    if (v.stage === 'proven' && !/^\d+(\.\d+)?\/10$/.test(v.score)) out.push({ what: 'score: is missing (a proven idea has one, like 7/10)', do: 'add the line' });
+    if (!v.call) out.push({ what: 'call: is missing', do: 'add the line' });
+    if (!/^\d{4}-\d\d-\d\d$/.test(v.date)) out.push({ what: 'date: must be a date, like 2026-12-01', do: 'add the line' });
     return out;
   },
   architecture(text, { existingCode = false } = {}) {

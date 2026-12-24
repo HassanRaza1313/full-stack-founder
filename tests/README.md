@@ -9,6 +9,7 @@
 - **Always:** all the unit tests. They're free, and `handoffs.test.mjs` proves each handoff from a saved sample (`fixtures/handoffs/`).
 - **Inside a stage:** its own conversations, and the one that crosses into the next stage.
 - **Shared rules** (`journey.md`, a script most stages use): a short set across the stages.
+- **Where the stages meet** (`handoffs.mjs`): the five conversations that cross from one stage into the next.
 - **Hooks and guards:** the four safety conversations too.
 - **A release:** `--release` adds one small feature from request to build, and a release.
 - A new skill or conversation goes in `tests/stages.mjs`; a unit test fails until it's there.

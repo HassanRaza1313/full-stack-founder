@@ -12,6 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { checkScope, isAppFile as APP, openSerious } from './handoffs.mjs';
 import { isDesignTokens, parseArgs, productDir } from './lib.mjs';
 import { soFar } from './usage.mjs';
 
@@ -26,14 +27,13 @@ const state = read(join(productDir(dir), 'STATE.md'));
 // The last full check: the newest committed audits/security-<date>.md that says scope: full.
 const auditDirs = ['audits', 'product/audits'].map((d) => join(dir, d)).filter(existsSync);
 const full = auditDirs.flatMap((d) => readdirSync(d).filter((f) => /^security-\d{4}-\d\d-\d\d\.md$/.test(f)).map((f) => join(d, f)))
-  .filter((f) => /^scope:\s*full/m.test(read(f))).sort().pop();
+  .filter((f) => checkScope(read(f)) === 'full').sort().pop();
 const base = full ? git('log', '-1', '--format=%H', '--', full.slice(dir.length + 1).replace(/\\/g, '/')) : '';
 const lastDate = full?.match(/(\d{4}-\d\d-\d\d)\.md$/)?.[1] ?? '';
 
 // What changed since then (or since the first commit, when there's never been a check).
 const from = base || git('rev-list', '--max-parents=0', 'HEAD').split(/\r?\n/)[0];
 const files = git('diff', '--name-only', `${from}`, 'HEAD').split(/\r?\n/).filter(Boolean);
-const APP = (f) => !/(^|\/)(product|docs|audits|\.artifacts|\.claude)\//.test(f) && !/(\.test|\.spec)\.|lock\.ya?ml$|-lock\.json$|\.md$/.test(f);
 const RISKS = [
   [/auth|login|session|password|permission|polic|rls/i, 'sign-in'],
   [/payment|billing|checkout|stripe|webhook/i, 'payments'],
@@ -61,7 +61,11 @@ const cost = {
 
 let recommend; let why;
 const neverChecked = !base;
-if (moment === 'release') {
+const serious = openSerious(state) ?? 0;
+if (moment !== 'verify' && serious) {
+  recommend = 'fix';
+  why = `The last check found ${serious} serious problem${serious === 1 ? '' : 's'} that ${serious === 1 ? 'is' : 'are'} still open. Fix ${serious === 1 ? 'it' : 'them'} first.`;
+} else if (moment === 'release') {
   const reasons = [neverChecked && 'it has never had a full check', risky.length && `${risky.join(' and ')} changed`, features >= 3 && `${features} features since the last full check`, lines > 800 && `${lines} lines of app code changed`, skipped && `you skipped a check on ${skipped}`].filter(Boolean);
   recommend = reasons.length ? 'full' : 'quick';
   why = reasons.length ? `A full check is safer here: ${reasons.join('; ')}.` : `The quick check is enough: ${summary}.`;

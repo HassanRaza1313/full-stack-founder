@@ -48,6 +48,7 @@ export function whatToTest(changed, { release = false } = {}) {
     if (!path.startsWith('plugin/') || /^plugin\/(\.claude-plugin|evals|assets)\/|\/LICENSE|vendor\.json$/.test(path)) continue;
     const file = path.slice('plugin/'.length);
     if (/hooks|secret-check|guard/.test(file)) { add([...SAFETY, ...SHARED], `${file} is a guard or a hook`); continue; }
+    if (file === 'scripts/handoffs.mjs' || file === 'references/stages.md') { add(Object.values(CROSSES), `${file} is where the stages meet`); continue; }
     const by = readers(file);
     const stages = [...new Set(by.map((s) => SKILLS[s][0]))];
     // Nobody found, or most stages: every stage may feel it.

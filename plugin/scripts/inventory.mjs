@@ -5,6 +5,7 @@
 //   -> JSON { sources: [...], knowledge, found: {...}, stages: { capture, check, prove, build, verify, live }, next }
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, resolve } from 'node:path';
+import { briefConfirmed, verdictOf } from './handoffs.mjs';
 import { parseArgs, productDir, workspaceDir } from './lib.mjs';
 
 const argv = process.argv.slice(2);
@@ -64,17 +65,16 @@ if (!k && dirs[0]) { const p = productDir(dirs[0]); if (existsSync(p)) k = p; }
 const K = (...p) => (k ? join(k, ...p) : '');
 const has = (...p) => Boolean(k) && existsSync(K(...p));
 const list = (...p) => (has(...p) && statSync(K(...p)).isDirectory() ? readdirSync(K(...p)).filter((f) => !f.startsWith('.')) : []);
-const header = (f) => Object.fromEntries((read(f).split(/^---$/m)[1] ?? '').split(/\r?\n/).map((l) => l.match(/^([a-z_]+):\s*(.+?)\s*(#.*)?$/)).filter(Boolean).map((m) => [m[1], m[2]]));
-const verdict = has('verdict.md') ? header(K('verdict.md')) : null;
+const verdict = has('verdict.md') ? verdictOf(read(K('verdict.md'))) : null;
 const briefText = has('00-intake', 'brief.md') ? read(K('00-intake', 'brief.md')) : '';
 const state = has('STATE.md') ? read(K('STATE.md')) : '';
 const qa = list('audits').filter((f) => /^qa-\d{4}-\d{2}-\d{2}\.md$/.test(f)).sort().pop() ?? null;
 const demo = state.match(/^demo_url:\s*(\S+)/m)?.[1] ?? state.match(/demo (https?:\/\/\S+)/)?.[1] ?? null;
 
 const found = {
-  brief: briefText ? (/confirmed:\s*\d{4}-\d{2}-\d{2}/.test(briefText) ? 'confirmed' : 'draft') : null,
+  brief: briefText ? (briefConfirmed(briefText) ? 'confirmed' : 'draft') : null,
   research: list('01-discovery', 'raw').length + list('research').length,
-  verdict: verdict ? { stage: verdict.stage ?? null, light: verdict.light ?? null, score: verdict.score ?? null, date: verdict.date ?? null } : null,
+  verdict: verdict ? { stage: verdict.stage || null, light: verdict.light || null, score: verdict.score || null, date: verdict.date || null } : null,
   planVsCode: has('00-intake', 'plan-vs-code.md'),
   features: list('features').length,
   qa,

@@ -21,7 +21,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storiesOf } from './handoffs.mjs';
 import { headless } from './headless.mjs';
-import { kebab, fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
+import { kebab, fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, readServices, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -76,7 +76,7 @@ const quote = (f) => `"${f}"`;
 const lines = (s) => String(s).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
 // --- The product's commands (services.json) -------------------------------------------------------------------------
-const services = (() => { try { return JSON.parse(read(join(productDir(dir), 'services.json'))); } catch { return {}; } })();
+const services = readServices(dir);
 const c = services.commands ?? {};
 // {files}: repo paths; {names}: file names only (Playwright matches a spec by name).
 const withFiles = (line, files) => line.replace('{files}', files.map(quote).join(' ')).replace('{names}', files.map((f) => quote(basename(f))).join(' '));

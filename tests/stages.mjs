@@ -21,4 +21,4 @@ export const RELEASE = ['c08', 'c13'];
 /** More build conversations, the dearest ones: a first build ever, and a fix to saved data. Never picked by default. */
 export const EXTRA = ['c06', 'c09'];
 /** Files whose readers are known better than a search can tell. */
-export const READERS = { 'scripts/handoffs.mjs': ['prove', 'architecture', 'setup-product', 'spec', 'design', 'build'], 'templates/product/': ['setup-product'], 'playbooks/': ['run'] };
+export const READERS = { 'templates/product/': ['setup-product'], 'playbooks/': ['run'] };
