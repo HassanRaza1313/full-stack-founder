@@ -17,7 +17,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    - "**Pick the best setup for me**" (default for `plain`): ask at most the first three questions below; the rest is inferred from the brief, and each inference is said in one line.
    - "**Show me the choices**" (default for `technical`): every question that isn't answered yet, then two or three setups side by side.
 3. **Questions,** one at a time, each with plain options and a suggested answer. "Not sure" always works: it takes the safe default and says which.
-   1. **How many people at once,** at launch and in a year? (a handful · hundreds · thousands · far more)
+   1. **How many people at once,** at launch and in a year? (your suggestion first; then a handful · hundreds · thousands or more)
    2. **Does anything happen live while people watch?** (no · live updates like chat or prices · live audio or video · games or many users editing together)
    3. **What does it mainly handle?** (accounts and records · files and photos · video or audio · searching through documents, or AI · large streams of events or data)
    4. **Where is it used?** (web · phones · both · needs to work offline)
