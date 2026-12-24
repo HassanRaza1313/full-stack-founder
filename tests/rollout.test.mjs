@@ -256,6 +256,7 @@ test('test conversations can never reach the founder\'s real hosting accounts (C
   const f = readFileSync(join(import.meta.dirname, 'flows', 'fixtures.mjs'), 'utf8');
   for (const k of ['CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'STRIPE_API_KEY', 'SENTRY_AUTH_TOKEN']) assert.ok(f.includes(`'${k}'`), k);
   assert.match(f, /env\.XDG_CONFIG_HOME = join\(work, 'signins'\)/, 'a dropped token must not uncover the real sign-in (C16)');
+  assert.match(f, /'WRANGLER_AUTH_URL', 'WRANGLER_TOKEN_URL'\]\) env\[k\] = 'http:\/\/127\.0\.0\.1:9/, 'nor open the real sign-in page (C16)');
 });
 
 test('the founder\'s papers never become a web page unless they ask (C18 tried to publish a verdict)', () => {
