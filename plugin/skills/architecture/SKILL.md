@@ -54,4 +54,5 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    ```
    `parts:` (template stack only) lists which of the template's parts the product uses, from `db` (database and file storage), `auth` (sign-in), `payments`, `email`, `analytics`, `ratelimit`, `captcha`, or `none`. Product setup removes the rest, with their pages' lines, so nothing describes what the app doesn't have. A part not needed for the first version is left out: adding it later is a ticket.
 7. **Existing code:** compare what's there with the needs. Recommend keep, extend (add the missing parts) or move (with the steps and the risk). Never rewrite working code without a yes.
+   **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" architecture --dir F`. Do what it lists; rerun.
 8. **Close:** "Saved how <name> is built. Next: say **set it up**" (product setup, which uses this file), or for an existing product, "**spec it**".

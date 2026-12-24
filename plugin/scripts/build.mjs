@@ -19,6 +19,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { storiesOf } from './handoffs.mjs';
 import { headless } from './headless.mjs';
 import { kebab, fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, tail, tryItLine } from './lib.mjs';
 import * as usage from './usage.mjs';
@@ -94,15 +95,9 @@ function packets() {
 }
 
 // --- The spec's user stories, and the tests that name them ([S3] in a test's title) ---------------------------------
-function stories(spec) {
-  const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
-  return [...section.matchAll(/^(\d+)\.\s/gm)].map((m) => m[1]);
-}
+const stories = (spec) => storiesOf(read(resolve(dir, spec || '.none'))).map((s) => s.n);
 /** The spec's user stories as the founder wrote them, without the markdown: "Plan the week. People pick 7 dinners." */
-function storyLines(spec) {
-  const section = read(resolve(dir, spec || '.none')).split(/^## /m).find((s) => /^User stories/i.test(s)) ?? '';
-  return [...section.matchAll(/^\d+\.\s+(.+)$/gm)].map((m) => plainStory(m[1]));
-}
+const storyLines = (spec) => storiesOf(read(resolve(dir, spec || '.none'))).map((s) => plainStory(s.text));
 /** Why a change can't simply be undone, in the founder's words (the files go in the report's detail). */
 function plainDoors(files) {
   const why = [];
@@ -480,6 +475,8 @@ await checkPending(L);
 
 // 1. The skeleton.
 if (!L.skeleton) {
+  // Without stories it can read, every "each story has a test" check below would pass with nothing checked.
+  if (L.spec && !stories(L.spec).length) needsYou(L, `I can't find the spec's user stories, so nothing could show that each one was built. The build reads a numbered list under "## User stories" in ${L.spec}. Nothing was built yet.`, 'I put the stories in that form, without changing what they say, then the build starts.');
   const last = (L.log ?? []).filter((e) => e.step === 'skeleton').pop();
   if ((L.skeletonTries ?? 0) >= ROUNDS) needsYou(L, `The first step (the core of the app and its tests) didn't pass its checks after two tries. Your work so far is saved. What failed: ${last?.problems?.join('; ')}`, 'Go through the plan with the architect (the senior agent), then say "carry on".');
   const fix = last?.problems?.length ? ` Your last try didn't pass the runner's checks. Fix only these: ${last.problems.join(' | ')}` : '';

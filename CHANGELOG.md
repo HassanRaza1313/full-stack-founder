@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **The handoffs from Define to Build are checked.** What the next stage really reads from the plan, the setup, the spec and the design is now in one place (`handoffs.mjs`): the stage that writes the file checks it, and the one that uses it reads it the same way. A new way of working inside one stage can't quietly break the next.
+- **A spec whose stories the build can't read stops the build,** and says why. Before, the check that every story has a test passed with nothing checked.
+- **A note after the `parts:` line no longer gives a product every part of the template.** A part that doesn't exist is named instead.
+- For contributors: `node tests/what-to-test.mjs` names the conversations a change needs.
+
 ## 0.12.2 · 2026-12-24
 
 - **The launch plan gives the right build time:** about 20–40 minutes, as the build itself says. 0.12.1's plan said 30–60.

@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { tmpdir, uptime } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { architectureOf } from './handoffs.mjs';
 import { addProductPlugins, AUDITS_IGNORE, CLAUDE_IGNORE, fail, kebab, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
 import { PARTS, resolveUses, trim } from './trim-template.mjs';
 
@@ -79,15 +80,12 @@ if (existsSync(target)) fail(`${target} already exists. Pick another name or rem
 const noRepo = Boolean(args['no-repo']);
 if (!local && !owner) fail('No GitHub account found: sign in with "gh auth login", or say "set everything up".');
 const architectureFile = ideaFolder && join(ideaFolder, '04-product', 'architecture.md');
-const plannedStack = architectureFile && existsSync(architectureFile)
-  ? readFileSync(architectureFile, 'utf8').match(/^stack:\s*(template|custom)\b/m)?.[1] : undefined;
-const stack = args.stack ?? plannedStack ?? 'template';
+const planned = architectureOf(architectureFile && existsSync(architectureFile) ? readFileSync(architectureFile, 'utf8') : '');
+const stack = args.stack ?? (planned.stack || 'template');
 if (!['template', 'custom'].includes(stack)) fail('--stack must be template or custom');
 const custom = stack === 'custom';
 // Which parts of the template the product uses: --uses, else the architecture's `parts:` line, else all of them.
-const plannedParts = architectureFile && existsSync(architectureFile)
-  ? readFileSync(architectureFile, 'utf8').match(/^parts:\s*([a-z, ]+)$/im)?.[1] : undefined;
-const usesList = String(args.uses ?? plannedParts ?? Object.keys(PARTS).join(',')).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
+const usesList = String(args.uses ?? planned.parts?.join(',') ?? Object.keys(PARTS).join(',')).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
 try { resolveUses(usesList); } catch (e) { fail(e.message); }
 // The web template's own code and config: left out of a custom stack, which the architect scaffolds from architecture.md.
 const WEB_ONLY = new Set(['apps', '.biome', 'packages', 'supabase', 'package.json', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json',
