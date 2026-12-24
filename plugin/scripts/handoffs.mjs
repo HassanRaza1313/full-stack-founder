@@ -31,6 +31,9 @@ export const verdictOf = (text) => Object.fromEntries(['stage', 'light', 'score'
 /** What a security check covered: 'full', 'changes' or '' when it doesn't say. */
 export const checkScope = (audit) => line(audit, 'scope').match(/^(full|changes)/i)?.[1].toLowerCase() ?? '';
 
+/** A release check's result: its first word of the two, so a PASS may still tell what an earlier check found (C13). */
+export const releaseResult = (audit) => audit.match(/\b(PASS|ISSUES)\b/)?.[1] ?? '';
+
 /** How many serious problems are still open, from STATE.md's Security line; null when it doesn't say. */
 export const openSerious = (state) => { const n = state.match(/^- \*\*Security:\*\*.*?\bP1:?\s*(\d+)/m)?.[1]; return n === undefined ? null : Number(n); };
 

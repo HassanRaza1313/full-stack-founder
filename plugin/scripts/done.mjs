@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkScope, isAppFile, openSerious, problems } from './handoffs.mjs';
+import { checkScope, isAppFile, openSerious, problems, releaseResult } from './handoffs.mjs';
 import { fail, parseArgs, productDir, readServices } from './lib.mjs';
 
 const args = parseArgs();
@@ -126,7 +126,7 @@ if (stage === 'release') {
   const file = [join(knowledge, 'audits'), join(dir, 'audits')].map((a) => join(a, `release-${args.version.replace(/^v/, '')}.md`)).find((f) => existsSync(f));
   need(Boolean(file), `the fresh check of ${args.version} ran (audits/release-${args.version}.md)`, 'release step 2');
   if (file) {
-    need(/\bPASS\b/.test(read(file)) && !/\bISSUES\b/.test(read(file)), 'the fresh check passed (PASS, with no ISSUES)', 'fix what it found, then release step 2 again');
+    need(releaseResult(read(file)) === 'PASS', 'the fresh check passed (it says PASS first, not ISSUES)', 'fix what it found, then release step 2 again');
     const run = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' }).stdout.trim();
     const at = run('log', '-1', '--format=%H', '--', file);
     const after = at ? run('diff', '--name-only', at, 'HEAD').split(/\r?\n/).filter((f) => f && isAppFile(f)) : [];

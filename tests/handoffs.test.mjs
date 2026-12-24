@@ -135,7 +135,7 @@ test('Launch: a version is ready to tag only when its fresh check passed, on the
   assert.match(says(ready()), /fresh check/);
   put(dir, 'product/audits/release-0.2.0.md', '# Release 0.2.0\n\n**ISSUES**\n\n- the list no longer saves\n'); save(dir);
   assert.match(says(ready()), /passed/);
-  put(dir, 'product/audits/release-0.2.0.md', '# Release 0.2.0\n\n**PASS**\n\n- the list saves\n'); save(dir);
+  put(dir, 'product/audits/release-0.2.0.md', '# Release 0.2.0\n\n**Overall: PASS.** What made the earlier check ISSUES is fixed.\n\n- the list saves\n'); save(dir);
   put(dir, 'CHANGELOG.md', '# Changelog\n\n## 0.2.0\n'); save(dir);
   assert.deepEqual(ready().missing, [], 'the changelog may change after the check');
   put(dir, 'app.mjs', 'export const a = 2;\n'); save(dir, 'one more thing');
