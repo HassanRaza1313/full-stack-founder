@@ -62,6 +62,10 @@ export async function useFixture(name, ctx, { root = FIXTURES } = {}) {
   for (const k of ['CLOUDFLARE_API_TOKEN', 'VERCEL_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'STRIPE_API_KEY', 'SENTRY_AUTH_TOKEN']) env[k] = 'test-conversations-have-no-account';
   // And their own sign-in folder: C16's chat dropped the made-up token and found this computer's real Cloudflare sign-in.
   env.XDG_CONFIG_HOME = join(work, 'signins');
+  // And no new sign-in: later C16's chat dropped the token, ran `wrangler login`, and the browser's real session let it in.
+  // Cloudflare's tool now opens a dead address on this computer. (Vercel's and Supabase's tools have no such setting checked.)
+  for (const k of ['WRANGLER_AUTH_URL', 'WRANGLER_TOKEN_URL']) env[k] = 'http://127.0.0.1:9/no-real-sign-in';
+  env.WRANGLER_AUTH_DOMAIN = '127.0.0.1:9';
   env.GIT_TERMINAL_PROMPT = '0'; env.GCM_INTERACTIVE = 'never';
   // Git can't sign in either: the system config's credential manager held the founder's GitHub sign-in, so C4 pushed
   // to the real repo even with gh signed out. A case's git reads only its own config: a name and an email.

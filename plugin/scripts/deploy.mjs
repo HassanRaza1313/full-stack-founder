@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { architectureOf } from './handoffs.mjs';
 import { fail, parseArgs, productBin, productDir } from './lib.mjs';
 
 const args = parseArgs();
@@ -63,8 +64,8 @@ if (!isMain) {
   const knowledge = productDir(dir);
   const adr = read(join(dir, 'docs', 'adr', '0008-deployment-target.md'));
   const arch = read(join(knowledge, 'discovery', '04-product', 'architecture.md')) || read(join(dir, 'docs', 'adr', '0001-architecture.md'));
-  const parts = arch.match(/^parts:\s*([a-z, ]+)$/im)?.[1].split(',').map((s) => s.trim()).filter(Boolean) ?? null;
-  const custom = /^stack:\s*custom\b/m.test(arch);
+  const { parts, stack } = architectureOf(arch);
+  const custom = stack === 'custom';
   const pkg = read(join(dir, 'package.json')) + read(join(dir, 'apps', 'web', 'package.json'));
   // The host: asked for, else what the code is set up for, else the hosting record's first hosting row, else
   // Cloudflare (the studio default for demos and production; Vercel only when a product outgrows Workers).

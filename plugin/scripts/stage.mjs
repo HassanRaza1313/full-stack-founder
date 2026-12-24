@@ -11,6 +11,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { problems as handoff } from './handoffs.mjs';
 import { fail, loadConfig, notesFolder, parseArgs, run, workspaceDir } from './lib.mjs';
 
 const args = parseArgs();
@@ -21,11 +22,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 function lint(text) {
   const problems = [];
   const body = text.replace(/^---[\s\S]*?^---\s*$/m, '').split('<details>')[0];
-  const fm = text.match(/^---([\s\S]*?)^---/m)?.[1] ?? '';
   const words = body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>|-]/g, ' ').split(/\s+/).filter(Boolean).length;
   if (words > 300) problems.push(`${words} words above the details; keep it under 300`);
-  if (!/^light:\s*(green|yellow|red)\b/m.test(fm)) problems.push('light: must be green, yellow or red');
-  if (!/^call:\s*\S/m.test(fm)) problems.push('call: is missing');
+  problems.push(...handoff.verdict(text).map((p) => p.what));
   for (const part of ['**The call:**', "**What's promising**", "**What's risky**", '**Next:**']) if (!body.includes(part)) problems.push(`missing ${part}`);
   const shorthand = body.match(/\b[A-Z]{1,3}§\d+|\[assumption\]|\bWTP\b|\bTAM\b|\bSAM\b|\bv\d\b|\b[OE]\d\b/g);
   if (shorthand) problems.push(`shorthand to replace with plain words or a link: ${[...new Set(shorthand)].join(', ')}`);

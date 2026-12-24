@@ -5,12 +5,12 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { parseArgs, productDir } from './lib.mjs';
+import { parseArgs, readServices } from './lib.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
 const out = resolve(dir, args.out ?? join('.artifacts', 'build', 'context.md'));
-const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
+const services = readServices(dir);
 const files = spawnSync('git', ['-C', dir, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split(/\r?\n/).filter(Boolean);
 
 // Folder layout: the top two levels with how many files each holds.

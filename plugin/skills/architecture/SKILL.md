@@ -17,7 +17,7 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    - "**Pick the best setup for me**" (default for `plain`): ask at most the first three questions below; the rest is inferred from the brief, and each inference is said in one line.
    - "**Show me the choices**" (default for `technical`): every question that isn't answered yet, then two or three setups side by side.
 3. **Questions,** one at a time, each with plain options and a suggested answer. "Not sure" always works: it takes the safe default and says which.
-   1. **How many people at once,** at launch and in a year? (a handful · hundreds · thousands · far more)
+   1. **How many people at once,** at launch and in a year? (your suggestion first; then a handful · hundreds · thousands or more)
    2. **Does anything happen live while people watch?** (no · live updates like chat or prices · live audio or video · games or many users editing together)
    3. **What does it mainly handle?** (accounts and records · files and photos · video or audio · searching through documents, or AI · large streams of events or data)
    4. **Where is it used?** (web · phones · both · needs to work offline)
@@ -54,4 +54,5 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md` (especially **Speak plainly
    ```
    `parts:` (template stack only) lists which of the template's parts the product uses, from `db` (database and file storage), `auth` (sign-in), `payments`, `email`, `analytics`, `ratelimit`, `captcha`, or `none`. Product setup removes the rest, with their pages' lines, so nothing describes what the app doesn't have. A part not needed for the first version is left out: adding it later is a ticket.
 7. **Existing code:** compare what's there with the needs. Recommend keep, extend (add the missing parts) or move (with the steps and the risk). Never rewrite working code without a yes.
+   **Done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" architecture --dir F`. Do what it lists; rerun.
 8. **Close:** "Saved how <name> is built. Next: say **set it up**" (product setup, which uses this file), or for an existing product, "**spec it**".

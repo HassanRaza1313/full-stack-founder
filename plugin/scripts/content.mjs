@@ -19,7 +19,11 @@ const [cmd, ...rest] = args._;
 const dir = resolve(args.dir ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));
 const lib = join(productDir(dir), 'marketing', 'library.json');
-const load = () => { try { return JSON.parse(readFileSync(lib, 'utf8')); } catch { return []; } };
+// A damaged library is never read as an empty one: the next save would wipe every post in it.
+const load = () => {
+  if (!existsSync(lib)) return [];
+  try { return JSON.parse(readFileSync(lib, 'utf8')); } catch (e) { return fail(`The list of your posts can't be read (${lib}): ${e.message}. Nothing was changed. Fix that line, then run this again.`); }
+};
 const save = (items) => { mkdirSync(dirname(lib), { recursive: true }); writeFileSync(lib, `${JSON.stringify(items, null, 1)}\n`, 'utf8'); };
 const print = (o) => console.log(JSON.stringify(o, null, 1));
 const today = new Date().toLocaleDateString('en-CA');

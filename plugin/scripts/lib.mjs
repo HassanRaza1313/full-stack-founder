@@ -41,6 +41,13 @@ export function productDir(repoDir) {
   return alt && existsSync(alt) ? alt : inRepo;
 }
 
+/** The product's services.json. Missing: {}. Broken: stops and says so, or every check in it would be off in silence. */
+export function readServices(repoDir) {
+  const file = join(productDir(repoDir), 'services.json');
+  if (!existsSync(file)) return {};
+  try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { return fail(`The product's settings file can't be read (${file}): ${e.message}. Fix that line, then run this again. Nothing was checked.`); }
+}
+
 // Where an idea's notes (verdict, runs, brief) live, from its catalog metadata: <workspace>/ideas/<slug>/ until it
 // becomes a product, then the product's knowledge folder (the same rule brief.mjs reads): in the workspace for
 // `knowledge: workspace` or a folder-only product, else <products>/<name>/product/. Returns the folder, the git repo
@@ -118,7 +125,7 @@ export function addUserPath(dir) {
 /** Starts the product with commands.dev from services.json unless it already answers at commands.url; stop() ends it
  *  and its children. Used by shots.mjs and app-check.mjs. */
 export async function startApp(repoDir) {
-  const commands = (() => { try { return JSON.parse(readFileSync(join(productDir(repoDir), 'services.json'), 'utf8')).commands ?? {}; } catch { return {}; } })();
+  const commands = readServices(repoDir).commands ?? {};
   if (!commands.dev || !commands.url) throw new Error('services.json needs commands.dev and commands.url to start the app.');
   const up = () => fetch(commands.url).then(() => true, () => false);
   if (await up()) return { url: commands.url, commands, started: false, stop() {} };

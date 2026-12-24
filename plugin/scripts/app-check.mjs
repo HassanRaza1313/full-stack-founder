@@ -8,12 +8,12 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, productDir, startApp } from './lib.mjs';
+import { parseArgs, readServices, startApp } from './lib.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
 const here = dirname(fileURLToPath(import.meta.url));
-const services = (() => { try { return JSON.parse(readFileSync(join(productDir(dir), 'services.json'), 'utf8')); } catch { return {}; } })();
+const services = readServices(dir);
 const routes = String(args.routes ?? (services.paths?.routes ?? ['/']).join(',')).split(',').map((r) => r.trim()).filter(Boolean);
 const date = new Date().toLocaleDateString('en-CA');
 const out = resolve(args.out ?? join(dir, '.artifacts', date, 'evidence', String(args.label ?? 'app')));

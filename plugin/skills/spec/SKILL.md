@@ -23,6 +23,6 @@ Load each of Pocock's skills by reading it: `node "${CLAUDE_PLUGIN_ROOT}/scripts
 6. Follow `to-tickets`, with each ticket **a thin vertical slice**: it works from screen to data on its own and can be checked on the running app, rather than "all the database work" in one ticket and "all the screens" in another. **As few tickets as the work needs:** each one costs an agent and a round of checks. A feature on one screen with one main flow is one ticket; split only where a slice can be checked on its own and is worth checking on its own (about a day of a person's work).
 7. **Close:**
    - On the idea: `status:specced`, `spec: #<n>`, `next: say: build <name>`.
-   - Commit and push the docs.
+   - Commit and push the docs, then the **done check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/done.mjs" spec --dir . --spec <the spec's path>`. Do what it lists; rerun.
    - Report the ticket counts by complexity, and what needs the user.
    - Next: `/founder:build`, or stop here (it stays specced).
