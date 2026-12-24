@@ -1,6 +1,6 @@
 // What the rollout checks found (2026-12-22), each as a founder meets it.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { plugin } from './helpers.mjs';
@@ -288,4 +288,16 @@ test('a playbook opens with times, never tokens: the chat isn\'t sent to the tok
   const plan = read('playbooks/idea-to-launch.md');
   for (const step of ['check', 'prove', 'spec mvp', 'design', 'build', 'verify']) assert.match(plan, new RegExp(`/founder:${step}\`[^\\n]{0,20}\\([^)]*\\d+ minutes`), step);
   assert.doesNotMatch(plan, /\d\s*[kM] tokens/);
+});
+
+test('the launch plan and the build\'s own notice give the same build time', () => {
+  const said = read('scripts/build.mjs').match(/It takes about (\d+–\d+) minutes/)[1];
+  assert.match(read('playbooks/idea-to-launch.md'), new RegExp(`/founder:build\` \\(about ${said} minutes`));
+});
+
+// Claude Code drops every setting in a header it can't read: the analyst lost its model and its tools this way from 0.3.0 to 0.12.1.
+test('no agent or skill header has a bare colon that makes Claude Code drop its settings', () => {
+  const files = [...readdirSync(join(plugin, 'agents')).map((f) => `agents/${f}`), ...readdirSync(join(plugin, 'skills')).map((d) => `skills/${d}/SKILL.md`)];
+  const bad = files.filter((f) => read(f).split(/^---\r?$/m)[1].split(/\r?\n/).some((l) => /^[\w-]+: +[^"'|>[{].*(: | #|:$)/.test(l)));
+  assert.deepEqual(bad, []);
 });

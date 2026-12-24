@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2 · 2026-12-24
+
+- **The launch plan gives the right build time:** about 20–40 minutes, as the build itself says. 0.12.1's plan said 30–60.
+- **The analyst agent gets its own settings again.** A colon in its description made Claude Code drop them, since 0.3.0: its model (Opus) and its limit to reading and writing files. A test now checks every agent and skill header for this.
+- **The README and the guide match the plugin again:** times that agree with each other, its measured size (about 1,800 tokens a session, not 1,500), and a plain list of what hasn't been tested yet. The guide has three more fixes for common problems.
+
 ## 0.12.1 · 2026-12-24
 
 Fixes from live tests on Cloudflare, Supabase and Vercel, and from replaying founder conversations.

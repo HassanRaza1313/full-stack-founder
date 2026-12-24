@@ -60,7 +60,8 @@ export function checkReply(reply) {
     // A build's close (Try it, Where it is, Undo, Usage) is a summary, whatever the line above it says (E1, C15).
     if (lines.slice(i, i + n).some((l) => /\*\*Undo:?\*\*/.test(l))) continue;
     if (!offered || n < 2) continue;
-    if (n > 3) add('max-3-options', `${n} options offered`);
+    // Five names, best first, is intended (skills/brand).
+    if (n > (/\bnames?\b/i.test(text) && /\.(?:com|app)\b/.test(text) ? 5 : 3)) add('max-3-options', `${n} options offered`);
     if (!RECOMMENDS.test(text)) add('recommendation', `${n} options and no recommendation`);
   }
 

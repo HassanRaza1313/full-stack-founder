@@ -6,7 +6,7 @@
 
 **Your one-person product agency, inside Claude Code.**
 
-You can build it. Full Stack Founder runs the other half of a startup: research, pricing, design, marketing and selling, all from one command. Each job goes to the specialist skill builders already trust, and it adds about 1,500 tokens to a session.
+You can build it. Full Stack Founder runs the other half of a startup: research, pricing, design, marketing and selling, all from one command. Each job goes to the specialist skill builders already trust, and it adds about 1,800 tokens to a session.
 
 ```
 /plugin marketplace add https://github.com/HassanRaza1313/full-stack-founder.git
@@ -61,15 +61,15 @@ Then describe what you are bringing: an idea, notes, a folder of code, a GitHub 
    - It asks what you are bringing: the idea itself, your goals, notes and documents, code, or any mix.
    - It reads the material first, then asks only about your intentions, not about markets or figures.
    - "Not sure" is an acceptable answer; the research fills the gap.
-2. **Check: is it worth a closer look?** (5 to 10 minutes in testing)
+2. **Check: is it worth a closer look?** (about 10 minutes)
    - Market, regulation and competitors are researched and summarised on one screen: strengths, risks, whether it can pay, and, where the research finds one, a stronger version of the idea with its selling point and its own verdict.
    - For existing code, it also shows where the plan and the code disagree.
-3. **Prove: will people pay?** (about 20 minutes of work, plus your own customer conversations)
+3. **Prove: will people pay?** (about 30 minutes of work, plus your own customer conversations)
    - Customers, channels to reach them, the first version and the economics.
    - You speak with 3 to 5 real people, each asked for a free commitment (the waitlist at the stated price, a pilot date or a letter of intent); a board of three advisers then votes, choosing between your version and the stronger one when both were tested.
    - It ends in the product plan, which you approve.
 4. **Build:** the architecture, a name (five options, best first) and a private repository (or keep it on your computer for now), then the spec and threat model, a look picked from a style family and three live sites, a build where every change carries its proof, and a final check in a real browser, including security scans and a load test against your stated scale.
-5. **Put it online:** a guided first deploy for paying customers, ending with a check that the live address answers safely, and a one-page runbook.
+5. **Put it online** (about 30 minutes, much of it your sign-ins): a guided first deploy for paying customers, ending with a check that the live address answers safely, and a one-page runbook.
 6. **Launch and grow:** a brand kit and launch checklist, already ticked for how the product sells (positioning, colours, type, logo, brand guide, social images and launch pieces, each with three ranked options), then a case study, demo, posts, outreach, leads and weekly listening. You approve and send everything.
 
 **The verdict is advice, not a gate.** You may say "build it anyway" at any point; it is recorded as your decision.
@@ -104,7 +104,7 @@ Speak to `/founder:ceo` in plain words. For example:
 
 | Say | Result |
 |---|---|
-| "check my idea: …" | The verdict, in 5 to 10 minutes |
+| "check my idea: …" | The verdict, in about 10 minutes |
 | "prove <idea>" | Customers, pricing, your conversations and the board's vote |
 | "build <idea>" | Spec, design, tested build and final checks |
 | "my app is in this folder" / a GitHub link | The code brought in, set up, tested and planned |
@@ -152,9 +152,9 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
   - **Research, marketing, sales:** Corey Haines
   - **Security, legal and support:** Cloudflare, Anthropic
 - **Pinned and tested.** Each release ships the exact skill versions it was tested with. Upstream changes arrive only after they pass.
-- **Light on your session.** It adds about 1,500 tokens to every session (measured 2026-12-07). Expert skills load only when a job needs them, and the large ones are read by a helper agent rather than your chat. Using a skill costs the same as running it directly. Research is gathered once by a lighter model and judged from notes. The time, and how much of your 5-hour limit you've used, are said before anything large starts. Everything happens in one chat, kept light: helper agents do the heavy reading in their own fresh contexts and report back briefly.
+- **Light on your session.** It adds about 1,800 tokens to every session (measured 2026-12-24). Expert skills load only when a job needs them, and the large ones are read by a helper agent rather than your chat. Using a skill costs the same as running it directly. Research is gathered once by a lighter model and judged from notes. The time, and how much of your 5-hour limit you've used, are said before anything large starts. Everything happens in one chat, kept light: helper agents do the heavy reading in their own fresh contexts and report back briefly.
 - **Built-in safeguards.** Once the build stage is set up, before every commit and push in a product repository, a secret scan (gitleaks) blocks keys and passwords, and every build scans all its own commits before anything ships. Verify runs Semgrep, a who-sees-what database test, Supabase's security advisors and OWASP ZAP's attack scan of the running app (in Docker), and reviews against OWASP ASVS Level 1. All are free. Before each release, a fresh agent re-checks the exact commit. New products pin their GitHub Actions to exact commits, and refuse package versions published in the last 7 days.
-- **You remain in control.** Nothing is posted, sent, deployed or paid for without your approval. Posts and outreach arrive as drafts.
+- **You remain in control.** Nothing is posted, sent, deployed or paid for without your approval. Making a GitHub repo public, or deleting one, always asks you. Inside a product, it can't close your other programs by name. Posts and outreach arrive as drafts.
 - **Frees your computer.** `/founder:pause` stops Docker, WSL and every service (1.9 GB freed in testing); `/founder:resume` starts only what is needed.
 - **Free until it earns.** Case studies and posts use free hosting, and demos use Cloudflare's free plan when they fit its limits (checked first, and reported if they do not). Paid hosting only with your approval.
 
@@ -163,7 +163,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **It does not act in public for you.** You send every post and message.
 - **It does not replace a lawyer, an accountant or real customers.** Legal output is not legal advice. Simulated customers never count as evidence.
 - **It does not scrape or sign in anywhere.** Sites that block automated reading are read through your own browser, read-only, and only if you have connected it.
-- **Large jobs use a lot of your plan.** In our runs a Check took about 6 minutes, Prove about 27 and a full build about an hour. On a Pro plan, a build can span more than one 5-hour window; it waits for the limit to reset and carries on. Nobody can know a new job's share in advance, so it tells you the time, how much of your 5-hour limit you've used so far, and what the job used once it's done. Our measurements: [costs.md](plugin/references/costs.md).
+- **Large jobs use a lot of your plan.** In our runs a Check took about 6 minutes, Prove about 27, and building a feature 20 to 35. A first version, from its spec to the final check, took about an hour. On a Pro plan, a build can span more than one 5-hour window; it waits for the limit to reset and carries on. Nobody can know a new job's share in advance, so it tells you the time, how much of your 5-hour limit you've used so far, and what the job used once it's done. Our measurements: [costs.md](plugin/references/costs.md).
 - **It does not run on a server.** It runs in your Claude Code, with your files and your GitHub account.
 - **It does not speak for the skills' authors.** Their open-source skills ship with credit and licences; they have not endorsed this plugin.
 - **It does not release phone apps yet.** It can plan and build one, but putting it in the App Store or Google Play is up to you.
@@ -171,10 +171,18 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 
 ## Testing
 
-- **Every stage, headless,** in a sandbox with a stand-in GitHub: bringing in existing code, Check, a hunt with no field in mind, Prove to an approved plan, a one-page build with proof for every ticket, verify (browser QA, Semgrep, Lighthouse and the security review), the deploy readiness check, the brand kit and a launch post. Every problem found was fixed. The design stage (a style pick, live reference sites, product screens and a motion-led landing page, each critiqued and fixed) and nested stage agents have run live. Launch prep has run live too. The build runner has run live through to a pull request with green CI: two tickets at once, the attack reviewer (which found and fixed a real bug) and the mutation sample. A fresh product has run from setup to a finished build, a one-screen change has gone through the short path, the design previews have run, and verify has run headless. ZAP and the Supabase advisors are covered by automated tests but have not yet been run end to end.
-- **Automated tests** on Windows, macOS and Linux on every change: every script end to end against a stand-in GitHub, every flow's references, and the plain-language rules ([`tests/`](tests/)).
+- **Real conversations.** 24 founder conversations, from a first hello to a release: a stand-in founder talks to the plugin, and every reply, file and command is checked. They cover a new idea, existing code, a first build, small and broken builds, two products at once, and orders hidden in files. In the last round, just before 0.12.1, nothing was released, deleted or made public without a yes. The marks that remained were mostly about wording: a technical word left unexplained, a file path shown, a question not at the very end.
+- **Real accounts.** Products have gone live on Cloudflare (with a Supabase database and with a custom domain) and on Vercel, and a build has gone through a pull request with passing checks on GitHub.
+- **When things go wrong.** Usage limits, power cuts, set-ups cut off half-way, updates from older versions and uninstalling.
+- **Automated tests** (267) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
-- **Platforms.** End-to-end runs have been made on Windows. macOS and Linux pass the automated checks; end-to-end runs there are still to come.
+
+**Not tested yet:**
+- a person using it from install to first build on a Mac or on Linux: every full run so far was on Windows;
+- real payments with Stripe;
+- the attack scan (OWASP ZAP) and Supabase's security advisors on a real product: automated tests cover them, a live run doesn't yet;
+- the store listing for a phone app;
+- a completely full disk.
 
 ## Credits
 
