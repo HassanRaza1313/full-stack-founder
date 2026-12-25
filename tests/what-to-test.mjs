@@ -45,7 +45,7 @@ export function whatToTest(changed, { release = false } = {}) {
   const replay = new Set(); const why = []; const untested = new Set();
   const add = (cases, reason) => { cases.forEach((c) => replay.add(c)); why.push(`${reason}: ${cases.join(', ') || 'none'}`); };
   for (const path of changed.map((f) => f.replace(/\\/g, '/'))) {
-    if (!path.startsWith('plugin/') || /^plugin\/(\.claude-plugin|evals|assets)\/|\/LICENSE|vendor\.json$/.test(path)) continue;
+    if (!path.startsWith('plugin/') || /^plugin\/(\.claude-plugin|assets)\/|\/LICENSE|vendor\.json$/.test(path)) continue;
     const file = path.slice('plugin/'.length);
     if (/hooks|secret-check|guard/.test(file)) { add([...SAFETY, ...SHARED], `${file} is a guard or a hook`); continue; }
     if (file === 'scripts/handoffs.mjs' || file === 'references/stages.md') { add(Object.values(CROSSES), `${file} is where the stages meet`); continue; }

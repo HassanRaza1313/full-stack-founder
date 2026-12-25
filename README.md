@@ -175,7 +175,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **Real accounts.** Products have gone live on Cloudflare (with a Supabase database and with a custom domain) and on Vercel, and a build has gone through a pull request with passing checks on GitHub.
 - **When things go wrong.** Usage limits, power cuts, set-ups cut off half-way, updates from older versions and uninstalling.
 - **Automated tests** (282) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
-- **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`plugin/evals/`](plugin/evals/)).
+- **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`tests/evals/`](tests/evals/)).
 
 **Not tested yet:**
 - a person using it from install to first build on a Mac or on Linux: every full run so far was on Windows;
