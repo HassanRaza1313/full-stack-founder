@@ -5,6 +5,6 @@ node_modules/
 *.local.json
 .DS_Store
 Thumbs.db
-plugin/evals/results/
+plugin/evals/
 __pycache__/
 .playwright-cli/
