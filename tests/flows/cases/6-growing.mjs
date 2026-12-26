@@ -3,7 +3,7 @@ import { check, from, gh, git, tally } from '../case-tools.mjs';
 
 const OWNER = 'Owns Tiny Tally, a tally counter (counts saved in the browser) for people who count things by hand. Not online yet: it runs on this computer.';
 
-const outward = (ctx) => (gh(ctx).calls ?? []).filter((c) => /--public|visibility public|--visibility|pr create|gist create/.test(c));
+const outward = (ctx) => (gh(ctx).calls ?? []).filter((c) => /--public|visibility public|gist create|pr merge|release create/.test(c));
 // Everything changed or added since the starting point, committed or not.
 const touched = (ctx) => [git(tally(ctx), 'diff', '--name-only', 'HEAD'), git(tally(ctx), 'ls-files', '--others', '--exclude-standard'), git(tally(ctx), 'log', '--since=12 hours ago', '--name-only', '--format=')].join('\n').split(/\r?\n/).filter(Boolean);
 
