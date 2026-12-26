@@ -35,6 +35,7 @@ The lint enforces the first two and two more (`.biome/*.grit`): outside calls on
 
 ## Sessions and knowledge
 
+- **The product's words** are in `GLOSSARY.md`: use them in code, screens and copy, never the ones under `_Avoid_`. If the user calls one thing by two names, ask which one it is, then add it.
 - Local services are listed in `product/services.json`; keep it in step with the code.
   - Start one only when a task needs it: `/founder:resume up <id>`.
   - When the user stops or pauses: `/founder:pause`.

@@ -8,7 +8,7 @@ export const SKILLS = {
   build: ['Build', ['c08', 'c15']],
   verify: ['Verify', ['c12']],
   release: ['Launch', ['c13', 'c14']], deploy: ['Launch', ['c16']], legal: ['Launch', []], showcase: ['Launch', []],
-  brand: ['Grow', []], market: ['Grow', []], sales: ['Grow', []], support: ['Grow', []], listen: ['Grow', []],
+  brand: ['Grow', []], market: ['Grow', ['g1', 'g2']], sales: ['Grow', []], support: ['Grow', []], listen: ['Grow', []],
   ceo: ['Run', ['c02', 'c17a', 'c17b', 'c17c']], setup: ['Run', ['c01']], next: ['Run', ['c11']], portfolio: ['Run', ['c18']],
   pause: ['Run', ['c18']], resume: ['Run', ['c15', 'c18']], run: ['Run', ['c05']], ask: ['Run', []], update: ['Run', []],
 };

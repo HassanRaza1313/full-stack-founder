@@ -67,9 +67,11 @@ List every idea: theirs (`from-you.md`, the documents), TODO notes, and open Git
 - **Direction changes** (a new audience, a pivot, pricing): customer evidence and pain points first (`/founder:research customers` or the `customer-test` playbook), then `/founder:board`. Their preference is part of the brief the board reads; a strong preference has to be argued against explicitly, and they can overrule it.
 Show the table once. On a yes, file the kept ones as issues (`type:idea`, `source:team` for theirs, `source:review` for code notes). Existing GitHub issues get their labels; they aren't filed again.
 
-## 7 · Lean-code rules
+## 7 · Lean-code rules and your words
 
-If the repo has no `CLAUDE.md`, offer the "Code" section from `${CLAUDE_PLUGIN_ROOT}/templates/product/CLAUDE.md` as a new file ("rules that keep the AI's code changes small and tested"). If it has one, offer to add only that section. This is the one change to their code, and it needs its own yes.
+If the repo has no `CLAUDE.md`, offer the "Code" section from `${CLAUDE_PLUGIN_ROOT}/templates/product/CLAUDE.md` as a new file ("rules that keep the AI's code changes small and tested"). If it has one, offer to add only that section. In the same offer: `GLOSSARY.md` in the repo's root (unless they have one, whatever its format), with the 5 to 10 words that mean something particular in this product, from the code and documents already read, in the format of `${CLAUDE_PLUGIN_ROOT}/templates/product/GLOSSARY.md`. Where the code uses two names for one thing, pick the one people see on screen and put the other under `_Avoid_`; ask only if you can't tell. `CLAUDE.md` gets the template's line that points to it.
+
+These are the only changes to their code, and they need one yes of their own.
 
 ## 8 · Save and close
 
