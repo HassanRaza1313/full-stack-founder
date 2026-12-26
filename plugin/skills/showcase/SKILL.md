@@ -10,7 +10,7 @@ user-invocable: false
 
 Rules: `${CLAUDE_PLUGIN_ROOT}/references/journey.md`. Gate: `showcase`. Find the knowledge folder with `node "${CLAUDE_PLUGIN_ROOT}/scripts/where.mjs"`. The case study is published through the portfolio site, at the folder in `site.repo`. If it's missing, run `/founder:setup showcase`.
 
-**Launch prep alone** ("launch prep", "get it ready for search", or market's launch): only step 6's launch prep, on the product as it is, with no Ready check; then say what it made and what's left for going public.
+**Launch prep alone** ("launch prep", "get it ready for search", or market's launch): only step 6's launch prep, on the product as it is, with no Ready check; then say what it made and what's left for going public. "Help people find my site" isn't this: it's `market search`.
 
 ## Showcase
 
