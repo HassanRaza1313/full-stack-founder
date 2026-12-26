@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Two products can now be open, built and checked at the same time.
+
+- **Each product has its own addresses on your computer,** for its app, its browser tests and its local database. Before, they all used the same ones: a check could pass or fail on another product's app, and a second local database couldn't start.
+- **Products you already have** get their own the next time you say "resume", when another product has the same ones. It isn't done while that product is open.
+- **A check never uses another project's app.** If one is open at the address, it says which, and nothing is reported as passing.
+- **Pausing "invoice" no longer closes "invoice-pro".** A name that starts the same isn't the same product.
+- **Pausing on Windows no longer stops half-way** when another program on the computer has a symbol like → in its command.
+- The plugin's own quality checks (evals) are no longer part of the install.
+
 ## 0.13.0 · 2026-12-25
 
 The stages now check what they hand to each other, so a problem in one is named before it reaches the next.

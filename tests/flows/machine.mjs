@@ -16,7 +16,7 @@ const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
 
 function processes() {
   if (win) {
-    const r = sh('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress"');
+    const r = sh('powershell -NoProfile -Command "[Console]::OutputEncoding=New-Object Text.UTF8Encoding($false); Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress"');
     try { return JSON.parse(r.stdout).map((p) => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name, cmd: p.CommandLine ?? '' })); } catch { return []; }
   }
   return lines(sh('ps -eo pid=,ppid=,comm=,args=').stdout).map((l) => { const [pid, ppid, name, ...rest] = l.split(/\s+/); return { pid: Number(pid), ppid: Number(ppid), name, cmd: rest.join(' ') }; });

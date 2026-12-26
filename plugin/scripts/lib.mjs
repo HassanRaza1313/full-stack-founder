@@ -128,7 +128,12 @@ export async function startApp(repoDir) {
   const commands = readServices(repoDir).commands ?? {};
   if (!commands.dev || !commands.url) throw new Error('services.json needs commands.dev and commands.url to start the app.');
   const up = () => fetch(commands.url).then(() => true, () => false);
-  if (await up()) return { url: commands.url, commands, started: false, stop() {} };
+  if (await up()) {
+    const { anotherApp, notThisApp } = await import('./ports.mjs');
+    const other = await anotherApp(commands.url, repoDir);
+    if (other) { const why = notThisApp(commands.url, other); throw new Error(why[0].toUpperCase() + why.slice(1)); }
+    return { url: commands.url, commands, started: false, stop() {} };
+  }
   const { spawn } = await import('node:child_process');
   let app = spawn(commands.dev, { cwd: repoDir, shell: true, stdio: 'ignore', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }, detached: !isWin });
   const stop = () => {

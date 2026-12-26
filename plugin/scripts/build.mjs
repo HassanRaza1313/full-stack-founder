@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { storiesOf } from './handoffs.mjs';
 import { headless } from './headless.mjs';
 import { kebab, fail, isDesignTokens, parseArgs, refreshPath, plainStory, productDir, readServices, tail, tryItLine } from './lib.mjs';
+import { testPort } from './ports.mjs';
 import * as usage from './usage.mjs';
 
 const args = parseArgs();
@@ -37,7 +38,7 @@ const mainDir = (() => {
 const b = join(mainDir, '.artifacts', 'build');
 const ledgerFile = join(b, 'run.json');
 const ROUNDS = 2; // builder tries per ticket before the architect takes it; fix rounds after the review; CI fix rounds
-const BASE_PORT = 3100;
+const BASE_PORT = testPort(dir);
 const SPLIT_LINES = Number(process.env.FOUNDER_SPLIT_LINES || 1500);
 const GROUP_MAX = Number(process.env.FOUNDER_GROUP_MAX ?? 3); // decided tickets in one folder share one builder (0 or 1: never) // past this many changed lines, the review is split by ticket
 
@@ -231,7 +232,7 @@ function openFindings() {
 const wtRoot = join(dirname(dir), `.${basename(dir)}-tickets`);
 /** A ticket's own copy: git adds it at once, then its installs run side by side with the other copies'. */
 async function worktree(L, p, n, kept) {
-  const w = kept ?? { folder: join(wtRoot, p.id), branch: `${L.branch}--${p.id}`, port: BASE_PORT + 10 * (n + 1) };
+  const w = kept ?? { folder: join(wtRoot, p.id), branch: `${L.branch}--${p.id}`, port: BASE_PORT + n + 1 };
   // Anything at that path but this ticket's own kept copy is left from an earlier build (a copy on its branch, or a
   // folder Windows kept after git let it go): clear it first.
   if (existsSync(w.folder) && (!kept || !isWorktree(w.folder))) { sh(`git worktree remove --force ${quote(w.folder)}`); rmTree(w.folder); sh('git worktree prune'); }

@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, productBin, readServices } from './lib.mjs';
+import { anotherApp, notThisApp } from './ports.mjs';
 
 // Python tools (Semgrep) write files in UTF-8, not the Windows code page, so every reader can parse them.
 process.env.PYTHONUTF8 = '1';
@@ -82,13 +83,15 @@ const steps = [
   }, () => { try { const j = JSON.parse(readFileSync(join(out, 'zap.json'), 'utf8')); const by = { high: 0, medium: 0, low: 0 }; for (const s of j.site ?? []) for (const a of s.alerts ?? []) { const k = { 3: 'high', 2: 'medium', 1: 'low' }[a.riskcode]; if (k) by[k]++; } return { findings: by.high + by.medium + by.low, byRisk: by }; } catch { return {}; } }],
 ];
 // The attack scan needs the app running; each step that can't run says why.
-const appUp = commands.url ? await fetch(commands.url).then(() => true, () => false) : false;
+const answers = commands.url ? await fetch(commands.url).then(() => true, () => false) : false;
+const other = answers ? await anotherApp(commands.url, dir) : '';
+const appUp = answers && !other;
 // Docker's command can be there with its engine off (Docker Desktop closed): that's "not run", never a failed scan.
 const docker = !has('docker') ? 'none' : spawnSync('docker info', { shell: true, stdio: 'ignore', timeout: 20_000 }).status === 0 ? 'up' : 'off';
 const whyNot = {
   ratchet: 'no lint ratchet (.biome/ratchet.mjs)', gitleaks: "gitleaks isn't installed", semgrep: "semgrep isn't installed",
   advisors: existsSync(join(dir, 'supabase')) ? "the Supabase CLI isn't installed" : 'no Supabase database',
-  zap: !commands.url ? 'no web address (commands.url) to scan' : docker === 'off' ? 'Docker is installed but not running (say "Docker, a free app the attack scan runs in"): open it, then verify.mjs --only zap' : docker === 'none' ? 'Docker isn\'t installed (say "Docker, a free app the attack scan runs in")' : `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap`,
+  zap: !commands.url ? 'no web address (commands.url) to scan' : docker === 'off' ? 'Docker is installed but not running (say "Docker, a free app the attack scan runs in"): open it, then verify.mjs --only zap' : docker === 'none' ? 'Docker isn\'t installed (say "Docker, a free app the attack scan runs in")' : other ? notThisApp(commands.url, other) : `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap`,
 };
 
 const results = [];
