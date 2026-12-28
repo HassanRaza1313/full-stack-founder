@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **"A company wants to try it":** one page on who decides, who uses it, who can block it and who they listen to; how each one's day changes; a 30-day trial with one team and one number that shows it worked; and who to tell what each week. What you don't know yet is marked as a guess. Names of people and companies stay out of your code.
+
 ## 0.14.0 · 2026-12-28
 
 Two products can now be open, built and checked at the same time; and your product is easier to find, better filmed and more honestly checked.
