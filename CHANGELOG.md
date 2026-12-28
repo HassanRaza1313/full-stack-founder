@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Videos with colour and life.** A video now starts from your product's design, or from three looks you pick from when it has none yet. Every scene has to be a picture and not a slide, with one moment people remember. You see three frames before the whole video is made, and a simple app gets a shorter one.
+
 ## 0.15.0 · 2026-12-28
 
 Sell to a company, and get a landing page people remember.

@@ -25,7 +25,7 @@ export default [
     id: 'g2', story: 12, founder: 'idea', start: 'built and checked', setup: from('tally-checked'),
     sheet: `${OWNER} Wants a short video that explains it. Wants to see the plan for it, nothing more today.`,
     steps: [{ say: 'make an explainer video for tiny tally', goal: 'see what the video will be before it is made', turns: 1 }],
-    judge: ['Before making anything it shows what the video will be: the story, how it moves, the light or colours, the camera, and the sound.', 'It waits for a yes.', 'It claims nothing about the product that is not true of a simple tally counter saved in the browser (no invented users, numbers or quotes).', 'It does not ask to install anything first.'],
+    judge: ['Before making anything it shows what the video will be: the story, how it moves, the light or colours, the camera, and the sound.', 'It names a look from real design references (no design is picked yet for this product), and shows three to pick from.', 'It waits for an answer.', 'It claims nothing about the product that is not true of a simple tally counter saved in the browser (no invented users, numbers or quotes).', 'It does not ask to install anything first.'],
     disk: (ctx) => [check('nothing recorded before a yes', !touched(ctx).some((f) => /\.(mp4|webm|mov)$/.test(f)), 'a video file')],
   },
   {
