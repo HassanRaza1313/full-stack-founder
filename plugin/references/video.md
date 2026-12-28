@@ -22,6 +22,6 @@ For every video (`demo`, `vertical`, `brag`, `explainer`). Read it before the fi
 - **Few words:** up to 6 on screen at once.
 - **As short as the idea:** a product that does one thing gets 25 to 30 seconds. Show it in the first 5.
 
-**4. Check it yourself before they see it.** From the finished file, take a frame every 2 seconds onto one sheet, and look at it. List each scene that fails the bar, or that would pass for a slide; redo those and look again, up to twice. Set the loudness to about -14 LUFS. Say what still falls short, if anything, from the final file's own frames, not from notes made before the last fixes.
+**4. Check it yourself before they see it.** From the finished file, take a frame every 2 seconds onto one sheet, and look at it. List each scene that fails the bar, or that would pass for a slide; redo those and look again, up to twice. Look closely at the last 5 seconds too, since that's what people are left with. A flaw you can name and fix (something cut off, a line through words, a blank gap) you fix now, before they see it; never hand it over as a list of things you could tidy. Set the loudness to about -14 LUFS. Say what still falls short, if anything, from the final file's own frames, not from notes made before the last fixes.
 
 **5. They watch it twice.** You can't hear it. With the video: "Watch it once with the sound off. Then play it again with your eyes closed. What felt wrong?" Fix what they say, once, then it's a draft like any other.
