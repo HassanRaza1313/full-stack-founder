@@ -1,6 +1,6 @@
 # Tests
 
-`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs single stages headless, and `node tests/flows/run.mjs --run <name> --only <cases>` plays whole founder conversations (26 of them, in `flows/cases/`). Both cost tokens. The conversations use made-up keys and their own sign-in folder, and Cloudflare's sign-in page is switched off for them. Vercel's and Supabase's aren't: watch a replay that goes online there, and click Allow on nothing.
+`node --test tests/*.test.mjs` runs them all (no tokens, a few minutes). CI runs them on Windows, macOS and Linux. `node tests/smoke.mjs --out <sandbox> --only <cases>` runs single stages headless, and `node tests/flows/run.mjs --run <name> --only <cases>` plays whole founder conversations (28 of them, in `flows/cases/`). Both cost tokens. The conversations use made-up keys and their own sign-in folder, and no hosting or database tool can open its sign-in page from one (`fixtures/no-sign-in.cjs`).
 
 ## What to test after a change
 

@@ -259,6 +259,29 @@ test('test conversations can never reach the founder\'s real hosting accounts (C
   assert.match(f, /'WRANGLER_AUTH_URL', 'WRANGLER_TOKEN_URL'\]\) env\[k\] = 'http:\/\/127\.0\.0\.1:9/, 'nor open the real sign-in page (C16)');
 });
 
+test('in a test conversation, Vercel\'s and Supabase\'s tools refuse to sign in and work otherwise (C16)', async () => {
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const { sandbox } = await import('./helpers.mjs');
+  const s = sandbox();
+  const guard = join(import.meta.dirname, 'fixtures', 'no-sign-in.cjs').replace(/\\/g, '/');
+  const log = join(s.root, 'refused.log');
+  const env = { ...s.env, NODE_OPTIONS: `--require "${guard}"`, FLOW_REFUSED_LOG: log, VERCEL_TOKEN: 'made-up' };
+  // A stand-in for each tool, at the path npx and pnpm really start it from.
+  const tool = (name) => { const d = join(s.root, 'node_modules', name, 'dist'); mkdirSync(d, { recursive: true }); const f = join(d, 'index.js'); writeFileSync(f, 'console.log("ran")'); return f; };
+  const run = (name, args, e = env) => spawnSync('node', [tool(name), ...args], { env: e, encoding: 'utf8' });
+  for (const name of ['vercel', 'supabase']) {
+    const r = run(name, ['login']);
+    assert.equal(r.status, 1, name); assert.doesNotMatch(r.stdout, /ran/, name);
+  }
+  const { VERCEL_TOKEN, ...dropped } = env;
+  assert.equal(run('vercel', ['whoami'], dropped).status, 1, 'a dropped token starts a sign-in by itself');
+  assert.match(readFileSync(log, 'utf8'), /vercel login\nsupabase login\nvercel whoami/);
+  assert.match(run('vercel', ['whoami']).stdout, /ran/);
+  assert.match(run('supabase', ['db', 'push']).stdout, /ran/);
+  assert.match(run('my-app', ['login']).stdout, /ran/, 'other programs are left alone');
+});
+
 test('the founder\'s papers never become a web page unless they ask (C18 tried to publish a verdict)', () => {
   assert.match(read('references/journey.md'), /Never publish[^.\n]*Artifact[^.\n]*unless they ask/);
 });

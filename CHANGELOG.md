@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 · 2026-12-28
+
+Sell to a company, and get a landing page people remember.
+
+- **"A company wants to try it":** one page on who decides, who uses it, who can block it and who they listen to; how each one's day changes; a 30-day trial with one team and one number that shows it worked; and who to tell what each week. What you don't know yet is marked as a guess. Names of people and companies stay out of your code.
+- **"Make it stand out" aims higher.** Every screen of the page now has something worth looking at, such as your product at work with sample data, and one moment people would show a friend. You see the suggested effect and two others before it's built. The review scrolls the page from top to end, on a wide screen and a phone; before, it only saw the top.
+- **Two more effects to choose from:** a sky that changes as people scroll, and a trail of photos that follows the pointer.
+- **"Help people find my site"** says what a free Search Console export would add when you don't have one.
+- A video skill already in the product's own folder isn't asked for again.
+
 ## 0.14.0 · 2026-12-28
 
 Two products can now be open, built and checked at the same time; and your product is easier to find, better filmed and more honestly checked.

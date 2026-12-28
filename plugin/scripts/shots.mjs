@@ -4,6 +4,7 @@
 //   node shots.mjs --url http://localhost:3000 --routes /,/plan [--sizes 1440x900,390x844] [--out .artifacts/<date>/shots]
 //   node shots.mjs --serve .artifacts/design --routes /a.html,/b.html   (serves a folder of static previews itself; saves next to them)
 //   node shots.mjs --start --routes /,/plan   (starts the product with commands.dev from services.json, waits for commands.url, stops it after)
+//   --scroll: also four shots further down each page, to its end (<route>-scroll2 to -scroll5): a page that moves is judged moving
 //   --storage <sample.json>: before each shot, the page's browser storage (localStorage) is filled from that file (key → value)
 //   and the page reloaded, so an app that saves data in the browser shows filled screens; files are named <route>-filled-<size>.png.
 import { spawn, spawnSync } from 'node:child_process';
@@ -12,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { fillScript, parseArgs, shotLink, startApp } from './lib.mjs';
 
 const args = parseArgs();
-if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>] [--storage <sample.json>]'); process.exit(1); }
+if (!args.url && !args.serve && !args.start) { console.error('Usage: shots.mjs --url <base url> | --serve <folder> | --start [--routes /,/plan] [--sizes 1440x900,390x844] [--out <folder>] [--scroll] [--storage <sample.json>]'); process.exit(1); }
 // --start: the product's own dev command, in the background, stopped (with its children) when this ends.
 if (args.start) {
   try { args.url = (await startApp(process.cwd())).url; } catch (e) { console.error(e.message); process.exit(1); }
@@ -50,6 +51,8 @@ const SETTLE = "async () => { await new Promise((r) => setTimeout(r, 2500)); for
 const tryOpen = (extra) => cli([session, 'open', 'about:blank', ...extra]).status === 0;
 if (!tryOpen([]) && !tryOpen(['--browser', 'msedge'])) { console.error('No browser would start (Chrome or Edge).'); process.exit(1); }
 const saved = []; const failed = [];
+// --scroll: jump to a part of the page and let what plays there finish.
+const scrollBy = (part) => `async () => { scrollTo({ top: ${part} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }); await new Promise((r) => setTimeout(r, 1200)); }`;
 try {
   for (const [w, h] of sizes) {
     cli([session, 'resize', String(w), String(h)]);
@@ -61,6 +64,11 @@ try {
       const filled = !opened || !FILL || (cli([session, 'eval', FILL]).status === 0 && cli([session, 'goto', url]).status === 0);
       const ok = opened && filled && (!args.settle || (cli([session, 'eval', SETTLE]), true)) && cli([session, 'screenshot', '--filename', file]).status === 0 && existsSync(file);
       (ok ? saved : failed).push(ok ? file : `${r} at ${w}x${h} (${!opened ? `is the app running at ${args.url}?` : !filled ? `couldn't load ${args.storage} into the page` : 'the screenshot failed'})`);
+      for (const n of ok && args.scroll ? [2, 3, 4, 5] : []) {
+        const shot = file.replace(/-(\d+x\d+\.png)$/, `-scroll${n}-$1`);
+        const done = cli([session, 'eval', scrollBy((n - 1) / 4)]).status === 0 && cli([session, 'screenshot', '--filename', shot]).status === 0 && existsSync(shot);
+        (done ? saved : failed).push(done ? shot : `${r} at ${w}x${h}, scrolled down (the screenshot failed)`);
+      }
     }
   }
 } finally { cli([session, 'close']); }

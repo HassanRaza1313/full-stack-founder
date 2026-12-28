@@ -66,6 +66,28 @@
    "phone": "a plain swipeable row",
    "still": "a grid",
    "weight": "medium"
+  },
+  {
+   "key": "sunset-scroll",
+   "name": "A sunset scroll",
+   "what": "The whole page changes colour as you scroll, like the sky from day to dusk, one colour per part of the story",
+   "fits": "a product about time, calm, sleep, travel or habits; a page with four or more clear sections",
+   "example": { "url": "https://designmuseum.dk/", "title": "Designmuseum Danmark" },
+   "build": "gsap-scrolltrigger, gsap-react",
+   "phone": "the same colours, changing at each section instead of all the way",
+   "still": "each section on its own flat colour",
+   "weight": "light"
+  },
+  {
+   "key": "photo-trail",
+   "name": "A photo trail",
+   "what": "Photos appear and fade behind the pointer as it moves across the headline",
+   "fits": "photographers, studios, events, food and travel: anyone with 6 or more strong photos of their own",
+   "example": { "url": "https://reactbits.dev/animations/image-trail", "title": "React Bits' image trail" },
+   "build": "gsap-react",
+   "phone": "the photos appear one by one while scrolling, since there's no pointer",
+   "still": "the photos as a small, still collage beside the headline",
+   "weight": "light"
   }
  ]
 }

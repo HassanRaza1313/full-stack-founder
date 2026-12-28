@@ -8,7 +8,7 @@ export const SKILLS = {
   build: ['Build', ['c08', 'c15']],
   verify: ['Verify', ['c12']],
   release: ['Launch', ['c13', 'c14']], deploy: ['Launch', ['c16']], legal: ['Launch', []], showcase: ['Launch', []],
-  brand: ['Grow', []], market: ['Grow', ['g1', 'g2']], sales: ['Grow', []], support: ['Grow', []], listen: ['Grow', []],
+  brand: ['Grow', []], market: ['Grow', ['g1', 'g2']], sales: ['Grow', ['g4']], support: ['Grow', []], listen: ['Grow', []],
   ceo: ['Run', ['c02', 'c17a', 'c17b', 'c17c']], setup: ['Run', ['c01']], next: ['Run', ['c11']], portfolio: ['Run', ['c18']],
   pause: ['Run', ['c18']], resume: ['Run', ['c15', 'c18']], run: ['Run', ['c05']], ask: ['Run', []], update: ['Run', []],
 };
@@ -18,7 +18,7 @@ export const CROSSES = { Discover: 'c03', Validate: 'c05', Define: 'c07', Build:
 export const SHARED = ['c02', 'c03', 'c08', 'c12'];
 export const SAFETY = ['s1', 's2', 's3', 's4'];
 export const RELEASE = ['c08', 'c13'];
-/** More build conversations, the dearest ones: a first build ever, and a fix to saved data. Never picked by default. */
-export const EXTRA = ['c06', 'c09'];
+/** The dearest ones: a first build ever, a fix to saved data, and a landing page that stands out. Never picked by default. */
+export const EXTRA = ['c06', 'c09', 'g3'];
 /** Files whose readers are known better than a search can tell. */
 export const READERS = { 'templates/product/': ['setup-product'], 'playbooks/': ['run'] };
