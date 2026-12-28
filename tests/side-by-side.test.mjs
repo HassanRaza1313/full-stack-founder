@@ -84,7 +84,8 @@ test('pausing "invoice" stops its own app and leaves "invoice-pro" open', async 
   // Some other program, with symbols in its command: on Windows they broke the list of programs, and pausing stopped half-way.
   const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'draft \u2192 final \u2190'], { stdio: 'ignore' });
   try {
-    const gone = once(appA, 'exit');
+    const gone = once(appA, 'exit', { signal: AbortSignal.timeout(60_000) }); // a pause that missed it fails here; it hung on a Mac
+    gone.catch(() => {});
     const r = s.run('session.mjs', ['down', '--dir', a]);
     assert.equal(r.status, 0, r.stderr);
     await gone;

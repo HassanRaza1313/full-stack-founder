@@ -257,3 +257,8 @@ export function tryItLine(pr, seen = '') {
     ? `Try it before you say yes: open ${pr} and its preview link.`
     : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 }
+
+/** The programs in `ps -eo pid=,ucomm=,args=` (macOS and Linux). `comm` won't do: a Mac gives the full path, cut at 16
+ *  characters, so node was never recognised and pausing left the app running. */
+export const psList = (out) => out.split('\n').map((l) => l.trim().match(/^(\d+)\s+(\S+)\s+((\S+).*)$/)).filter(Boolean)
+  .map(([, pid, name, cmd, program]) => ({ pid: Number(pid), name: name.includes('/') ? program.split('/').pop() : name, cmd }));

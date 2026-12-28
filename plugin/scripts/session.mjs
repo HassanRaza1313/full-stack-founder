@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSy
 import { freemem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { busy, dbPort } from './ports.mjs';
-import { fail, isWin, ok, parseArgs, platform, productDir, run } from './lib.mjs';
+import { fail, isWin, ok, parseArgs, platform, productDir, psList, run } from './lib.mjs';
 
 const args = parseArgs();
 const [command, ...ids] = args._;
@@ -117,10 +117,7 @@ function leftovers() {
     const ps = run('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=New-Object Text.UTF8Encoding($false); Get-CimInstance Win32_Process | Select-Object ProcessId,Name,CommandLine | ConvertTo-Json -Compress'], { capture: true, allowFail: true }).out;
     procs = (ps ? [].concat(JSON.parse(ps)) : []).map((p) => ({ pid: p.ProcessId, name: p.Name, cmd: p.CommandLine ?? '' }));
   } else {
-    procs = run('ps', ['-eo', 'pid=,comm=,args='], { capture: true, allowFail: true }).out.split('\n').map((l) => {
-      const m = l.trim().match(/^(\d+)\s+(\S+)\s+(.*)$/);
-      return m && { pid: Number(m[1]), name: m[2].split('/').pop(), cmd: m[3] };
-    }).filter(Boolean);
+    procs = psList(run('ps', ['-eo', 'pid=,ucomm=,args='], { capture: true, allowFail: true }).out);
   }
   // The folder itself, not one whose name starts the same (invoice and invoice-pro): what follows it is a slash, a quote
   // or the end, or a space when the path isn't in quotes.

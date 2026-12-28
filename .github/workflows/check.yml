@@ -28,7 +28,7 @@ jobs:
         run: |
           git config --global user.email ci@example.com
           git config --global user.name CI
-          node --test tests/*.test.mjs
+          node --test --test-timeout=300000 tests/*.test.mjs
       - name: Setup doctor runs on a fresh machine
         shell: bash
         # Exit 2 means "items missing", which is expected on a bare runner; anything else is a crash.
