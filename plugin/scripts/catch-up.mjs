@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, parseArgs, workspaceDir } from './lib.mjs';
-import { anotherApp, busy, dbPort, ownAddresses } from './ports.mjs';
+import { anotherApp, busy, dbName, dbPort, ownAddresses } from './ports.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -50,8 +50,7 @@ edit('.gitignore', 'git ignores browser test output', (s) => {
   const url = (() => { try { return JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8').replace(/^\uFEFF/, '')).commands?.url ?? ''; } catch { return ''; } })();
   const appOpen = url && await fetch(url).then(() => true, () => false) && !(await anotherApp(url, dir));
   const db = dbPort(dir);
-  const id = existsSync(join(dir, 'supabase', 'config.toml')) ? readFileSync(join(dir, 'supabase', 'config.toml'), 'utf8').match(/^project_id\s*=\s*"([^"]+)"/m)?.[1] : '';
-  const dbOpen = db && await busy(db) && (spawnSync('docker ps --format "{{.Names}}"', { shell: true, encoding: 'utf8', timeout: 20_000 }).stdout ?? '').split(/\r?\n/).includes(`supabase_db_${id}`);
+  const dbOpen = db && await busy(db) && (spawnSync('docker ps --format "{{.Names}}"', { shell: true, encoding: 'utf8', timeout: 20_000 }).stdout ?? '').split(/\r?\n/).includes(`supabase_db_${dbName(dir)}`);
   if (!appOpen && !dbOpen) {
     const files = ownAddresses(dir, [ws && loadConfig(ws).productsDir]);
     if (files.length) { fixed.push('its own addresses on this computer, so it can run next to your other products'); touched.push(...files.filter((f) => !/\.env\.local$/.test(f))); }

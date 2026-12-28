@@ -9,10 +9,14 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 const APP = 3000; const TESTS = 3100; const SLOTS = 90;
 const DB = [54320, 54329]; const DB_API = 54321; const INSPECTOR = 8083;
 const read = (f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
-const dbConfig = (dir) => read(join(dir, 'supabase', 'config.toml'));
+// Supabase's tool wrote config.toml, and since 2026 config.jsonc: a product has one or the other.
+const DB_CONFIGS = ['config.jsonc', 'config.toml'];
+const dbConfig = (dir) => DB_CONFIGS.map((f) => read(join(dir, 'supabase', f))).find(Boolean) ?? '';
 const appPort = (dir) => { try { return Number(new URL(JSON.parse(read(join(dir, 'product', 'services.json')).replace(/^\uFEFF/, '')).commands.url).port) || 0; } catch { return 0; } };
 /** The port of the product's local database, from its own config (0: it has none). */
-export const dbPort = (dir) => Number(dbConfig(dir).match(/^\[api\]$[\s\S]*?^port\s*=\s*(\d+)/m)?.[1] ?? 0);
+export const dbPort = (dir) => Number(dbConfig(dir).match(/^\s*(?:\[api\]\s*$|"api"\s*:\s*\{)[\s\S]*?^\s*"?port"?\s*[=:]\s*(\d+)/m)?.[1] ?? 0);
+/** The name its local database runs under ('': it has none). */
+export const dbName = (dir) => dbConfig(dir).match(/^\s*"?project_id"?\s*[=:]\s*"([^"]+)"/m)?.[1] ?? '';
 const slotIn = (n, base, step) => (n >= base && n < base + SLOTS * step && (n - base) % step === 0 ? (n - base) / step : null);
 const slotsOf = (dir) => [slotIn(appPort(dir), APP, 1), slotIn(dbPort(dir), DB_API, 10)].filter((n) => n !== null);
 
@@ -52,7 +56,7 @@ export function ownAddresses(dir, folders = []) {
   edit('apps/web/playwright.config.ts', (s) => s.replace(`?? "${TESTS + now}"`, `?? "${TESTS + to}"`));
   for (const f of ['.env.example', '.env.local', 'apps/web/.env.local']) edit(f, (s) => db(app(s)));
   for (const f of ['packages/shared/src/env.ts', 'packages/shared/src/env.test.ts', 'README.md']) edit(f, app);
-  edit('supabase/config.toml', (s) => app(s).replace(/^(#?\s*(?:\w+_)?port\s*=\s*)(\d+)/gm, (m, k, p) => `${k}${moved(p)}`));
+  for (const f of DB_CONFIGS) edit(`supabase/${f}`, (s) => app(s).replace(/^(\s*(?:#|\/\/)?\s*"?(?:\w+_)?port"?\s*[=:]\s*)(\d+)/gm, (m, k, p) => `${k}${moved(p)}`));
   return changed;
 }
 
