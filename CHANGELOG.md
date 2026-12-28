@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 · 2026-12-28
 
 Two products can now be open, built and checked at the same time; and your product is easier to find, better filmed and more honestly checked.
 
@@ -13,6 +13,7 @@ Two products can now be open, built and checked at the same time; and your produ
 - **A check never uses another project's app.** If one is open at the address, it says which, and nothing is reported as passing.
 - **Pausing "invoice" no longer closes "invoice-pro".** A name that starts the same isn't the same product.
 - **Pausing on Windows no longer stops half-way** when another program on the computer has a symbol like → in its command.
+- **Fewer questions before setup:** at most three choices each, and none that your plan already answers. Files are shown as links with a plain name, not as paths.
 - The plugin's own quality checks (evals) are no longer part of the install.
 
 ## 0.13.0 · 2026-12-25
