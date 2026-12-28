@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 · 2026-12-29
+
+Videos people want to watch.
+
+- **Your look, not a slide show.** A video starts from your product's own design. With no design yet, you pick one of three looks first. Every scene has to be a picture, with full-screen colour, something always moving, and one moment people remember.
+- **Three frames before the whole video.** You see the opening, the big moment and the ending, and say what to change, before the rest is made.
+- **Shorter:** 25 to 30 seconds for a product that does one thing, with the product on screen in the first 5.
+- **It checks its own work:** it looks through the finished video, redoes weak scenes, fixes small flaws and sets the usual loudness before you see it.
+
 ## 0.15.0 · 2026-12-28
 
 Sell to a company, and get a landing page people remember.
