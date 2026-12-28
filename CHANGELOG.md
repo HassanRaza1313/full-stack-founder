@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 · 2026-12-29
 
-- **Videos with colour and life.** A video now starts from your product's design, or from three looks you pick from when it has none yet. Every scene has to be a picture and not a slide, with one moment people remember. You see three frames before the whole video is made, and a simple app gets a shorter one.
+Videos people want to watch.
+
+- **Your look, not a slide show.** A video starts from your product's own design. With no design yet, you pick one of three looks first. Every scene has to be a picture, with full-screen colour, something always moving, and one moment people remember.
+- **Three frames before the whole video.** You see the opening, the big moment and the ending, and say what to change, before the rest is made.
+- **Shorter:** 25 to 30 seconds for a product that does one thing, with the product on screen in the first 5.
+- **It checks its own work:** it looks through the finished video, redoes weak scenes, fixes small flaws and sets the usual loudness before you see it.
 
 ## 0.15.0 · 2026-12-28
 
