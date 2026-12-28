@@ -9,11 +9,12 @@ For every video (`demo`, `vertical`, `brag`, `explainer`). Read it before the fi
 
 **2. Decide first: five lines, then stop.** The story (one sentence, start to finish), how it moves, the light and colours, the camera (what it's close to, and when), the sound (music, voice or none). In the story line, name **the moment people will remember**. No tool names, sizes, colour codes or font names. One question: "shall I go ahead?", or, with no direction yet, "which look, 1, 2 or 3?", saying that a pick also approves the plan. Don't list tools to install: the gate asks about a missing tool afterwards, as its own question. Several videos at once: one set for all. Every fact comes from the product's own files; with no source, it's out.
 
-**3. Three frames before the video, then stop.** Say how long the frames take, and the video after them. Build the opening, the moment and the ending in the real project (nothing is thrown away), full size, with the real product in at least one. Look at each and hold it to the bar below; redo it until it passes. Show the 3 as links and ask: "Do these feel right, or what should change?" Make the rest only after a yes.
+**3. Three frames before the video, then stop.** Say how long: about 25 minutes for the frames, then 1.5 to 2 hours for the video. Build the opening, the moment and the ending in the real project (nothing is thrown away), full size, with the real product in at least one. Look at each and hold it to the bar below, and check nothing is cut off at an edge by accident and no line runs through words; redo it until it passes. Show the 3 as links and ask: "Do these feel right, or what should change?" Make the rest only after a yes.
 
 **The bar:**
 - **Every scene is a picture, not a slide.** One big thing to look at: the product filling the frame or cropped close, a drawn object, a number or word large enough to be the picture. Never a small card beside a sentence, and never words alone on an empty ground.
 - **Colour fills the screen.** At least three different full-screen colours from the look across the video, changing with the story. White or pale grey for one scene at most, unless the look itself is quiet: then light, depth and scale do this work.
+- **Open in full colour.** The first frame is what people see before they press play. A grey "old way" can creep in after it, never start it.
 - **No layout twice in a row.** Change the scale, the angle or where things sit at every scene.
 - **Something always moves.** Nothing on screen is still for more than 2 seconds. Words hold still while they're read, so what's around them moves.
 - **Scenes hand over:** a shape grows into the next ground, a button becomes the counter. Not a plain fade each time.
