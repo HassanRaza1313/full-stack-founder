@@ -128,7 +128,12 @@ export async function startApp(repoDir) {
   const commands = readServices(repoDir).commands ?? {};
   if (!commands.dev || !commands.url) throw new Error('services.json needs commands.dev and commands.url to start the app.');
   const up = () => fetch(commands.url).then(() => true, () => false);
-  if (await up()) return { url: commands.url, commands, started: false, stop() {} };
+  if (await up()) {
+    const { anotherApp, notThisApp } = await import('./ports.mjs');
+    const other = await anotherApp(commands.url, repoDir);
+    if (other) { const why = notThisApp(commands.url, other); throw new Error(why[0].toUpperCase() + why.slice(1)); }
+    return { url: commands.url, commands, started: false, stop() {} };
+  }
   const { spawn } = await import('node:child_process');
   let app = spawn(commands.dev, { cwd: repoDir, shell: true, stdio: 'ignore', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }, detached: !isWin });
   const stop = () => {
@@ -252,3 +257,8 @@ export function tryItLine(pr, seen = '') {
     ? `Try it before you say yes: open ${pr} and its preview link.`
     : 'Try it before you say yes: ask me to start it, and I\'ll open it for you.';
 }
+
+/** The programs in `ps -eo pid=,ucomm=,args=` (macOS and Linux). `comm` won't do: a Mac gives the full path, cut at 16
+ *  characters, so node was never recognised and pausing left the app running. */
+export const psList = (out) => out.split('\n').map((l) => l.trim().match(/^(\d+)\s+(\S+)\s+((\S+).*)$/)).filter(Boolean)
+  .map(([, pid, name, cmd, program]) => ({ pid: Number(pid), name: name.includes('/') ? program.split('/').pop() : name, cmd }));

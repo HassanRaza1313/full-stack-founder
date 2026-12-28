@@ -72,6 +72,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const changed = value('--files')?.split(',') ?? [...git('diff', '--name-only', `${value('--base') ?? 'origin/main'}...HEAD`), ...git('diff', '--name-only', 'HEAD'), ...git('ls-files', '--others', '--exclude-standard')];
   const r = whatToTest([...new Set(changed)], { release: args.includes('--release') });
   if (args.includes('--json')) console.log(JSON.stringify(r, null, 1));
-  else console.log(['Always: node --test tests/*.test.mjs', '', r.replay.length ? `Replay ${r.replay.length} of 24 conversations: node tests/flows/run.mjs --run <name> --only ${r.replay.join(',')}` : 'No conversation to replay.', ...r.why.map((w) => `- ${w}`),
+  else console.log(['Always: node --test tests/*.test.mjs', '', r.replay.length ? `Replay ${r.replay.length} of 26 conversations: node tests/flows/run.mjs --run <name> --only ${r.replay.join(',')}` : 'No conversation to replay.', ...r.why.map((w) => `- ${w}`),
     ...(r.untested.length ? ['', `No conversation plays: ${r.untested.join(', ')}. Try ${r.untested.length > 1 ? 'them' : 'it'} by hand, or with tests/smoke.mjs.`] : [])].join('\n'));
 }

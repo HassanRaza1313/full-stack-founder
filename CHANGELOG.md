@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.0 · 2026-12-28
+
+Two products can now be open, built and checked at the same time; and your product is easier to find, better filmed and more honestly checked.
+
+- **"Help people find my site":** it looks at Google and at AI answers such as ChatGPT, and names at most three changes worth making. They're made only on your yes, and nothing goes live by itself. With a free Search Console export, it starts from the searches where you're just off page one. Uses Corey Haines's `ai-seo` skill, pinned like the rest.
+- **Serious security findings are tried for real,** on the copy running on your computer, as the demo users: "signed in as one test user, I could open another's list". One it couldn't prove keeps its place in the report.
+- **Videos start with five lines to agree on:** the story, how it moves, the light, the camera and the sound. When it's made, you watch it once muted and listen once with your eyes closed. New: an explainer video.
+- **One glossary for your product's words,** in the format the interview skill already uses, and every session is told to use it. Bringing in existing code offers to start one.
+- **Each product has its own addresses on your computer,** for its app, its browser tests and its local database. Before, they all used the same ones: a check could pass or fail on another product's app, and a second local database couldn't start.
+- **Products you already have** get their own the next time you say "resume", when another product has the same ones. It isn't done while that product is open.
+- **A check never uses another project's app.** If one is open at the address, it says which, and nothing is reported as passing.
+- **Pausing "invoice" no longer closes "invoice-pro".** A name that starts the same isn't the same product.
+- **Pausing on Windows no longer stops half-way** when another program on the computer has a symbol like → in its command.
+- **Pausing on a Mac now closes the app.** Before, the app, its test browser and its watchers could stay open.
+- **Fewer questions before setup:** at most three choices each, and none that your plan already answers. Files are shown as links with a plain name, not as paths.
+- The plugin's own quality checks (evals) are no longer part of the install.
+
 ## 0.13.0 · 2026-12-25
 
 The stages now check what they hand to each other, so a problem in one is named before it reaches the next.

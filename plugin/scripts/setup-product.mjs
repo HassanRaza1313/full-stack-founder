@@ -11,6 +11,7 @@ import { tmpdir, uptime } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectureOf } from './handoffs.mjs';
+import { ownAddresses } from './ports.mjs';
 import { addProductPlugins, AUDITS_IGNORE, CLAUDE_IGNORE, fail, kebab, loadConfig, parseArgs, run, step, workspaceDir } from './lib.mjs';
 import { PARTS, resolveUses, trim } from './trim-template.mjs';
 
@@ -201,6 +202,8 @@ if (!args['skip-install']) {
   if (usesDb) inTarget('pnpm', ['exec', 'supabase', 'init', '--force']);
   inTarget('pnpm', ['exec', 'biome', 'check', '--write', '.']);
 }
+// Its own addresses on this computer, so it can be open and built next to the founder's other products.
+ownAddresses(target, [config.productsDir]);
 }
 
 // --- The idea's knowledge moves into the repo (skipped with --local) ---------------

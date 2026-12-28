@@ -130,6 +130,10 @@
           "path": "skills/seo-audit",
           "hash": "08ea85906d4a7ade"
         },
+        "ai-seo": {
+          "path": "skills/ai-seo",
+          "hash": "222f088ab00e00e2"
+        },
         "aso": {
           "path": "skills/aso",
           "hash": "def2facf461110cb"
@@ -137,7 +141,7 @@
       },
       "sha": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "license": "MIT",
-      "synced": "2026-12-22"
+      "synced": "2026-12-26"
     },
     "startup-skill": {
       "repo": "ferdinandobons/startup-skill",

@@ -8,7 +8,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fail, isWin, ok, parseArgs, platform, productDir, run } from './lib.mjs';
+import { busy, dbPort } from './ports.mjs';
+import { fail, isWin, ok, parseArgs, platform, productDir, psList, run } from './lib.mjs';
 
 const args = parseArgs();
 const [command, ...ids] = args._;
@@ -52,7 +53,11 @@ const builtins = {
   supabase: {
     needs: ['docker'],
     running: () => engineUp() && ok('pnpm exec supabase status', dir),
-    start: () => run('pnpm', ['exec', 'supabase', 'start'], { cwd: dir }),
+    async start() {
+      const port = dbPort(dir);
+      if (port && await busy(port)) throw new Error(`another product's database is open at the same address (${port}). Pause that product, or give this one its own address: node "${join(import.meta.dirname, 'catch-up.mjs')}" --dir "${dir}", then start it again.`);
+      run('pnpm', ['exec', 'supabase', 'start'], { cwd: dir });
+    },
     stop: () => engineUp() && run('pnpm', ['exec', 'supabase', 'stop'], { cwd: dir, allowFail: true }),
   },
 };
@@ -108,16 +113,17 @@ function leftovers() {
   const protectedPids = new Set([process.pid, process.ppid]);
   let procs = [];
   if (isWin) {
-    const ps = run('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | Select-Object ProcessId,Name,CommandLine | ConvertTo-Json -Compress'], { capture: true, allowFail: true }).out;
+    // In UTF-8: in the old Windows encoding a symbol in any program's command (→) broke the list, and pausing stopped half-way.
+    const ps = run('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=New-Object Text.UTF8Encoding($false); Get-CimInstance Win32_Process | Select-Object ProcessId,Name,CommandLine | ConvertTo-Json -Compress'], { capture: true, allowFail: true }).out;
     procs = (ps ? [].concat(JSON.parse(ps)) : []).map((p) => ({ pid: p.ProcessId, name: p.Name, cmd: p.CommandLine ?? '' }));
   } else {
-    procs = run('ps', ['-eo', 'pid=,comm=,args='], { capture: true, allowFail: true }).out.split('\n').map((l) => {
-      const m = l.trim().match(/^(\d+)\s+(\S+)\s+(.*)$/);
-      return m && { pid: Number(m[1]), name: m[2].split('/').pop(), cmd: m[3] };
-    }).filter(Boolean);
+    procs = psList(run('ps', ['-eo', 'pid=,ucomm=,args='], { capture: true, allowFail: true }).out);
   }
-  const needle = dir.toLowerCase();
-  return procs.filter((p) => names.test(p.name) && p.cmd.toLowerCase().includes(needle) && !protectedPids.has(p.pid) && !/claude/i.test(p.cmd));
+  // The folder itself, not one whose name starts the same (invoice and invoice-pro): what follows it is a slash, a quote
+  // or the end, or a space when the path isn't in quotes.
+  const at = dir.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const here = new RegExp(`"${at}(?=[\\\\/"]|$)|(?<!")${at}(?=[\\\\/"'\\s]|$)`);
+  return procs.filter((p) => names.test(p.name) && here.test(p.cmd.toLowerCase()) && !protectedPids.has(p.pid) && !/claude/i.test(p.cmd));
 }
 
 /** Whether a process id still belongs to a build or verify runner (Windows reuses ids). */

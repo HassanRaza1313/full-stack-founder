@@ -6,7 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from './lib.mjs';
+import { loadConfig, parseArgs, workspaceDir } from './lib.mjs';
+import { anotherApp, busy, dbName, dbPort, ownAddresses } from './ports.mjs';
 
 const args = parseArgs();
 const dir = resolve(args.dir ?? '.');
@@ -40,6 +41,21 @@ edit('.gitignore', 'git ignores browser test output', (s) => {
   const missing = ['test-results/', 'playwright-report/'].filter((p) => !s.split(/\r?\n/).includes(p));
   return missing.length && existsSync(join(dir, 'apps', 'web', 'playwright.config.ts')) ? `${s.replace(/\s*$/, eol(s))}${missing.join(eol(s))}${eol(s)}` : s;
 });
+
+// 0.13.1: every product used the same addresses, so two couldn't be open, built or checked at once, and one's checks could
+// run on the other's app. The later one gets its own. Not while this product itself is open: its app and database would
+// stay behind at the old ones.
+{
+  const ws = workspaceDir({ required: false });
+  const url = (() => { try { return JSON.parse(readFileSync(join(dir, 'product', 'services.json'), 'utf8').replace(/^\uFEFF/, '')).commands?.url ?? ''; } catch { return ''; } })();
+  const appOpen = url && await fetch(url).then(() => true, () => false) && !(await anotherApp(url, dir));
+  const db = dbPort(dir);
+  const dbOpen = db && await busy(db) && (spawnSync('docker ps --format "{{.Names}}"', { shell: true, encoding: 'utf8', timeout: 20_000 }).stdout ?? '').split(/\r?\n/).includes(`supabase_db_${dbName(dir)}`);
+  if (!appOpen && !dbOpen) {
+    const files = ownAddresses(dir, [ws && loadConfig(ws).productsDir]);
+    if (files.length) { fixed.push('its own addresses on this computer, so it can run next to your other products'); touched.push(...files.filter((f) => !/\.env\.local$/.test(f))); }
+  }
+}
 
 let commit = '';
 if (touched.length && !args['no-commit']) {

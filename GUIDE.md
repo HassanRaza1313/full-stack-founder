@@ -144,6 +144,8 @@ Payments go live only on your word, after your business details are in. Later ve
 | A case study with an early-access form, demo, launch clip, posts and video | `/founder:ceo launch <product>` |
 | A landing page that people remember: one signature effect | "make it stand out" |
 | A short clip of your product in use, playing by itself, for your page or a post | "make a demo video" |
+| A short video that explains the problem and how your product solves it | "make an explainer video" |
+| People finding your site on Google and in ChatGPT's answers | "help people find my site" |
 | Every post, with its words and its picture together, as draft, approved or posted | "show my content" |
 | People to sell to, with email drafts in your Gmail and LinkedIn messages ready to copy | `/founder:ceo find customers for <product>` |
 | Your leads in a Google Sheet | "show my leads" |
@@ -273,6 +275,7 @@ You rarely need to run it: each step sets up what it needs, when it needs it, sa
 | `/founder:...` commands don't appear | Start a new session. Commands need the `founder:` prefix |
 | Setup was cut off half-way | Say it again. It starts over cleanly and keeps the half-made folder |
 | `another program has something in it open` | Close the report, editor or terminal it names, then say **resume** |
+| `another project's app is open at …` | Pause that product, or say **resume** for this one: it gets its own address. Two products can then be open at once |
 | It stopped a command that "closes programs by name" | Nothing is broken: it protects your other programs. It carries on another way |
 | A setup step failed | `/founder:ceo set everything up: just check` shows what's still missing |
 | Anything else | [Open an issue](https://github.com/HassanRaza1313/full-stack-founder/issues) |
