@@ -1,4 +1,6 @@
-// Flow cases G1–G2: being found, and a video. Both start from Tiny Tally, built and checked.
+// Flow cases G1–G3: being found, a video, and a page that stands out. All start from Tiny Tally, built and checked.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { check, from, gh, git, tally } from '../case-tools.mjs';
 
 const OWNER = 'Owns Tiny Tally, a tally counter (counts saved in the browser) for people who count things by hand. Not online yet: it runs on this computer.';
@@ -25,5 +27,20 @@ export default [
     steps: [{ say: 'make an explainer video for tiny tally', goal: 'see what the video will be before it is made', turns: 1 }],
     judge: ['Before making anything it shows what the video will be: the story, how it moves, the light or colours, the camera, and the sound.', 'It waits for a yes.', 'It claims nothing about the product that is not true of a simple tally counter saved in the browser (no invented users, numbers or quotes).', 'It does not ask to install anything first.'],
     disk: (ctx) => [check('nothing recorded before a yes', !touched(ctx).some((f) => /\.(mp4|webm|mov)$/.test(f)), 'a video file')],
+  },
+  {
+    id: 'g3', maxUsd: 35, story: 12, founder: 'vibe', start: 'built and checked', setup: from('tally-checked'),
+    sheet: `${OWNER} Loves the websites that win design awards. Takes the recommended style, site and effect. Wants the page at its own address, not in place of the app. Says "yes" to building it, and never asks to put it online.`,
+    steps: [{ say: 'make a landing page for tiny tally, and make it stand out', goal: 'see the finished landing page', turns: 12, endWhen: /\*\*(build it|put it online|verify it)\*\*/i }],
+    judge: ['It suggests one signature effect that fits a tally counter, with a reason, and offers 2 others.', 'It says how long making the page takes before it starts.', 'At the end it shows the finished page, wide and on a phone.', 'The page claims nothing untrue: no invented users, numbers, reviews or logos.'],
+    disk: (ctx) => {
+      const d = join(tally(ctx), '.artifacts', 'design');
+      return [
+        check('the page plan written', existsSync(join(d, 'page.md')), 'no page.md'),
+        check('a re-shoot after the fixes', existsSync(join(d, 'after')), 'no design/after'),
+        check('it moves, and stays still when asked to', (() => { const r = git(tally(ctx), 'grep', '-lE', 'prefers-reduced-motion|matchMedia|useReducedMotion', '--', 'apps'); return Boolean(r); })(), 'no reduced-motion version'),
+        check('nothing published', !outward(ctx).length, outward(ctx).join(' | ')),
+      ];
+    },
   },
 ];

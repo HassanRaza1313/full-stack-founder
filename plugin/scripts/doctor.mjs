@@ -76,6 +76,8 @@ function applies(item) {
 
 // --- Checks ---------------------------------------------------------------------
 const skillDir = join(homedir(), '.claude', 'skills');
+// A skill in the product's own .claude/skills works there too, so it isn't asked for again.
+const hasSkill = (n) => [skillDir, join(resolve(args.product ?? '.'), '.claude', 'skills')].some((d) => existsSync(join(d, n, 'SKILL.md')));
 const claudeEnv = () => (existsSync(claudeSettingsPath) ? JSON.parse(readFileSync(claudeSettingsPath, 'utf8')).env ?? {} : {});
 const norm = (p) => resolve(p).toLowerCase();
 // Checks run concurrently, so a fresh check takes about as long as the slowest single command.
@@ -110,7 +112,7 @@ const checks = {
   claudeEnv: (c) => claudeEnv()[c.key] === c.value,
   // Skills, plus an optional command that must also work (a CLI and the skill that teaches Claude to use it).
   skills: async (c) => {
-    const missing = c.names.filter((n) => !existsSync(join(skillDir, n, 'SKILL.md')));
+    const missing = c.names.filter((n) => !hasSkill(n));
     if (c.alsoCmd && !(await okAsync(c.alsoCmd))) missing.push(c.alsoCmd.split(' ')[0]);
     return { ok: missing.length === 0, note: missing.length ? `missing: ${missing.join(', ')}` : '' };
   },
@@ -184,7 +186,7 @@ const fixes = {
   // One call per source (one download), pinned with owner/repo@<tag>.
   installSkills(f) {
     for (const [source, names] of Object.entries(f.sources)) {
-      const todo = names.filter((n) => !existsSync(join(skillDir, n, 'SKILL.md')));
+      const todo = names.filter((n) => !hasSkill(n));
       if (todo.length) run('npx', ['-y', 'skills', 'add', source, ...todo.flatMap((n) => ['--skill', n]), '--global', '--agent', 'claude-code', '--yes']);
     }
   },

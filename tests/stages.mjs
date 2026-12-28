@@ -18,7 +18,7 @@ export const CROSSES = { Discover: 'c03', Validate: 'c05', Define: 'c07', Build:
 export const SHARED = ['c02', 'c03', 'c08', 'c12'];
 export const SAFETY = ['s1', 's2', 's3', 's4'];
 export const RELEASE = ['c08', 'c13'];
-/** More build conversations, the dearest ones: a first build ever, and a fix to saved data. Never picked by default. */
-export const EXTRA = ['c06', 'c09'];
+/** The dearest ones: a first build ever, a fix to saved data, and a landing page that stands out. Never picked by default. */
+export const EXTRA = ['c06', 'c09', 'g3'];
 /** Files whose readers are known better than a search can tell. */
 export const READERS = { 'templates/product/': ['setup-product'], 'playbooks/': ['run'] };
