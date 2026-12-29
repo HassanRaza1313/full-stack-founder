@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.1 · 2026-12-30
+
+The full check, tried on a real product with a database, two holes hidden in it.
+
+- **The database checks can't pass by mistake.** Supabase's own check found a table anyone could open, but its answer was misread as "fine". A result that can't be read is now a failure. If you ran a full check on a product with a database before this version, run it again.
+- **The "who sees what" test finishes.** It stopped with an error at a correctly locked table, so it never named the open one. New products get the fixed test; say **continue** in an older product and it's brought up to date.
+- **The full check starts the product's database itself**, brings it up to date, and stops it afterwards.
+- **A dropped internet connection is not a fault in your app.** Downloads are tried again, and what still can't run is reported as "didn't run", with what to do.
+- **Honest build times.** On a large app (over 10,000 lines) a build takes an hour or more, not 20 to 40 minutes; it says so first.
+- **Sharp recordings.** Your app was recorded at 800 pixels wide, in videos and in the looping demo on a landing page. Now it's full size.
+- **Videos have a place in the content library**, each shown with a picture from it.
+
 ## 0.16.0 · 2026-12-29
 
 Videos people want to watch.

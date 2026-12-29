@@ -30,8 +30,12 @@ create function pg_temp.visible_to_anon() returns setof text language plpgsql as
 declare t text; n bigint;
 begin
   for t in select tablename from pg_tables where schemaname = 'public' and tablename not in (select name from public_tables) loop
-    execute 'set local role anon';
-    execute format('select count(*) from public.%I', t) into n;
+    -- A table visitors have no permission on at all is locked: nothing to see, not an error that stops the whole test.
+    begin
+      execute 'set local role anon';
+      execute format('select count(*) from public.%I', t) into n;
+    exception when insufficient_privilege then n := 0;
+    end;
     execute 'reset role';
     if n > 0 then return next format('%s (%s rows)', t, n); end if;
   end loop;
@@ -45,8 +49,11 @@ begin
   for t in select * from owned_tables loop
     for u in execute format('select distinct %I from public.%I where %I is not null limit 2', t.owner_column, t.name, t.owner_column) loop
       perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
-      execute 'set local role authenticated';
-      execute format('select count(*) from public.%I where %I is distinct from %L', t.name, t.owner_column, u) into n;
+      begin
+        execute 'set local role authenticated';
+        execute format('select count(*) from public.%I where %I is distinct from %L', t.name, t.owner_column, u) into n;
+      exception when insufficient_privilege then n := 0;
+      end;
       execute 'reset role';
       if n > 0 then return next format('%s: user %s sees %s rows of others', t.name, u, n); end if;
     end loop;

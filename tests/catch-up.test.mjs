@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { script } from './helpers.mjs';
+import { plugin, script } from './helpers.mjs';
 
 test('catch-up.mjs: fixes an old secret scan and .gitignore, commits them, and changes nothing the second time', () => {
   const dir = mkdtempSync(join(tmpdir(), 'catchup-'));
@@ -22,4 +22,24 @@ test('catch-up.mjs: fixes an old secret scan and .gitignore, commits them, and c
   assert.match(readFileSync(join(dir, '.gitignore'), 'utf8'), /node_modules\/\ntest-results\/\nplaywright-report\/\n$/);
   assert.equal(git('status', '--porcelain'), '', 'committed');
   assert.deepEqual(run().fixed, []);
+});
+
+test('catch-up.mjs: an older product\'s who-sees-what test gets the fix for locked tables, and keeps its own lists', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'catchup-access-'));
+  const f = join(dir, 'supabase', 'tests', 'access.test.sql');
+  mkdirSync(dirname(f), { recursive: true });
+  const now = readFileSync(join(plugin, 'templates', 'product', 'supabase', 'tests', 'access.test.sql'), 'utf8').replace(/\r\n/g, '\n').replace(/^ *-- A table visitors have no permission.*\n/m, '').replace("-- insert into owned_tables values ('notes', 'user_id');", "insert into owned_tables values ('meals', 'user_id');");
+  // As the starter wrote it before 0.16.1.
+  const old = now.replace(/^ *begin\n( *)execute 'set local role/gm, "$1execute 'set local role").replace(/^ *exception when insufficient_privilege.*\n *end;\n/gm, '')
+    .replace(/^ {6}execute 'set local role anon'/m, "    execute 'set local role anon'").replace(/^ {6}(execute format\('select count\(\*\) from public\.%I', t\))/m, '    $1')
+    .replace(/^ {8}(execute 'set local role authenticated'|execute format\('select count\(\*\) from public\.%I where)/gm, '      $1');
+  assert.ok(!old.includes('insufficient_privilege'));
+  writeFileSync(f, old);
+  const run = () => JSON.parse(spawnSync('node', [script('catch-up.mjs'), '--dir', dir, '--no-commit'], { encoding: 'utf8' }).stdout);
+  assert.match(run().fixed.join(), /who-sees-what/);
+  const got = readFileSync(f, 'utf8');
+  assert.equal(got.match(/exception when insufficient_privilege then n := 0;/g)?.length, 2);
+  assert.match(got, /^insert into owned_tables values \('meals', 'user_id'\);/m);
+  assert.equal(got, now, 'the same as today\'s starter');
+  assert.deepEqual(run().fixed, [], 'nothing the second time');
 });

@@ -45,7 +45,8 @@ mkdirSync(out, { recursive: true });
 const video = join(out, `${loop ? 'loop' : 'walkthrough'}-${width}x${height}.webm`);
 if (!opens() && !opens('--browser', 'msedge')) fail('No browser would start (Chrome or Edge).');
 pw('resize', width, height);
-pw('video-start', video);
+// Without a size the recorder shrinks the picture to fit 800×800: a full-size page came out as a blurry 800×450.
+pw('video-start', video, `--size=${width}x${height}`);
 try {
   for (const s of steps) {
     if (loop && POINTED.has(s[0]) && s[1]) pw('eval', GLIDE, s[1]);

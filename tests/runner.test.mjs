@@ -234,6 +234,11 @@ test('build.mjs: first-run notice, the architect\'s own skeleton check, split re
   const first = JSON.parse(cmd('first-run').stdout);
   assert.equal(first.first, true);
   assert.match(first.say, /without asking[\s\S]*large job[\s\S]*\*\*go\*\*/);
+  assert.match(first.say, /20–40 minutes/);
+  // A large app runs all its own tests at every check: 80 minutes for one feature, where 20–40 was said.
+  const big = product(); big.commit({ 'src/big.ts': 'export {};\n'.repeat(10_500) }, 'a large app');
+  const bigFirst = JSON.parse(spawnSync('node', [script('build.mjs'), 'first-run', '--dir', big.dir], { encoding: 'utf8', env: big.env }).stdout);
+  assert.match(bigFirst.say, /an hour to an hour and a half, as this is a large app/);
   // Built before, on a fresh copy (.artifacts isn't in git): the committed STATE says so; no notice (C7).
   mkdirSync(join(p.dir, 'product'), { recursive: true });
   writeFileSync(join(p.dir, 'product', 'STATE.md'), 'stage: building\nengineering: tally built, 40 tests\n');

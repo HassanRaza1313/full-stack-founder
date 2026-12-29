@@ -42,6 +42,12 @@ edit('.gitignore', 'git ignores browser test output', (s) => {
   return missing.length && existsSync(join(dir, 'apps', 'web', 'playwright.config.ts')) ? `${s.replace(/\s*$/, eol(s))}${missing.join(eol(s))}${eol(s)}` : s;
 });
 
+// 0.16.1: the who-sees-what test stopped with an error on a table visitors have no permission on (the starter's own
+// feedback table), so it never named the tables that really leak. Only the counting lines change; the lists are theirs.
+edit('supabase/tests/access.test.sql', 'the who-sees-what test no longer stops at a locked table', (s) => s.replace(
+  /^( *)(execute 'set local role (?:anon|authenticated)';)(\r?\n)\1(execute format\('select count\(\*\) from [^\n]*?into n;)\r?\n\1execute 'reset role';/gm,
+  "$1begin$3$1  $2$3$1  $4$3$1exception when insufficient_privilege then n := 0;$3$1end;$3$1execute 'reset role';"));
+
 // 0.13.1: every product used the same addresses, so two couldn't be open, built or checked at once, and one's checks could
 // run on the other's app. The later one gets its own. Not while this product itself is open: its app and database would
 // stay behind at the old ones.

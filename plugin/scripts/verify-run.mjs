@@ -62,7 +62,17 @@ const narrow = ['only', 'skip'].filter((k) => args[k]).map((k) => ` --${k} ${arg
 // The attack scan (ZAP) scans the running app: start it when Docker is here and the scan is asked for, stop it after.
 // An app that won't start is no reason to stop: verify.mjs says why the scan didn't run.
 const listed = (k) => String(args[k] ?? '').split(',').includes('zap');
-const scan = (!args.only || listed('only')) && !listed('skip') && sh('docker info').code === 0; // the engine running, not just installed
+const engine = sh('docker info').code === 0; // the engine running, not just installed
+const scan = (!args.only || listed('only')) && !listed('skip') && engine;
+// The advisors, the who-sees-what test and QA need the product's database: started here when it's off, and stopped at
+// the end only if this started it. (The chat didn't start it, so none of the database checks had run.)
+const supabase = `${productBin(dir, 'supabase')}`;
+const needsDb = existsSync(join(dir, 'supabase')) && engine && (!args.only || /advisors|zap/.test(String(args.only)));
+const dbUp = () => sh(`${supabase} status`).code === 0;
+const startedDb = needsDb && !dbUp() && sh(`${supabase} start`).code === 0;
+if (startedDb) process.on('exit', () => sh(`${supabase} stop`));
+// A database that was here already doesn't get newer tables by starting: checked without them, an open table passed.
+if (needsDb) sh(`${supabase} migration up --local`);
 const app = scan ? await startApp(dir).catch(() => null) : null;
 const v = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify.mjs')}" --dir .${narrow}`);
 app?.stop();
@@ -72,7 +82,8 @@ let access = 'not run: no supabase/tests/access.test.sql';
 if (existsSync(join(dir, 'supabase', 'tests', 'access.test.sql'))) {
   // Setup installs the Supabase CLI inside the product (a dev package), not system-wide: run that copy first.
   const t = sh(`${productBin(dir, 'supabase')} test db`);
-  access = /command not found|not recognized/i.test(t.out) ? 'not run: the Supabase CLI isn\'t installed' : t.code === 0 ? 'pass' : `FAIL (a P1): ${t.out.trim().split(/\r?\n/).slice(-5).join(' | ')}`;
+  access = /command not found|not recognized/i.test(t.out) ? 'not run: the Supabase CLI isn\'t installed'
+    : t.code !== 0 && /failed to connect|ECONNREFUSED|supabase start/i.test(t.out) ? 'not run: the local database isn\'t running' : t.code === 0 ? 'pass' : `FAIL (a P1): ${(t.out.split(/\r?\n/).filter((l) => /^#|ERROR:/.test(l)).slice(0, 12).join(' | ') || t.out.trim().split(/\r?\n/).slice(-5).join(' | '))}`;
 }
 // 3. QA and security at once.
 const briefs = join(plugin, 'skills', 'verify', 'briefs');

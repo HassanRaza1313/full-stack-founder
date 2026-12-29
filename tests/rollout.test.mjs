@@ -315,7 +315,7 @@ test('a playbook opens with times, never tokens: the chat isn\'t sent to the tok
 });
 
 test('the launch plan and the build\'s own notice give the same build time', () => {
-  const said = read('scripts/build.mjs').match(/It takes about (\d+–\d+) minutes/)[1];
+  const said = read('scripts/build.mjs').match(/'(\d+–\d+) minutes'/)[1];
   assert.match(read('playbooks/idea-to-launch.md'), new RegExp(`/founder:build\` \\(about ${said} minutes`));
 });
 
