@@ -176,7 +176,7 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **When things go wrong.** Usage limits, power cuts, set-ups cut off half-way, updates from older versions and uninstalling.
 - **The full check, with holes hidden on purpose.** On a product with a database, it found a table of names and phone numbers anyone could open and the missing browser protections, with OWASP ZAP and Supabase's advisors running for real, and advised against going online.
 - **A large codebase.** One feature added to an existing app of about 31,000 lines: built, reviewed twice, all its tests passing, in 80 minutes.
-- **Automated tests** (TESTCOUNT) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
+- **Automated tests** (293) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`tests/evals/`](tests/evals/)).
 
 **Not tested yet:**

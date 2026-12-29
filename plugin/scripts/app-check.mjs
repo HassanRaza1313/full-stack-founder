@@ -27,7 +27,8 @@ const finish = (status, extra) => {
 
 let app;
 try { app = await startApp(dir); } catch (e) { finish('BLOCKED', { why: e.message }); }
-const timed = async (url) => { const t = Date.now(); try { const r = await fetch(url, { redirect: 'manual' }); return { status: r.status, ms: Date.now() - t }; } catch (e) { return { status: 0, ms: Date.now() - t, error: e.message }; } };
+// One dropped request is tried again: a connection the app had just closed made a working page read as broken.
+const timed = async (url, again = true) => { const t = Date.now(); try { const r = await fetch(url, { redirect: 'manual' }); return { status: r.status, ms: Date.now() - t }; } catch (e) { if (again) return timed(url, false); return { status: 0, ms: Date.now() - t, error: e.message }; } };
 const pages = [];
 for (const r of routes) pages.push({ route: r, ...(await timed(new URL(r, app.url).href)) });
 // Health: the product's own route when it has one; a 404 means it has none, which isn't a failure.
