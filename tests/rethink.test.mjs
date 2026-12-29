@@ -263,6 +263,7 @@ test('demo loop: a cursor glides to each target before the action, then an MP4 a
   assert.deepEqual(calls, ['open', 'open', 'resize', 'video-start', 'eval (glide)', 'fill', 'press', 'eval (glide)', 'click', 'screenshot', 'video-stop', 'close']);
   assert.match(readFileSync(log, 'utf8'), /^open \| --browser \| msedge/m);
   assert.match(readFileSync(log, 'utf8'), /^resize \| 1280 \| 800/m);
+  assert.match(readFileSync(log, 'utf8'), /^video-start \| [^|]+ \| --size=1280x800/m, 'recorded at full size, not shrunk to 800 wide');
   const html = readFileSync(join(dir, 'rec', 'loop.html'), 'utf8');
   assert.match(html, /<video class="founder-demo" src="loop-1280x800\.webm"[^>]* autoplay muted loop playsinline/);
   assert.match(html, /prefers-reduced-motion: reduce\) \{ \.founder-demo \{ display: none; \} \.founder-demo-still \{ display: block; \}/);
