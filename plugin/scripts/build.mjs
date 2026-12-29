@@ -421,10 +421,14 @@ if (cmd === 'first-run') {
   const used = usage.start('build', mainDir).say;
   const phase = (() => { try { return JSON.parse(read(ledgerFile)).phase; } catch { return ''; } })();
   // Stopped partway (a power cut): it goes on from there, so the whole build's time would be wrong (C15).
-  const time = phase && phase !== 'done' ? 'Carrying on where it stopped. A whole build takes about 30 minutes, so this takes less.' : 'About 30 minutes.';
+  // A large app runs all of its own tests at every check: one feature in 31,000 lines took 80 minutes, not the 20–40 said.
+  const lines = git('grep -I -c "" -- "*.ts" "*.tsx" "*.js" "*.jsx" "*.py" "*.rb" "*.go" "*.php" "*.java" "*.cs" "*.rs" "*.vue" "*.svelte" "*.swift" "*.kt"', mainDir).split(/\r?\n/).reduce((n, l) => n + (Number(l.match(/:(\d+)$/)?.[1]) || 0), 0);
+  const large = lines > 10_000;
+  const whole = large ? 'an hour to an hour and a half' : '30 minutes';
+  const time = phase && phase !== 'done' ? `Carrying on where it stopped. A whole build takes about ${whole}, so this takes less.` : `About ${whole}${large ? ', as this is a large app' : ''}.`;
   reply({ do: earlier ? 'Say `say` to the founder now, before the next command.' : 'Say `say` to the founder now, then wait for their go before the next command.', first: !earlier, say: earlier ? `${time} ${used ? `${used} ` : ''}If a usage limit stops it, say **resume**.` : [
     'Before your first build, three things to know:',
-    '- It takes about 20–40 minutes. You can leave it running.',
+    `- It takes about ${large ? 'an hour to an hour and a half, as this is a large app and all its tests run at each check' : '20–40 minutes'}. You can leave it running.`,
     '- Its helpers (agents) run commands on this computer without asking each time. They install packages, run tests and save your work with git. They work only in this product\'s folder.',
     `- It's a large job, and on a Pro plan it can reach your usage limit. If it does, it waits for the limit to reset, then continues.${used ? ` ${used}` : ''} I'll tell you what the build used when it's done.`,
     'Say **go** to start, or ask me anything first.',
