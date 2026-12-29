@@ -75,11 +75,18 @@ if (cmd === 'add') {
     mkdirSync(join(out, 'img'), { recursive: true }); copyFileSync(i.image, join(out, 'img', name));
     return `img/${name}`;
   };
+  // A video shows one of its own frames (with ffmpeg), as a browser's picture of the page can't play it.
+  const isVideo = (i) => /\.(mp4|webm|mov)$/i.test(i.image);
+  const still = (i) => {
+    const name = pic(i).replace(/\.\w+$/, '-still.jpg');
+    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '1', '-i', join(out, pic(i)), '-vf', 'thumbnail,scale=960:-2', '-frames:v', '1', join(out, name)]);
+    return r.status === 0 ? name : '';
+  };
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Content library</title><style>body{margin:0;padding:32px;background:#f5f5f3;color:#16161a;font:15px/1.45 system-ui,sans-serif}h1{margin:0 0 18px}
 h2{margin:28px 0 12px;font-size:18px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.i{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.i img,.i video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#eee}.c{padding:12px 14px}.m{color:#777;font-size:13px}.w{white-space:pre-wrap;margin:8px 0 0;font-size:14px;max-height:9.5em;overflow:hidden}</style></head><body>
+.i img,.i video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#eee}.i video{object-fit:contain;background:#16161a}.c{padding:12px 14px}.m{color:#777;font-size:13px}.w{white-space:pre-wrap;margin:8px 0 0;font-size:14px;max-height:9.5em;overflow:hidden}</style></head><body>
 <h1>Content library · ${items.length} piece${items.length === 1 ? '' : 's'}</h1>
-${STATUSES.map((s) => { const list = items.filter((i) => i.status === s); return list.length ? `<h2>${s[0].toUpperCase() + s.slice(1)} (${list.length})</h2><div class="g">${list.map((i) => `<div class="i">${pic(i) ? (/\.(mp4|webm|mov)$/i.test(i.image) ? `<video src="${esc(pic(i))}#t=2" controls muted preload="auto"></video>` : `<img src="${esc(pic(i))}" alt="">`) : ''}<div class="c"><b>${esc(i.title)}</b><div class="m">${esc(i.channel)} · ${esc(i.date)}${i.url ? ` · <a href="${esc(i.url)}">live</a>` : ''} · ${esc(i.id)}</div><p class="w">${esc(words(i.copy))}</p></div></div>`).join('')}</div>` : ''; }).join('')}
+${STATUSES.map((s) => { const list = items.filter((i) => i.status === s); return list.length ? `<h2>${s[0].toUpperCase() + s.slice(1)} (${list.length})</h2><div class="g">${list.map((i) => `<div class="i">${pic(i) ? (isVideo(i) ? `<video src="${esc(pic(i))}" poster="${esc(still(i))}" controls muted preload="none"></video>` : `<img src="${esc(pic(i))}" alt="">`) : ''}<div class="c"><b>${esc(i.title)}</b><div class="m">${esc(i.channel)} · ${esc(i.date)}${i.url ? ` · <a href="${esc(i.url)}">live</a>` : ''} · ${esc(i.id)}</div><p class="w">${esc(words(i.copy))}</p></div></div>`).join('')}</div>` : ''; }).join('')}
 ${items.length ? '' : '<p>Nothing yet. Say "write a LinkedIn post about …" to make the first one.</p>'}</body></html>`;
   writeFileSync(join(out, 'library.html'), html, 'utf8');
   const r = spawnSync(process.execPath, [join(here, 'shots.mjs'), '--serve', out, '--routes', '/library.html', '--sizes', `1440x${200 + Math.max(1, Math.ceil(items.length / 3)) * 760}`, '--out', out], { encoding: 'utf8' });
