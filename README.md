@@ -174,13 +174,15 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **Real conversations.** 28 founder conversations, from a first hello to a release: a stand-in founder talks to the plugin, and every reply, file and command is checked. They cover a new idea, existing code, a first build, small and broken builds, two products at once, and orders hidden in files. In the last full round (24 of them, just before 0.12.1), nothing was released, deleted or made public without a yes. The marks that remained were mostly about wording: a technical word left unexplained, a file path shown, a question not at the very end.
 - **Real accounts.** Products have gone live on Cloudflare (with a Supabase database and with a custom domain) and on Vercel, and a build has gone through a pull request with passing checks on GitHub.
 - **When things go wrong.** Usage limits, power cuts, set-ups cut off half-way, updates from older versions and uninstalling.
-- **Automated tests** (288) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
+- **The full check, with holes hidden on purpose.** On a product with a database, it found a table of names and phone numbers anyone could open and the missing browser protections, with OWASP ZAP and Supabase's advisors running for real, and advised against going online.
+- **A large codebase.** One feature added to an existing app of about 31,000 lines: built, reviewed twice, all its tests passing, in 80 minutes.
+- **Automated tests** (TESTCOUNT) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`tests/evals/`](tests/evals/)).
 
 **Not tested yet:**
 - a person using it from install to first build on a Mac or on Linux: every full run so far was on Windows;
 - real payments with Stripe;
-- the attack scan (OWASP ZAP) and Supabase's security advisors on a real product: automated tests cover them, a live run doesn't yet;
+- "help people find my site" on the product's own public address: it was tried on a copy served on one computer, and on other sites;
 - the store listing for a phone app;
 - a completely full disk.
 
