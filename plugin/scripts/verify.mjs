@@ -36,7 +36,7 @@ function sh(line, { timeoutMin = 15 } = {}) {
   const key = Object.keys(process.env).find((k) => k.toLowerCase() === 'path') ?? 'PATH';
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', CI: '1', [key]: [...extraPath, process.env[key]].filter(Boolean).join(process.platform === 'win32' ? ';' : ':') };
   const r = spawnSync(line, { cwd: dir, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMin * 60 * 1000, env });
-  return { status: r.status ?? 1, all: strip(`${r.stdout ?? ''}${r.stderr ?? ''}`), ms: Date.now() - t, timedOut: r.error?.code === 'ETIMEDOUT' };
+  return { status: r.status ?? 1, out: strip(r.stdout ?? ''), all: strip(`${r.stdout ?? ''}${r.stderr ?? ''}`), ms: Date.now() - t, timedOut: r.error?.code === 'ETIMEDOUT' };
 }
 const tail = (s, n = 4) => s.trim().split(/\r?\n/).filter(Boolean).slice(-n).map((l) => l.slice(0, 160));
 // Semgrep installed with pip --user lands in a scripts folder that is often not on PATH: look there too.
@@ -73,7 +73,7 @@ const steps = [
   ['audit', () => commands.audit],
   // Supabase's own security advisors on the local database: tables without row-level security, exposed auth data.
   ['advisors', () => { const cli = productBin(dir, 'supabase'); return existsSync(join(dir, 'supabase')) && (cli !== 'supabase' || has('supabase')) ? `${cli} db advisors --type security --level warn -o json` : null; },
-    (r) => { try { const j = JSON.parse(r.all.slice(r.all.search(/[[{]/))); const list = Array.isArray(j) ? j : j.lints ?? j.advisors ?? []; return { findings: list.length, errors: list.filter((x) => /error/i.test(x.level ?? '')).length }; } catch { return {}; } }],
+    (r) => { if (!r.out.trim() && /no issues found/i.test(r.all)) return { findings: 0, errors: 0 }; try { const j = JSON.parse(r.out.slice(r.out.search(/[[{]/))); const list = Array.isArray(j) ? j : j.lints ?? j.advisors ?? []; return { findings: list.length, errors: list.filter((x) => /error/i.test(x.level ?? '')).length }; } catch { return {}; } }],
   // OWASP ZAP's baseline scan of the running app (headers, cookies, CSP, session flags), in Docker, reaching the app
   // on this computer through host.docker.internal.
   ['zap', () => {
@@ -124,7 +124,7 @@ for (const [name, cmd, parse] of steps) {
   // Semgrep ran only if it wrote its report: a crash before scanning is a failure, not a clean result.
   // ZAP ran only if it wrote its report, and fails on a high alert; the advisors fail on an error-level finding.
   const ok = name === 'semgrep' ? extra.findings !== undefined : name === 'gitleaks' ? (extra.findings ?? 0) === 0
-    : name === 'zap' ? extra.findings !== undefined && extra.byRisk.high === 0 : name === 'advisors' ? r.status === 0 && !extra.errors : r.status === 0;
+    : name === 'zap' ? extra.findings !== undefined && extra.byRisk.high === 0 : name === 'advisors' ? r.status === 0 && extra.errors === 0 : r.status === 0;
   results.push({ name, ran: true, ok, seconds: Math.round(r.ms / 1000), ...(r.timedOut && { timedOut: true }), ...extra, ...(!ok && { tail: tail(r.all) }), log: log.slice(dir.length + 1) });
 }
 const failed = results.filter((r) => r.ran && !r.ok).map((r) => r.name);

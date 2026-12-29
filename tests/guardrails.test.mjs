@@ -218,6 +218,16 @@ test('verify.mjs: the Supabase advisors run with the product\'s own CLI (setup i
   const o = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
   const step = o.steps.find((s) => s.name === 'advisors');
   assert.equal(step?.ran, true, JSON.stringify(o.notRun));
+  assert.equal(step.ok, true, 'an empty list is a clean result');
+  // A live run: the CLI printed a notice after its results, so an open table with personal data read as "fine".
+  const says = (body) => { put('says.mjs', body); put('node_modules/.bin/supabase.cmd', `@node "${join(dir, 'says.mjs')}"\r\n`); put('node_modules/.bin/supabase', `#!/bin/sh\nexec node "${join(dir, 'says.mjs')}"\n`); spawnSync('chmod', ['+x', join(dir, 'node_modules', '.bin', 'supabase')]); };
+  const again = () => { const x = spawnSync('node', [script('verify.mjs'), '--dir', dir, '--only', 'advisors'], { encoding: 'utf8' }); return JSON.parse(x.stdout.slice(x.stdout.indexOf('{'))).steps[0]; };
+  says(`console.log(JSON.stringify([{ name: 'rls_disabled_in_public', level: 'ERROR' }])); console.error('supabase db advisors is planned for deprecation [notice]');\n`);
+  const open = again(); assert.equal(open.ok, false); assert.equal(open.errors, 1);
+  says("console.error('Target: local stack\\nNo issues found');\n");
+  assert.equal(again().ok, true, 'nothing wrong: it prints no list at all');
+  says("console.log('something new');\n");
+  assert.equal(again().ok, false, 'results it can\'t read are never a pass');
 });
 
 test('every Supabase command a card or script gives runs the product\'s own CLI (setup never installs it system-wide)', () => {
@@ -287,7 +297,7 @@ if (a[0] === 'run') writeFileSync(a[a.indexOf('-v') + 1].replace(/:\\/zap.*$/, '
   assert.deepEqual(o.scripts.failed, [], r.stdout + r.stderr);
   assert.equal(o.scripts.notRun.length, 1, o.scripts.notRun.join('\n'));
   assert.match(o.scripts.notRun[0], /^build: it needs the internet/);
-  assert.match(readFileSync(dbLog, 'utf8'), /start[\s\S]*db advisors[\s\S]*stop/, 'started, checked, stopped');
+  assert.match(readFileSync(dbLog, 'utf8'), /start[\s\S]*migration up[\s\S]*db advisors[\s\S]*stop/, 'started, brought up to date, checked, stopped');
   assert.ok(!existsSync(up), 'the database it started is stopped after');
   assert.equal(readFileSync(dockerLog, 'utf8').split('\n').filter((l) => l.startsWith('pull')).length, 2, 'the download is tried again');
   // Without verify-run, a database that's off is "not run", with what to do.

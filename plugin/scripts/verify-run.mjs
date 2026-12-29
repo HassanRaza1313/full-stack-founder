@@ -71,6 +71,8 @@ const needsDb = existsSync(join(dir, 'supabase')) && engine && (!args.only || /a
 const dbUp = () => sh(`${supabase} status`).code === 0;
 const startedDb = needsDb && !dbUp() && sh(`${supabase} start`).code === 0;
 if (startedDb) process.on('exit', () => sh(`${supabase} stop`));
+// A database that was here already doesn't get newer tables by starting: checked without them, an open table passed.
+if (needsDb) sh(`${supabase} migration up --local`);
 const app = scan ? await startApp(dir).catch(() => null) : null;
 const v = sh(`"${process.execPath}" "${join(plugin, 'scripts', 'verify.mjs')}" --dir .${narrow}`);
 app?.stop();
@@ -81,7 +83,7 @@ if (existsSync(join(dir, 'supabase', 'tests', 'access.test.sql'))) {
   // Setup installs the Supabase CLI inside the product (a dev package), not system-wide: run that copy first.
   const t = sh(`${productBin(dir, 'supabase')} test db`);
   access = /command not found|not recognized/i.test(t.out) ? 'not run: the Supabase CLI isn\'t installed'
-    : t.code !== 0 && /failed to connect|ECONNREFUSED|supabase start/i.test(t.out) ? 'not run: the local database isn\'t running' : t.code === 0 ? 'pass' : `FAIL (a P1): ${t.out.trim().split(/\r?\n/).slice(-5).join(' | ')}`;
+    : t.code !== 0 && /failed to connect|ECONNREFUSED|supabase start/i.test(t.out) ? 'not run: the local database isn\'t running' : t.code === 0 ? 'pass' : `FAIL (a P1): ${(t.out.split(/\r?\n/).filter((l) => /^#|ERROR:/.test(l)).slice(0, 12).join(' | ') || t.out.trim().split(/\r?\n/).slice(-5).join(' | '))}`;
 }
 // 3. QA and security at once.
 const briefs = join(plugin, 'skills', 'verify', 'briefs');
