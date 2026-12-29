@@ -94,14 +94,31 @@ const whyNot = {
   zap: !commands.url ? 'no web address (commands.url) to scan' : docker === 'off' ? 'Docker is installed but not running (say "Docker, a free app the attack scan runs in"): open it, then verify.mjs --only zap' : docker === 'none' ? 'Docker isn\'t installed (say "Docker, a free app the attack scan runs in")' : other ? notThisApp(commands.url, other) : `the app isn't running at ${commands.url}: start it, then verify.mjs --only zap`,
 };
 
+// No connection, or a database that isn't up, says nothing about the product: "not run" with what to do, never a failed
+// check. (A two-second network drop once turned the scan's first download and the build's fonts into two failures.)
+const NETWORK = /no such host|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|TLS handshake timeout|issue establishing a connection|i\/o timeout|failed to do request/i;
+const ZAP = 'ghcr.io/zaproxy/zaproxy:stable';
+/** The scan's image, downloaded apart from the scan (about 1 GB the first time), three tries. Docker keeps what it has. */
+function scanImage() {
+  const here = () => sh(`docker image inspect ${ZAP}`).status === 0;
+  for (let i = 0; i < 3; i++) { if (here() || sh(`docker pull -q ${ZAP}`, { timeoutMin: 30 }).status === 0) return true; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000); }
+  return here();
+}
+
 const results = [];
 for (const [name, cmd, parse] of steps) {
   if (skip.has(name) || (only && !only.has(name))) continue;
   const line = cmd();
   if (!line) { results.push({ name, ran: false, why: whyNot[name] ?? `no "${name}" command in services.json` }); continue; }
-  const r = sh(line, { timeoutMin: ['build', 'semgrep', 'zap'].includes(name) ? 20 : 15 });
+  if (name === 'zap' && !scanImage()) { results.push({ name, ran: false, why: 'its first download (about 1 GB) didn\'t finish: check the internet connection, then verify.mjs --only zap carries on from there' }); continue; }
+  const once = () => sh(line, { timeoutMin: ['build', 'semgrep', 'zap'].includes(name) ? 20 : 15 });
+  let r = once();
+  const offline = () => ['build', 'audit', 'semgrep'].includes(name) && r.status !== 0 && NETWORK.test(r.all);
+  if (offline()) r = once();
   const log = join(out, `${name}.log`);
   writeFileSync(log, r.all);
+  if (offline()) { results.push({ name, ran: false, why: `it needs the internet, which wasn't there: verify.mjs --only ${name} once it's back`, log: log.slice(dir.length + 1) }); continue; }
+  if (name === 'advisors' && r.status !== 0 && /failed to connect|ECONNREFUSED|supabase start/i.test(r.all)) { results.push({ name, ran: false, why: 'the local database isn\'t running: session.mjs up supabase, then verify.mjs --only advisors', log: log.slice(dir.length + 1) }); continue; }
   // Semgrep and gitleaks exit non-zero when they find something; the findings decide, not the exit code.
   const extra = parse ? parse(r) : {};
   // Semgrep ran only if it wrote its report: a crash before scanning is a failure, not a clean result.

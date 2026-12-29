@@ -252,6 +252,50 @@ test('verify-run: the attack scan runs on the headless path: it starts the app w
   assert.equal(after, 'stopped', 'the app verify started is stopped after');
 });
 
+test('verify-run: a database that is off is started for its checks and stopped after; a dropped connection is tried again, never a failed check', async () => {
+  // The live scan of a product with a database: nothing had started it, and a two-second network drop during the
+  // scanner's first download was reported as a failed attack scan.
+  const dir = mkdtempSync(join(tmpdir(), 'zap-db-'));
+  const bin = `${dir}-bin`; mkdirSync(bin);
+  const put = (f, body) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), body); };
+  const port = 45000 + Math.floor(Math.random() * 2000);
+  const up = join(bin, 'db-up'), dbLog = join(bin, 'db.log'), dockerLog = join(bin, 'docker.log'), online = join(bin, 'online');
+  put('server.cjs', `require('http').createServer((q, s) => s.end('ok')).listen(${port});\n`);
+  put('build.cjs', "console.error('There was an issue establishing a connection while requesting https://fonts.googleapis.com/'); process.exit(1);\n");
+  put('product/services.json', JSON.stringify({ commands: { dev: 'node server.cjs', url: `http://localhost:${port}`, build: 'node build.cjs' } }));
+  put('supabase/config.toml', '');
+  writeFileSync(join(bin, 'supabase.mjs'), `import { appendFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+const up = ${JSON.stringify(up)}, a = process.argv.slice(2); appendFileSync(${JSON.stringify(dbLog)}, a.join(' ') + '\\n');
+if (a[0] === 'start') writeFileSync(up, ''); else if (a[0] === 'stop') rmSync(up, { force: true });
+else if (!existsSync(up)) { console.error('failed to connect to postgres: ECONNREFUSED'); process.exit(1); } else if (a[0] === 'db') console.log('[]');\n`);
+  put('node_modules/.bin/supabase.cmd', `@node "${join(bin, 'supabase.mjs')}" %*\r\n`);
+  put('node_modules/.bin/supabase', `#!/bin/sh\nexec node "${join(bin, 'supabase.mjs')}" "$@"\n`);
+  spawnSync('chmod', ['+x', join(dir, 'node_modules', '.bin', 'supabase')]);
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  // A stand-in Docker whose first download is cut off, as the real one's was.
+  writeFileSync(join(bin, 'docker.mjs'), `import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+const on = ${JSON.stringify(online)}, a = process.argv.slice(2); appendFileSync(${JSON.stringify(dockerLog)}, a.join(' ') + '\\n');
+if (a[0] === 'image') process.exit(1);
+if (a[0] === 'pull' && !existsSync(on)) { writeFileSync(on, ''); console.error('dial tcp: lookup ghcr.io: no such host'); process.exit(1); }
+if (a[0] === 'run') writeFileSync(a[a.indexOf('-v') + 1].replace(/:\\/zap.*$/, '') + '/zap.json', '{"site":[]}');\n`);
+  writeFileSync(join(bin, 'docker.cmd'), `@node "${join(bin, 'docker.mjs')}" %*\r\n`);
+  writeFileSync(join(bin, 'docker'), `#!/bin/sh\nexec node "${join(bin, 'docker.mjs')}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(`${dir}-claude.mjs`, "if (process.argv.includes('--version')) { console.log('2.0.0'); process.exit(0); }\nconsole.log(JSON.stringify({ result: 'done', total_cost_usd: 0, duration_ms: 1000, num_turns: 1 }));\n");
+  const env = { ...process.env, FOUNDER_CLAUDE: `node "${dir}-claude.mjs"`, PATH: `${bin}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH}` };
+  const r = spawnSync('node', [script('verify-run.mjs'), '--dir', dir, '--only', 'build,advisors,zap'], { encoding: 'utf8', env, timeout: 120_000 });
+  const o = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
+  assert.deepEqual(o.scripts.failed, [], r.stdout + r.stderr);
+  assert.equal(o.scripts.notRun.length, 1, o.scripts.notRun.join('\n'));
+  assert.match(o.scripts.notRun[0], /^build: it needs the internet/);
+  assert.match(readFileSync(dbLog, 'utf8'), /start[\s\S]*db advisors[\s\S]*stop/, 'started, checked, stopped');
+  assert.ok(!existsSync(up), 'the database it started is stopped after');
+  assert.equal(readFileSync(dockerLog, 'utf8').split('\n').filter((l) => l.startsWith('pull')).length, 2, 'the download is tried again');
+  // Without verify-run, a database that's off is "not run", with what to do.
+  const v = spawnSync('node', [script('verify.mjs'), '--dir', dir, '--only', 'advisors'], { encoding: 'utf8', env });
+  const j = JSON.parse(v.stdout.slice(v.stdout.indexOf('{')));
+  assert.deepEqual(j.failed, []); assert.match(j.notRun[0], /advisors: the local database isn't running/);
+});
+
 test('verify: Docker installed but its engine off is "not run", never a failed check, and the app isn\'t started for nothing', async () => {
   // R4: Docker Desktop was installed but not running; verify reported the attack scan as a failure (scripts ok: false).
   const dir = mkdtempSync(join(tmpdir(), 'zap-off-'));
