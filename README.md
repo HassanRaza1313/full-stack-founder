@@ -176,13 +176,13 @@ Everything else is one sentence to `/founder:ceo`: "set everything up", "find me
 - **When things go wrong.** Usage limits, power cuts, set-ups cut off half-way, updates from older versions and uninstalling.
 - **The full check, with holes hidden on purpose.** On a product with a database, it found a table of names and phone numbers anyone could open and the missing browser protections, with OWASP ZAP and Supabase's advisors running for real, and advised against going online.
 - **A large codebase.** One feature added to an existing app of about 31,000 lines: built, reviewed twice, all its tests passing, in 80 minutes.
+- **Getting found, on a live site.** On a sample product online for the test, it found that the page never said plainly what the product is, and two dead links; it made the change in a separate copy and put nothing online.
 - **Automated tests** (293) on Windows, macOS and Linux on every change ([`tests/`](tests/)), and installs on bare machines of all three without Node.js.
 - **Evals** for the first run, routing, honest verdicts, pinned skills and plain-language onboarding ([`tests/evals/`](tests/evals/)).
 
 **Not tested yet:**
 - a person using it from install to first build on a Mac or on Linux: every full run so far was on Windows;
 - real payments with Stripe;
-- "help people find my site" on the product's own public address: it was tried on a copy served on one computer, and on other sites;
 - the store listing for a phone app;
 - a completely full disk.
 
